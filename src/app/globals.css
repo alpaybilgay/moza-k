@@ -1,26 +1,265 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #231f21;
+  --foreground: #F2EFE9;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-sans), sans-serif;
+  --font-serif: var(--font-serif), serif;
+  
+  /* Birebir Korunan Referans Renkler */
+  --color-amber-400: #dcb35c;
+  --color-amber-500: #bb9743;
+  --color-orange-500: #bb9743;
+  --color-orange-850: #8c6b24;
+  --color-orange-950: #594211;
+  
+  --color-slate-900: #1b191a;
+  --color-slate-950: #121011;
+  
+  --color-stone-100: #F2EFE9;
+  --color-stone-150: #E6E2D8;
+  --color-stone-200: #ded5be;
+  --color-stone-300: #ded5be;
+  --color-stone-400: #b5ac98;
+  --color-stone-450: #918875;
+  --color-stone-500: #736b5b;
+  --color-stone-850: #2c282a;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-serif);
+  color: var(--color-amber-500);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.font-serif {
+  font-family: var(--font-serif);
+}
+
+.font-sans {
+  font-family: var(--font-sans);
+}
+
+/* 🌟 Premium Custom Design Utilities (Gözü Yormayan Mozaik Tasarım Dilimiz) */
+
+/* 1. Doğal Mozaik Taşı Kıvrımları (Anti-Kare) */
+.rounded-organic {
+  border-radius: 2rem; /* 32px - Yumuşacık hatlar */
+}
+
+.rounded-stone {
+  border-radius: 1.5rem; /* 24px - Akıcı görseller */
+}
+
+.rounded-tessera {
+  border-radius: 1rem; /* 16px - Küçük kartlar */
+}
+
+/* 2. Camgöbeği & Glassmorphism Kaplamaları */
+.glass-panel {
+  background-color: rgba(27, 25, 26, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(187, 151, 67, 0.1);
+}
+
+.glass-panel-light {
+  background-color: rgba(35, 31, 33, 0.5);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(242, 239, 233, 0.05);
+}
+
+/* 3. Header Okunabilirlik Degradesi (Gradient Overlay) */
+.header-shadow-mask {
+  background: linear-gradient(to bottom, rgba(18, 16, 17, 0.9) 0%, rgba(35, 31, 33, 0.4) 50%, rgba(35, 31, 33, 0) 100%);
+  pointer-events: none;
+}
+
+.vignette-mask {
+  background: linear-gradient(to bottom, rgba(35, 31, 33, 0) 0%, rgba(35, 31, 33, 0.8) 80%, rgba(35, 31, 33, 0.98) 100%);
+}
+
+.radial-vignette {
+  background: radial-gradient(circle, rgba(35, 31, 33, 0) 40%, rgba(35, 31, 33, 0.85) 100%);
+}
+
+/* 4. Altın Işıltılı Glow ve Animasyonlar */
+@keyframes pulseGlow {
+  0%, 100% {
+    opacity: 0.15;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(1.1);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 20s infinite ease-in-out;
+}
+
+/* 5. Altın Sınır Çizgisi Çizim Geçişi (Hover Glow) */
+.gold-card-hover {
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.7);
+}
+
+.gold-card-hover:hover {
+  border-color: rgba(187, 151, 67, 0.4);
+  box-shadow: 0 20px 40px -15px rgba(187, 151, 67, 0.15), 0 0 20px rgba(187, 151, 67, 0.05);
+  transform: translateY(-4px);
+}
+
+/* 6. Asil Altın Buton Degradesi */
+.btn-gold-glow {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.btn-gold-glow::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -50%;
+  width: 200%;
+  height: 100%;
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.1), transparent);
+  transform: skewX(-25deg);
+  transition: 0.75s;
+}
+
+.btn-gold-glow:hover::after {
+  left: 125%;
+}
+
+/* 7. Asil Mum Işığı Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #231f21;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(187, 151, 67, 0.4);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #bb9743;
+}
+
+/* 8. ✦ Altın Drop Cap (Büyük Asil Baş Harf) */
+.gold-drop-cap::first-letter {
+  float: left;
+  font-family: var(--font-serif);
+  font-size: 4.8rem;
+  line-height: 0.85;
+  font-weight: 700;
+  margin-right: 0.75rem;
+  margin-top: 0.3rem;
+  color: #bb9743;
+  background: linear-gradient(to bottom, #bb9743 0%, #dcb35c 50%, #bb9743 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 4px 15px rgba(187, 151, 67, 0.15);
+}
+
+/* 9. 🟢 Sakin ve Göz Yormayan WhatsApp Parlama Efekti (5 Saniyede Bir) */
+@keyframes pingSlow {
+  0% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  20%, 100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+.animate-ping-slow {
+  animation: pingSlow 4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* 10. 📱 Mobil El Kaydırma Animasyonu (Telefon Üzerinde Kayan Parmak ve Dokunma Efekti) */
+@keyframes mobileScroll {
+  0% {
+    transform: translate(-50%, 14px) scale(0.95);
+    opacity: 0;
+  }
+  15% {
+    transform: translate(-50%, 10px) scale(1);
+    opacity: 1;
+  }
+  75% {
+    transform: translate(-50%, -10px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -14px) scale(0.95);
+    opacity: 0;
+  }
+}
+
+@keyframes touchRipple {
+  0%, 10% {
+    transform: translate(-50%, 10px) scale(0.5);
+    opacity: 0;
+  }
+  15% {
+    transform: translate(-50%, 10px) scale(0.8);
+    opacity: 0.8;
+  }
+  40% {
+    transform: translate(-50%, 2px) scale(2);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, 2px) scale(2);
+    opacity: 0;
+  }
+}
+
+.animate-mobile-scroll {
+  animation: mobileScroll 2.8s ease-in-out infinite;
+}
+
+.animate-touch-ripple {
+  animation: touchRipple 2.8s ease-in-out infinite;
+}
+
+/* 11. 🧪 Liquid Glass (Akıcı Cam Efekti) Işıltı Animasyonu */
+@keyframes glassShine {
+  0% {
+    transform: translateX(-150%) rotate(25deg);
+  }
+  20% {
+    transform: translateX(250%) rotate(25deg);
+  }
+  100% {
+    transform: translateX(250%) rotate(25deg);
+  }
+}
+
+.animate-glass-shine {
+  animation: glassShine 7s cubic-bezier(0.25, 1, 0.5, 1) infinite;
 }

@@ -1,0 +1,16 @@
+import mongoose from "mongoose";
+
+const TestimonialSchema = new mongoose.Schema(
+  {
+    author: { type: String, required: true },
+    role: { type: String, default: "Ziyaretçi" },
+    comment: { type: String, required: true },
+    rating: { type: Number, default: 5 },
+    date: { type: String, required: true },
+    location: { type: String },
+    approved: { type: Boolean, default: false },
+  },
+  { timestamps: true }
+);
+
+export default mongoose.models.Testimonial || mongoose.model("Testimonial", TestimonialSchema);
