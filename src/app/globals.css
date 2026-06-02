@@ -99,6 +99,18 @@ html {
   background: radial-gradient(circle, rgba(35, 31, 33, 0) 40%, rgba(35, 31, 33, 0.85) 100%);
 }
 
+.hero-radial-mask {
+  mask-image: radial-gradient(circle at 50% 8%, black 25%, transparent 75%);
+  -webkit-mask-image: radial-gradient(circle at 50% 8%, black 25%, transparent 75%);
+}
+
+@media (min-width: 768px) {
+  .hero-radial-mask {
+    mask-image: radial-gradient(circle at 85% 50%, black 30%, transparent 70%);
+    -webkit-mask-image: radial-gradient(circle at 85% 50%, black 30%, transparent 70%);
+  }
+}
+
 /* 4. Altın Işıltılı Glow ve Animasyonlar */
 @keyframes pulseGlow {
   0%, 100% {

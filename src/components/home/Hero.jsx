@@ -6,11 +6,9 @@ export default function Hero() {
     <section className="relative min-h-[95vh] flex items-center justify-start bg-[#231f21] text-[#F2EFE9] pt-20 overflow-hidden">
       
       <div 
-        className="hidden md:block absolute inset-0 z-0 bg-no-repeat opacity-85 transition-all duration-1000 md:bg-[size:65%] lg:bg-[size:55%] xl:bg-[size:45%] 2xl:bg-[size:36%] md:bg-[position:90%_center] lg:bg-[position:88%_center] xl:bg-[position:85%_center] 2xl:bg-[position:81%_center]"
+        className="absolute inset-0 z-0 bg-no-repeat opacity-60 md:opacity-85 transition-all duration-1000 bg-[size:106%] sm:bg-[size:92%] md:bg-[size:72%] lg:bg-[size:62%] xl:bg-[size:52%] 2xl:bg-[size:42%] bg-[position:center_-2%] md:bg-[position:90%_center] hero-radial-mask"
         style={{
-          backgroundImage: `url('https://www.rhapsodosmozaik.com/wp-content/uploads/2018/03/rhapsodos_.jpg')`,
-          maskImage: 'radial-gradient(circle at 85% 50%, black 30%, transparent 70%)',
-          WebkitMaskImage: 'radial-gradient(circle at 85% 50%, black 30%, transparent 70%)'
+          backgroundImage: `url('https://www.rhapsodosmozaik.com/wp-content/uploads/2018/03/rhapsodos_.jpg')`
         }}
       />
 
@@ -30,7 +28,7 @@ export default function Hero() {
             <div className="flex items-center gap-3">
               <span className="h-[1px] w-6 sm:w-10 bg-[#bb9743]/50" />
               <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
-              <span className="font-sans text-[10px] sm:text-xs md:text-sm tracking-[0.3em] text-[#bb9743] font-bold uppercase whitespace-nowrap">
+              <span className="font-sans text-[10px] sm:text-xs md:text-sm tracking-[0.16em] sm:tracking-[0.3em] text-[#bb9743] font-bold uppercase md:whitespace-nowrap text-center px-4 md:px-0">
                 Çanakkale • Troya Esintili Mozaik Müze Evi
               </span>
               <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
@@ -42,16 +40,16 @@ export default function Hero() {
           </div>
 
           {/* Grand Title: RHAPSODOS */}
-          <h1 className="font-serif text-5xl sm:text-6xl md:text-7xl lg:text-[92px] font-bold tracking-[0.12em] text-[#bb9743] leading-none mb-4 md:mb-5 uppercase filter drop-shadow-[0_6px_12px_rgba(0,0,0,0.6)] select-none">
+          <h1 className="font-serif text-4xl sm:text-5xl md:text-7xl lg:text-[92px] font-bold tracking-[0.08em] sm:tracking-[0.12em] text-[#bb9743] leading-none mb-4 md:mb-5 uppercase filter drop-shadow-[0_6px_12px_rgba(0,0,0,0.6)] select-none">
             RHAPSODOS
           </h1>
 
           {/* Subtitles: Mozaik Portrelerde 'Bir Troya Masalı' */}
-          <div className="flex flex-col gap-2.5 mb-6 md:mb-8">
-            <h2 className="font-sans text-stone-200 text-base sm:text-lg md:text-xl lg:text-2xl tracking-[0.28em] uppercase font-light">
+          <div className="flex flex-col gap-2 mb-6 md:mb-8">
+            <h2 className="font-sans text-stone-200 text-[13px] sm:text-base md:text-xl lg:text-2xl tracking-[0.18em] sm:tracking-[0.28em] uppercase font-light">
               Mozaik Portrelerde
             </h2>
-            <h3 className="font-serif text-2xl sm:text-3xl md:text-4xl lg:text-5xl text-[#dcb35c] italic tracking-wide font-normal filter drop-shadow-[0_3px_6px_rgba(0,0,0,0.5)]">
+            <h3 className="font-serif text-xl sm:text-3xl md:text-4xl lg:text-5xl text-[#dcb35c] italic tracking-wide font-normal filter drop-shadow-[0_3px_6px_rgba(0,0,0,0.5)]">
               ' B i r   T r o y a   M a s a l ı '
             </h3>
           </div>
