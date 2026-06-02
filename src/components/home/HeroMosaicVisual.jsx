@@ -102,14 +102,14 @@ export default function HeroMosaicVisual({ imageUrl }) {
           }}
         >
           
-          {/* Base Image - Fades opacity on hover */}
+          {/* Base Image - Fades opacity on hover to act as a faint guide template */}
           <div 
             className="absolute inset-0 transition-all duration-700 ease-in-out will-change-[opacity]"
             style={{
               backgroundImage: `url('${imageUrl}')`,
               backgroundSize: "100% 100%",
               backgroundPosition: "center",
-              opacity: isHovered ? 0.40 : 0.85,
+              opacity: isHovered ? 0.15 : 0.90,
             }}
           />
 
