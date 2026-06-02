@@ -37,6 +37,7 @@ export default function Navbar() {
     { name: "Basında Rhapsodos", href: "/basinda" },
     { name: "Blog", href: "/blog" },
     { name: "İletişim", href: "/iletisim" },
+    { name: "Atölye", href: "/atolye" },
   ];
 
   return (
@@ -68,6 +69,21 @@ export default function Navbar() {
             <div className="hidden lg:flex items-center gap-7">
               {navLinks.map((link) => {
                 const isActive = pathname === link.href;
+                const isRezervasyon = link.href === "/rezervasyon";
+
+                if (isRezervasyon) {
+                  return (
+                    <Link
+                      key={link.name}
+                      href={link.href}
+                      className="inline-flex items-center gap-2 border border-[#bb9743]/70 hover:border-[#bb9743] bg-[#bb9743]/10 hover:bg-[#bb9743]/20 text-[#bb9743] hover:text-[#dcb35c] text-[11px] tracking-[0.15em] uppercase font-sans font-bold py-2.5 px-6 rounded-full transition-all duration-300 shadow-[0_4px_15px_rgba(0,0,0,0.2)] btn-gold-glow cursor-pointer"
+                    >
+                      <Calendar className="w-3.5 h-3.5" />
+                      {link.name}
+                    </Link>
+                  );
+                }
+
                 return (
                   <Link
                     key={link.name}
@@ -89,14 +105,6 @@ export default function Navbar() {
 
             {/* CTA & Mobile Hamburger Button */}
             <div className="flex items-center gap-4">
-              <Link
-                href="/rezervasyon"
-                className="hidden sm:inline-flex items-center gap-2 border border-[#bb9743]/70 hover:border-[#bb9743] bg-[#bb9743]/10 hover:bg-[#bb9743]/20 text-[#bb9743] hover:text-[#dcb35c] text-[11px] tracking-[0.15em] uppercase font-sans font-bold py-2.5 px-6 rounded-full transition-all duration-300 shadow-[0_4px_15px_rgba(0,0,0,0.2)] btn-gold-glow cursor-pointer"
-              >
-                <Calendar className="w-3.5 h-3.5" />
-                Yer Ayırt
-              </Link>
-
               <button
                 onClick={() => setIsOpen(!isOpen)}
                 className="p-2 text-[#F2EFE9] hover:text-[#bb9743] focus:outline-none lg:hidden transition-colors cursor-pointer"
@@ -119,6 +127,22 @@ export default function Navbar() {
           <div className="flex flex-col justify-center items-center gap-5 py-8 px-6">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
+              const isRezervasyon = link.href === "/rezervasyon";
+
+              if (isRezervasyon) {
+                return (
+                  <Link
+                    key={link.name}
+                    href={link.href}
+                    onClick={() => setIsOpen(false)}
+                    className="w-full max-w-[280px] flex items-center justify-center gap-2 border border-[#bb9743] bg-[#bb9743]/10 hover:bg-[#bb9743]/20 text-[#bb9743] hover:text-[#dcb35c] text-xs tracking-[0.15em] uppercase font-sans font-bold py-3 px-6 rounded-full transition-all cursor-pointer btn-gold-glow"
+                  >
+                    <Calendar className="w-4 h-4 shrink-0" />
+                    {link.name}
+                  </Link>
+                );
+              }
+
               return (
                 <Link
                   key={link.name}
@@ -132,15 +156,6 @@ export default function Navbar() {
                 </Link>
               );
             })}
-
-            <Link
-              href="/rezervasyon"
-              onClick={() => setIsOpen(false)}
-              className="w-full max-w-[280px] flex items-center justify-center gap-2 border border-[#bb9743] bg-[#bb9743] hover:bg-[#8c6b24] text-stone-900 text-xs tracking-[0.15em] uppercase font-sans font-bold py-3.5 px-6 rounded-full transition-all mt-4 cursor-pointer"
-            >
-              <Calendar className="w-4 h-4 text-stone-900" />
-              Rezervasyon Yap
-            </Link>
           </div>
         </div>
       </nav>

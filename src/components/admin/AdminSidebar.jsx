@@ -7,7 +7,8 @@ import {
   Settings2, 
   Sparkles, 
   MessageSquareOff, 
-  LogOut 
+  LogOut,
+  Hammer
 } from "lucide-react";
 
 export default function AdminSidebar({ activeTab, setActiveTab }) {
@@ -15,6 +16,7 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
     { id: "dashboard", label: "Genel Bakış", icon: LayoutDashboard },
     { id: "rezervasyonlar", label: "Rezervasyonlar", icon: CalendarCheck },
     { id: "deneyimler", label: "Deneyim & Atölye", icon: Sparkles },
+    { id: "workshops", label: "Atölyeler", icon: Hammer },
     { id: "bloglar", label: "Blog Yazıları", icon: BookOpenText },
     { id: "yorumlar", label: "Yorum Yönetimi", icon: MessageSquareOff },
     { id: "ayarlar", label: "Site Ayarları", icon: Settings2 },

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import AdminLayout from "../../components/admin/AdminLayout";
 import { 
   Users, 
@@ -12,7 +12,8 @@ import {
   Trash2, 
   Edit, 
   Eye, 
-  Save 
+  Save,
+  Hammer
 } from "lucide-react";
 import Button from "../../components/common/Button";
 import { mockExperiences } from "../../data/mockExperiences";
@@ -21,6 +22,143 @@ import { mockTestimonials } from "../../data/mockTestimonials";
 
 export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState("dashboard");
+
+  // Workshops State & Logic
+  const [workshops, setWorkshops] = useState([]);
+  const [workshopsLoading, setWorkshopsLoading] = useState(false);
+  const [workshopForm, setWorkshopForm] = useState({
+    title: "",
+    description: "",
+    imageUrl: "",
+    category: "",
+    order: 0,
+    isPublished: true
+  });
+  const [editingWorkshopId, setEditingWorkshopId] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [wsError, setWsError] = useState("");
+
+  const getHeaders = () => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : "";
+    return {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${token}`
+    };
+  };
+
+  const fetchAdminWorkshops = async () => {
+    setWorkshopsLoading(true);
+    setWsError("");
+    try {
+      const res = await fetch("/api/admin/workshops", {
+        headers: getHeaders()
+      });
+      const data = await res.json();
+      if (data.success) {
+        setWorkshops(data.workshops || []);
+      } else {
+        setWsError(data.error || "Atölyeler yüklenemedi.");
+      }
+    } catch (err) {
+      setWsError("Bağlantı hatası.");
+    } finally {
+      setWorkshopsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "workshops") {
+      fetchAdminWorkshops();
+    }
+  }, [activeTab]);
+
+  const handleOpenAddModal = () => {
+    setWorkshopForm({
+      title: "",
+      description: "",
+      imageUrl: "",
+      category: "",
+      order: workshops.length + 1,
+      isPublished: true
+    });
+    setEditingWorkshopId(null);
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEditModal = (w) => {
+    setWorkshopForm({
+      title: w.title,
+      description: w.description,
+      imageUrl: w.imageUrl,
+      category: w.category,
+      order: w.order,
+      isPublished: w.isPublished
+    });
+    setEditingWorkshopId(w._id);
+    setIsModalOpen(true);
+  };
+
+  const handleFormSubmit = async (e) => {
+    e.preventDefault();
+    const url = editingWorkshopId 
+      ? `/api/admin/workshops/${editingWorkshopId}`
+      : "/api/admin/workshops";
+    const method = editingWorkshopId ? "PATCH" : "POST";
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: getHeaders(),
+        body: JSON.stringify(workshopForm)
+      });
+      const data = await res.json();
+      if (data.success) {
+        setIsModalOpen(false);
+        fetchAdminWorkshops();
+      } else {
+        alert(data.error || "Atölye kaydedilemedi.");
+      }
+    } catch (err) {
+      alert("Bir hata oluştu.");
+    }
+  };
+
+  const handleDeleteWorkshop = async (id) => {
+    if (!confirm("Bu atölyeyi silmek istediğinizden emin misiniz?")) return;
+    try {
+      const res = await fetch(`/api/admin/workshops/${id}`, {
+        method: "DELETE",
+        headers: getHeaders()
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchAdminWorkshops();
+      } else {
+        alert(data.error || "Atölye silinemedi.");
+      }
+    } catch (err) {
+      alert("Silme işlemi başarısız.");
+    }
+  };
+
+  const handleTogglePublish = async (w) => {
+    try {
+      const res = await fetch(`/api/admin/workshops/${w._id}`, {
+        method: "PATCH",
+        headers: getHeaders(),
+        body: JSON.stringify({ isPublished: !w.isPublished })
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchAdminWorkshops();
+      } else {
+        alert(data.error || "Güncelleme başarısız.");
+      }
+    } catch (err) {
+      alert("Hata oluştu.");
+    }
+  };
+
   const [settings, setSettings] = useState({
     title: "Rhapsodos Mozaik | Çanakkale Antik Troya Mozaik Sanatı",
     tel: "+90 532 000 00 00",
@@ -377,6 +515,202 @@ export default function AdminDashboardPage() {
                 <Save className="w-4 h-4" />
                 Ayarları Kaydet
               </Button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 7. ATÖLYELER TAB */}
+      {activeTab === "workshops" && (
+        <div className="flex flex-col gap-6">
+          <div className="flex justify-between items-center border-b border-stone-850 pb-4">
+            <h2 className="font-serif text-xl text-stone-150 tracking-wide">Atölye Programları Yönetimi</h2>
+            <Button 
+              variant="primary" 
+              onClick={handleOpenAddModal}
+              className="py-2 px-4 text-xs font-semibold tracking-wider flex items-center gap-1.5"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Yeni Atölye Ekle
+            </Button>
+          </div>
+
+          {wsError && (
+            <div className="bg-red-950/20 border border-red-750/30 text-red-400 p-3.5 text-xs font-light mb-4">
+              {wsError}
+            </div>
+          )}
+
+          {workshopsLoading ? (
+            <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
+              <div className="w-8 h-8 border-2 border-amber-500/20 border-t-amber-500 rounded-full animate-spin" />
+              <p className="text-stone-500 text-xs font-light">Atölyeler yükleniyor...</p>
+            </div>
+          ) : workshops.length === 0 ? (
+            <div className="bg-slate-900 border border-stone-850 p-12 text-center flex flex-col items-center gap-3">
+              <Hammer className="w-8 h-8 text-stone-600" />
+              <h3 className="font-serif text-stone-300 text-sm font-semibold">Kayıtlı Atölye Bulunmuyor</h3>
+              <p className="text-stone-500 text-xs font-light max-w-sm">Henüz bir atölye programı eklememişsiniz. "Yeni Atölye Ekle" butonuna basarak ilk programınızı oluşturun.</p>
+            </div>
+          ) : (
+            <div className="bg-slate-900 border border-stone-850 p-6 shadow-md overflow-x-auto">
+              <table className="w-full text-left text-xs font-light text-stone-300 min-w-[700px]">
+                <thead>
+                  <tr className="border-b border-stone-850 font-serif text-[10px] tracking-widest uppercase text-stone-500">
+                    <th className="py-3">Görsel</th>
+                    <th className="py-3">Başlık</th>
+                    <th className="py-3">Kategori</th>
+                    <th className="py-3 text-center">Sıra</th>
+                    <th className="py-3">Durum</th>
+                    <th className="py-3 text-center">İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-850/50">
+                  {workshops.map((w) => (
+                    <tr key={w._id} className="hover:bg-slate-950/20">
+                      <td className="py-4">
+                        <img src={w.imageUrl} alt={w.title} className="w-12 h-12 object-cover border border-stone-800" />
+                      </td>
+                      <td className="py-4 font-semibold text-stone-200 max-w-xs truncate">{w.title}</td>
+                      <td className="py-4 text-stone-400">{w.category}</td>
+                      <td className="py-4 text-center text-stone-300">{w.order}</td>
+                      <td className="py-4">
+                        <button 
+                          onClick={() => handleTogglePublish(w)}
+                          className={`px-2 py-0.5 rounded-none text-[10px] uppercase tracking-wider font-semibold border transition-colors cursor-pointer ${
+                            w.isPublished 
+                              ? "bg-green-950/30 text-green-400 border-green-500/20 hover:bg-green-950/50" 
+                              : "bg-stone-900 text-stone-400 border-stone-800 hover:bg-stone-800"
+                          }`}
+                        >
+                          {w.isPublished ? "Yayında" : "Taslak"}
+                        </button>
+                      </td>
+                      <td className="py-4">
+                        <div className="flex items-center justify-center gap-2">
+                          <button 
+                            onClick={() => handleOpenEditModal(w)}
+                            className="p-1 hover:text-amber-500 text-stone-500 cursor-pointer" 
+                            title="Düzenle"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+                          <button 
+                            onClick={() => handleDeleteWorkshop(w._id)}
+                            className="p-1 hover:text-red-400 text-stone-500 cursor-pointer" 
+                            title="Sil"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Modal Dialog for Create/Edit */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-stone-800 p-6 md:p-8 w-full max-w-lg shadow-2xl relative">
+            <div className="absolute top-4 left-4 w-4 h-4 border-t border-l border-amber-500/20" />
+            <div className="absolute top-4 right-4 w-4 h-4 border-t border-r border-amber-500/20" />
+            
+            <h3 className="font-serif text-lg text-stone-150 tracking-wide mb-6">
+              {editingWorkshopId ? "Atölyeyi Düzenle" : "Yeni Atölye Ekle"}
+            </h3>
+
+            <form onSubmit={handleFormSubmit} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] tracking-widest text-stone-450 uppercase font-sans">Kategori</label>
+                <input 
+                  type="text" 
+                  required
+                  value={workshopForm.category}
+                  onChange={(e) => setWorkshopForm({ ...workshopForm, category: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-850 text-stone-200 p-2.5 text-xs outline-none focus:border-amber-500/50 transition-colors"
+                  placeholder="örn. Geleneksel Atölye"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] tracking-widest text-stone-450 uppercase font-sans">Başlık</label>
+                <input 
+                  type="text" 
+                  required
+                  value={workshopForm.title}
+                  onChange={(e) => setWorkshopForm({ ...workshopForm, title: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-850 text-stone-200 p-2.5 text-xs outline-none focus:border-amber-500/50 transition-colors"
+                  placeholder="Atölye Başlığı"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] tracking-widest text-stone-450 uppercase font-sans">Görsel URL'si</label>
+                <input 
+                  type="text" 
+                  required
+                  value={workshopForm.imageUrl}
+                  onChange={(e) => setWorkshopForm({ ...workshopForm, imageUrl: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-850 text-stone-200 p-2.5 text-xs outline-none focus:border-amber-500/50 transition-colors"
+                  placeholder="https://images.unsplash.com/..."
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] tracking-widest text-stone-450 uppercase font-sans">Açıklama</label>
+                <textarea 
+                  required
+                  rows={3}
+                  value={workshopForm.description}
+                  onChange={(e) => setWorkshopForm({ ...workshopForm, description: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-850 text-stone-200 p-2.5 text-xs outline-none focus:border-amber-500/50 resize-none transition-colors"
+                  placeholder="Atölye detaylı açıklaması..."
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] tracking-widest text-stone-450 uppercase font-sans">Sıralama (Order)</label>
+                  <input 
+                    type="number" 
+                    value={workshopForm.order}
+                    onChange={(e) => setWorkshopForm({ ...workshopForm, order: e.target.value })}
+                    className="w-full bg-slate-950 border border-stone-850 text-stone-200 p-2.5 text-xs outline-none focus:border-amber-500/50 transition-colors"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 mt-6">
+                  <input 
+                    type="checkbox" 
+                    id="isPublished"
+                    checked={workshopForm.isPublished}
+                    onChange={(e) => setWorkshopForm({ ...workshopForm, isPublished: e.target.checked })}
+                    className="w-4 h-4 bg-slate-950 border border-stone-800 text-amber-500 focus:ring-0 rounded-none cursor-pointer"
+                  />
+                  <label htmlFor="isPublished" className="text-xs text-stone-350 select-none cursor-pointer">Yayında Olsun</label>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 mt-4 border-t border-stone-850 pt-4">
+                <button 
+                  type="button" 
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-4 py-2 text-stone-400 hover:text-stone-200 text-xs tracking-wider uppercase font-serif cursor-pointer"
+                >
+                  İptal
+                </button>
+                <button 
+                  type="submit" 
+                  className="px-6 py-2 bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-bold tracking-wider uppercase font-serif rounded-none cursor-pointer"
+                >
+                  Kaydet
+                </button>
+              </div>
             </form>
           </div>
         </div>

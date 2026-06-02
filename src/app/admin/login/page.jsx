@@ -11,12 +11,24 @@ export default function AdminLoginPage() {
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (formData.email === "alpay@gmail.com" && formData.password === "alpay123") {
-      router.push("/admin");
-    } else {
-      setError("Hatalı e-posta adresi veya şifre girdiniz.");
+    setError("");
+    try {
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData)
+      });
+      const data = await res.json();
+      if (data.success && data.token) {
+        localStorage.setItem("adminToken", data.token);
+        router.push("/admin");
+      } else {
+        setError(data.error || "Hatalı e-posta adresi veya şifre girdiniz.");
+      }
+    } catch (err) {
+      setError("Sunucuyla bağlantı kurulamadı.");
     }
   };
 
