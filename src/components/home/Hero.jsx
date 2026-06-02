@@ -25,12 +25,19 @@ export default function Hero() {
         <div className="max-w-4xl mx-auto flex flex-col items-center">
           
           {/* Subtle Tagline */}
-          <div className="flex items-center gap-3 mb-6 md:mb-8">
-            <span className="h-[1.5px] w-10 bg-gradient-to-r from-transparent to-[#bb9743]" />
-            <span className="font-sans text-xs sm:text-sm md:text-base tracking-[0.35em] text-[#bb9743] font-bold uppercase">
-              Çanakkale, Türkiye
+          <div className="flex flex-col items-center gap-2 mb-6 md:mb-8 text-center px-4">
+            <div className="flex items-center gap-3">
+              <span className="h-[1px] w-6 sm:w-10 bg-[#bb9743]/50" />
+              <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
+              <span className="font-sans text-[10px] sm:text-xs md:text-sm tracking-[0.3em] text-[#bb9743] font-bold uppercase whitespace-nowrap">
+                Çanakkale • Troya Esintili Mozaik Müze Evi
+              </span>
+              <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
+              <span className="h-[1px] w-6 sm:w-10 bg-[#bb9743]/50" />
+            </div>
+            <span className="font-sans text-[10px] sm:text-xs text-[#b5ac98]/90 tracking-[0.18em] uppercase font-light">
+              Taş, mitoloji ve el işçiliğini bir araya getiren butik sanat alanı
             </span>
-            <span className="h-[1.5px] w-10 bg-gradient-to-l from-transparent to-[#bb9743]" />
           </div>
 
           {/* Grand Title: RHAPSODOS */}

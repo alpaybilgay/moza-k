@@ -24,8 +24,22 @@ export default function ExperiencePreview() {
           {mockExperiences.map((exp) => (
             <div 
               key={exp.id}
-              className="group bg-[#1b191a] border border-[#bb9743]/10 hover:border-[#bb9743]/30 transition-all duration-500 flex flex-col h-full relative overflow-hidden shadow-2xl rounded-2xl gold-card-hover"
+              className="group bg-[#1b191a] border border-[#bb9743]/12 hover:border-[#bb9743]/35 transition-all duration-500 flex flex-col h-full relative overflow-hidden shadow-2xl rounded-2xl gold-card-hover"
             >
+              {/* Antique Corner Ornaments */}
+              <div className="absolute top-3 left-3 w-4 h-4 border-t border-l border-[#bb9743]/15 pointer-events-none group-hover:border-[#bb9743]/45 transition-all duration-500 rounded-tl-md" />
+              <div className="absolute top-3 right-3 w-4 h-4 border-t border-r border-[#bb9743]/15 pointer-events-none group-hover:border-[#bb9743]/45 transition-all duration-500 rounded-tr-md" />
+              
+              {/* Tiny Mosaic Accents at the Bottom Corners */}
+              <div className="absolute bottom-3 left-3 flex gap-0.5 pointer-events-none opacity-40 group-hover:opacity-80 transition-all duration-500">
+                <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743] block" />
+                <span className="w-1 h-1 rotate-45 bg-stone-500 block" />
+              </div>
+              <div className="absolute bottom-3 right-3 flex gap-0.5 pointer-events-none opacity-40 group-hover:opacity-80 transition-all duration-500">
+                <span className="w-1 h-1 rotate-45 bg-stone-500 block" />
+                <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743] block" />
+              </div>
+
               {/* Image Frame with zoom effect */}
               <div className="h-64 relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-t from-[#1b191a] via-transparent to-transparent z-10 opacity-80" />
@@ -43,8 +57,9 @@ export default function ExperiencePreview() {
 
               {/* Card Body - Increased padding p-8 md:p-10 & increased text size for legibility */}
               <div className="p-8 md:p-9 flex flex-col flex-1 gap-5">
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-xs tracking-[0.2em] text-[#bb9743] font-sans uppercase font-bold">
+                <div className="flex flex-col gap-1.5 text-left">
+                  <span className="text-xs tracking-[0.2em] text-[#bb9743] font-sans uppercase font-bold flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
                     {exp.subtitle}
                   </span>
                   <h3 className="font-serif text-2xl text-[#F2EFE9] group-hover:text-[#bb9743] transition-colors duration-300 font-bold leading-snug">
@@ -52,7 +67,7 @@ export default function ExperiencePreview() {
                   </h3>
                 </div>
 
-                <p className="text-[#b5ac98] text-base leading-relaxed font-light line-clamp-3">
+                <p className="text-[#b5ac98] text-base leading-relaxed font-light line-clamp-3 text-left">
                   {exp.description}
                 </p>
 

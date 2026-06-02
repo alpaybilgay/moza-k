@@ -45,18 +45,28 @@ export default function AboutPreview() {
           </p>
 
           {/* Centered Kitabe Tarzı Alıntı Paneli - Breathtaking museum placard frame */}
-          <div className="w-full relative glass-panel rounded-[28px] p-6 md:p-8 my-4 overflow-hidden shadow-3xl max-w-5xl mx-auto">
-            {/* Curved corners highlights */}
-            <div className="absolute top-5 left-5 w-6 h-6 border-t border-l border-[#bb9743]/30 rounded-tl-xl" />
-            <div className="absolute top-5 right-5 w-6 h-6 border-t border-r border-[#bb9743]/30 rounded-tr-xl" />
-            <div className="absolute bottom-5 left-5 w-6 h-6 border-b border-l border-[#bb9743]/30 rounded-bl-xl" />
-            <div className="absolute bottom-5 right-5 w-6 h-6 border-b border-r border-[#bb9743]/30 rounded-br-xl" />
+          <div className="w-full relative glass-panel rounded-[28px] p-6 md:p-8 my-4 overflow-hidden shadow-3xl max-w-5xl mx-auto border border-[#bb9743]/10">
+            {/* Mitolojik Mühür/Medalyon Efekti */}
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#1b191a] px-4 py-1 flex gap-1 items-center pointer-events-none border border-[#bb9743]/20 rounded-full z-20">
+              <span className="w-1 h-1 rotate-45 bg-[#bb9743]" />
+              <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
+              <span className="w-1 h-1 rotate-45 bg-[#bb9743]" />
+            </div>
+
+            {/* Subtle Mosaic Inner Border */}
+            <div className="absolute inset-2 border border-[#bb9743]/10 pointer-events-none rounded-[22px]" />
+
+            {/* Antique Corner Ornaments */}
+            <div className="absolute top-4 left-4 w-6 h-6 border-t-2 border-l-2 border-[#bb9743]/35 rounded-tl-md" />
+            <div className="absolute top-4 right-4 w-6 h-6 border-t-2 border-r-2 border-[#bb9743]/35 rounded-tr-md" />
+            <div className="absolute bottom-4 left-4 w-6 h-6 border-b-2 border-l-2 border-[#bb9743]/35 rounded-bl-md" />
+            <div className="absolute bottom-4 right-4 w-6 h-6 border-b-2 border-r-2 border-[#bb9743]/35 rounded-br-md" />
             
             <p className="font-serif text-stone-150 text-xl sm:text-2xl lg:text-[28px] leading-relaxed italic relative z-10">
               "Taşları kırmak, antik Troya destanının dizelerini tek tek hecelemek gibidir. Mozaik, doğanın kırık parçalarıyla oluşturulan en asil şiirdir."
             </p>
             
-            <span className="text-[#bb9743] font-sans text-[10px] sm:text-xs tracking-[0.25em] font-bold uppercase mt-4 block">
+            <span className="text-[#bb9743] font-sans text-[10px] sm:text-xs tracking-[0.25em] font-bold uppercase mt-4 block relative z-10">
               — Emine Özkaya Daloğlu
             </span>
           </div>

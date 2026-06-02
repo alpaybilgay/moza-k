@@ -2,6 +2,7 @@ import React from "react";
 import Hero from "../components/home/Hero";
 import ExperiencePreview from "../components/home/ExperiencePreview";
 import AboutPreview from "../components/home/AboutPreview";
+import VenuePreview from "../components/home/VenuePreview";
 import TestimonialsPreview from "../components/home/TestimonialsPreview";
 import PressPreview from "../components/home/PressPreview";
 import BlogPreview from "../components/home/BlogPreview";
@@ -28,7 +29,7 @@ export const metadata = {
 
 export default function Home() {
   return (
-    <div className="flex flex-col w-full bg-slate-950 overflow-hidden">
+    <div className="flex flex-col w-full bg-[#231f21] overflow-hidden">
       {/* 1. Hero Section */}
       <Hero />
 
@@ -38,16 +39,19 @@ export default function Home() {
       {/* 3. Rhapsodos Hakkında Kısa Anlatı */}
       <AboutPreview />
 
-      {/* 4. Öne Çıkan Yorumlar */}
+      {/* 4. Mekanın Ruhu - Butik Sergi Evi & Atölye */}
+      <VenuePreview />
+
+      {/* 5. Öne Çıkan Yorumlar */}
       <TestimonialsPreview />
 
-      {/* 5. Basında Rhapsodos */}
+      {/* 6. Basında Rhapsodos */}
       <PressPreview />
 
-      {/* 6. Blog Yazıları */}
+      {/* 7. Blog Yazıları */}
       <BlogPreview />
 
-      {/* 7. Rezervasyon CTA */}
+      {/* 8. Rezervasyon CTA */}
       <ReservationCTA />
     </div>
   );

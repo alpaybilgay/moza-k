@@ -30,13 +30,16 @@ export default function TestimonialsPreview() {
       <Container>
         <SectionTitle 
           title="Ziyaretçi Defteri" 
-          subtitle="Misafirlerimizin Kaleminden"
+          subtitle="Müze Defterinden Satırlar"
           align="center"
         />
 
         {/* Testimonial Slider Wrapper - Soft rounded parşömen paper look with gold-border glass effect */}
         <div className="max-w-4xl mx-auto relative z-10 px-8 sm:px-20 py-16 bg-[#1b191a]/95 border border-[#bb9743]/20 shadow-[0_30px_60px_rgba(0,0,0,0.7)] rounded-[32px] mt-14 overflow-hidden">
           
+          {/* Virtual Book Binding Crease (Spine Line) */}
+          <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[1px] bg-gradient-to-b from-transparent via-[#bb9743]/15 to-transparent hidden md:block pointer-events-none" />
+
           {/* Subtle gold line highlights at the corners */}
           <div className="absolute top-8 left-8 w-10 h-10 border-t border-l border-[#bb9743]/30 rounded-tl-2xl" />
           <div className="absolute top-8 right-8 w-10 h-10 border-t border-r border-[#bb9743]/30 rounded-tr-2xl" />

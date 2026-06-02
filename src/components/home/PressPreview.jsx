@@ -40,7 +40,8 @@ export default function PressPreview() {
               {/* Text Section - Right Side */}
               <div className="flex-1 text-left w-full flex flex-col gap-1 md:gap-2">
                 {/* Source publication name (Ana başlık / Kategori) */}
-                <span className="font-sans text-[9px] md:text-xs tracking-[0.2em] uppercase text-stone-400 group-hover:text-stone-300 font-bold transition-colors">
+                <span className="font-sans text-[9px] md:text-xs tracking-[0.2em] uppercase text-stone-400 group-hover:text-stone-300 font-bold transition-colors flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743] opacity-60 group-hover:opacity-100 transition-opacity" />
                   {item.source}
                 </span>
                 

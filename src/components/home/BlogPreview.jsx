@@ -37,8 +37,21 @@ export default function BlogPreview() {
           {recentBlogs.map((post) => (
             <div 
               key={post.id}
-              className="group flex flex-col md:flex-row bg-[#1b191a] border border-[#bb9743]/10 hover:border-[#bb9743]/30 shadow-2xl overflow-hidden transition-all duration-500 rounded-2xl gold-card-hover"
+              className="group flex flex-col md:flex-row bg-[#1b191a] border border-[#bb9743]/12 hover:border-[#bb9743]/35 shadow-2xl overflow-hidden transition-all duration-500 rounded-2xl gold-card-hover relative"
             >
+              {/* Antique Corner Ornaments */}
+              <div className="absolute top-3 left-3 w-4 h-4 border-t border-l border-[#bb9743]/15 pointer-events-none group-hover:border-[#bb9743]/45 transition-all duration-500 rounded-tl-md z-20" />
+              <div className="absolute top-3 right-3 w-4 h-4 border-t border-r border-[#bb9743]/15 pointer-events-none group-hover:border-[#bb9743]/45 transition-all duration-500 rounded-tr-md z-20" />
+              
+              {/* Tiny Mosaic Accents at the Bottom Corners */}
+              <div className="absolute bottom-3 left-3 flex gap-0.5 pointer-events-none opacity-40 group-hover:opacity-80 transition-all duration-500 z-20">
+                <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743] block" />
+                <span className="w-1 h-1 rotate-45 bg-stone-500 block" />
+              </div>
+              <div className="absolute bottom-3 right-3 flex gap-0.5 pointer-events-none opacity-40 group-hover:opacity-80 transition-all duration-500 z-20">
+                <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743] block" />
+                <span className="w-1 h-1 rotate-45 bg-stone-500 block" />
+              </div>
               {/* Image box - with gradient overlay & soft curves */}
               <div className="w-full md:w-[42%] aspect-[4/3] md:aspect-auto relative overflow-hidden shrink-0">
                 <img 
@@ -53,7 +66,10 @@ export default function BlogPreview() {
               <div className="p-8 md:p-9 flex flex-col justify-between flex-1 gap-5">
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center gap-3 text-xs font-sans tracking-wider uppercase text-[#bb9743] font-bold">
-                    <span>{post.category}</span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
+                      {post.category}
+                    </span>
                     <span className="w-1.5 h-1.5 bg-[#bb9743]/40 rotate-45" />
                     <span className="text-[#b5ac98] font-light">{post.date}</span>
                   </div>
