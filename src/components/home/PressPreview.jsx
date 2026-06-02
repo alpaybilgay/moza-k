@@ -9,8 +9,8 @@ export default function PressPreview() {
   return (
     <section className="bg-[#231f21] text-[#F2EFE9] py-14 md:py-16 relative overflow-hidden">
       
-      {/* Soft Decorative Gold Ambient Glows */}
-      <div className="absolute bottom-0 right-1/3 w-80 h-80 bg-[#bb9743]/5 rounded-full filter blur-[120px] pointer-events-none" />
+      {/* Soft Decorative Gold Ambient Glows - Optimized using CSS radial-gradient (Eliminates CPU/GPU blur calculations) */}
+      <div className="absolute bottom-0 right-1/3 w-80 h-80 rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
 
       <Container>
         <SectionTitle 

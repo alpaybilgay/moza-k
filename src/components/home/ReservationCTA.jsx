@@ -10,8 +10,8 @@ export default function ReservationCTA() {
       {/* Exquisite Terracotta/Copper Color Block with Backdrop Overlay */}
       <div className="absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_center,rgba(187,151,67,0.08)_0%,rgba(35,31,33,1)_85%)] pointer-events-none" />
       
-      {/* Decorative Golden Ambient Glows */}
-      <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-[#bb9743]/5 rounded-full filter blur-[120px] pointer-events-none" />
+      {/* Decorative Golden Ambient Glows - Optimized using CSS radial-gradient (Eliminates CPU/GPU blur calculations) */}
+      <div className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
 
       <Container className="relative z-10">
         <div className="max-w-5xl mx-auto bg-gradient-to-br from-[#1b191a] via-[#161415] to-[#121011] border border-[#bb9743]/15 p-10 md:p-20 text-center shadow-3xl rounded-[32px] relative overflow-hidden">

@@ -12,8 +12,8 @@ export default function BlogPreview() {
   return (
     <section className="bg-[#231f21] text-[#F2EFE9] py-32 relative overflow-hidden border-t border-[#bb9743]/15">
       
-      {/* Soft Decorative Ambient Glow */}
-      <div className="absolute top-1/3 left-10 w-96 h-96 bg-[#bb9743]/5 rounded-full filter blur-[120px] pointer-events-none" />
+      {/* Soft Decorative Ambient Glow - Optimized using CSS radial-gradient (Eliminates CPU/GPU blur calculations) */}
+      <div className="absolute top-1/3 left-10 w-96 h-96 rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
 
       <Container>
         <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-12 gap-6">

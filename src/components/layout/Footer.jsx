@@ -17,9 +17,10 @@ export default function Footer() {
 
   return (
     <footer className="bg-[#1b191a] border-t border-[#bb9743]/15 text-[#ded5be] font-sans relative overflow-hidden">
-      {/* Absolute Decorative Gold Gradients */}
-      <div className="absolute top-0 right-1/4 w-80 h-80 bg-[#bb9743]/5 rounded-full filter blur-[80px] pointer-events-none" />
-      <div className="absolute bottom-0 left-1/4 w-80 h-80 bg-[#bb9743]/5 rounded-full filter blur-[80px] pointer-events-none" />
+      
+      {/* Absolute Decorative Gold Gradients - Optimized using CSS radial-gradient (Eliminates CPU/GPU blur calculations) */}
+      <div className="absolute top-0 right-1/4 w-80 h-80 rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
+      <div className="absolute bottom-0 left-1/4 w-80 h-80 rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
 
       <Container className="pt-16 pb-12 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8 pb-12 border-b border-[#2c282a]">

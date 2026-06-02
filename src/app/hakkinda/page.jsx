@@ -12,9 +12,9 @@ export default function HakkindaPage() {
   return (
     <div className="bg-[#231f21] text-[#F2EFE9] py-12 md:py-20 relative overflow-hidden">
       
-      {/* Decorative ambient glowing backdrops */}
-      <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-[#bb9743]/5 rounded-full filter blur-[150px] pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-[#8c6b24]/5 rounded-full filter blur-[150px] pointer-events-none" />
+      {/* Decorative ambient glowing backdrops - Optimized using CSS radial-gradient (Eliminates CPU/GPU blur calculations) */}
+      <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
+      <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.06)_0%,transparent_70%)]" />
 
       <Container className="max-w-6xl relative z-10">
         <SectionTitle 

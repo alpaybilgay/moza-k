@@ -130,7 +130,7 @@ export default function HeroMosaicVisual({ imageUrl }) {
                 transitionDuration: "450ms", // crisp, tactile assembly transition
                 transitionTimingFunction: "cubic-bezier(0.34, 1.56, 0.64, 1)", // easeOutBack snap feel
                 transitionDelay: isHovered ? `${tile.delay}ms` : "0ms", // asymmetric delays (instant disassemble)
-                willChange: "transform, opacity",
+                willChange: isHovered ? "transform, opacity" : "auto",
                 
                 // Scatter outside hover, assemble cleanly inside hover
                 transform: isHovered 

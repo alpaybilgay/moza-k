@@ -23,9 +23,9 @@ export default function TestimonialsPreview() {
   return (
     <section className="bg-[#231f21] text-[#F2EFE9] py-32 relative overflow-hidden border-t border-b border-stone-850">
       
-      {/* Decorative Soft Gold Ambient Glows */}
-      <div className="absolute top-1/2 left-0 -translate-y-1/2 w-96 h-96 bg-[#bb9743]/5 rounded-full filter blur-[150px] pointer-events-none" />
-      <div className="absolute top-1/3 right-10 w-[500px] h-[500px] bg-[#8c6b24]/5 rounded-full filter blur-[150px] pointer-events-none" />
+      {/* Decorative Soft Gold Ambient Glows - Optimized using CSS radial-gradient (Eliminates CPU/GPU blur calculations) */}
+      <div className="absolute top-1/2 left-0 -translate-y-1/2 w-96 h-96 rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
+      <div className="absolute top-1/3 right-10 w-[500px] h-[500px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.06)_0%,transparent_70%)]" />
 
       <Container>
         <SectionTitle 

@@ -7,9 +7,9 @@ export default function VenuePreview() {
   return (
     <section className="bg-[#1b191a] text-[#F2EFE9] py-20 md:py-24 relative overflow-hidden border-t border-[#bb9743]/15">
       
-      {/* Soft Ambient Gold Glows */}
-      <div className="absolute top-1/2 right-1/4 w-[400px] h-[400px] bg-[#bb9743]/5 rounded-full filter blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-80 h-80 bg-[#8c6b24]/3 rounded-full filter blur-[100px] pointer-events-none" />
+      {/* Soft Ambient Gold Glows - Optimized using CSS radial-gradient (Eliminates CPU/GPU blur calculations) */}
+      <div className="absolute top-1/2 right-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
+      <div className="absolute bottom-0 left-0 w-80 h-80 rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.04)_0%,transparent_70%)]" />
 
       <Container className="relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center max-w-6xl mx-auto">

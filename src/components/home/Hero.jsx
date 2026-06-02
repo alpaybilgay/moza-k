@@ -11,10 +11,10 @@ export default function Hero() {
       {/* Dark Vignette and Gradient Overlays for smooth edge fading */}
       <div className="absolute inset-0 z-0 bg-gradient-to-b from-[#231f21]/20 via-[#231f21]/75 to-[#231f21] pointer-events-none" />
       <div className="absolute inset-0 z-0 radial-vignette opacity-85 pointer-events-none" />
-
-      {/* Gold Ambient Glowing Particles */}
-      <div className="absolute top-1/3 left-1/4 w-[450px] h-[450px] bg-[#bb9743]/12 rounded-full filter blur-[140px] pointer-events-none z-0 animate-pulse-glow" />
-      <div className="absolute bottom-1/3 right-1/4 w-[350px] h-[350px] bg-[#8c6b24]/10 rounded-full filter blur-[110px] pointer-events-none z-0 animate-pulse-glow" style={{ animationDelay: '3.5s' }} />
+      
+      {/* Gold Ambient Glowing Particles - Optimized using CSS radial-gradient (Eliminates CPU/GPU blur calculations) */}
+      <div className="absolute top-1/3 left-1/4 w-[450px] h-[450px] rounded-full pointer-events-none z-0 bg-[radial-gradient(circle,rgba(187,151,67,0.14)_0%,transparent_70%)] animate-pulse-glow" />
+      <div className="absolute bottom-1/3 right-1/4 w-[350px] h-[350px] rounded-full pointer-events-none z-0 bg-[radial-gradient(circle,rgba(140,107,36,0.12)_0%,transparent_70%)] animate-pulse-glow" style={{ animationDelay: '3.5s' }} />
 
       <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8 relative z-10 pt-8 sm:pt-12 md:pt-16 pb-20 sm:pb-24 md:pb-28 pointer-events-none">
         <div className="w-full max-w-4xl mx-auto md:mx-0 flex flex-col items-center md:items-start text-center md:text-left md:max-w-[60%] lg:max-w-[55%] xl:max-w-[50%] pointer-events-auto">

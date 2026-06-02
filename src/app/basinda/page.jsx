@@ -13,9 +13,9 @@ export default function BasindaPage() {
   return (
     <div className="bg-[#231f21] text-[#F2EFE9] py-14 md:py-16 relative overflow-hidden">
       
-      {/* Background Decorative Gold Ambient Glows */}
-      <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-[#bb9743]/5 rounded-full filter blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-[#8c6b24]/5 rounded-full filter blur-[120px] pointer-events-none" />
+      {/* Background Decorative Gold Ambient Glows - Optimized using CSS radial-gradient (Eliminates CPU/GPU blur calculations) */}
+      <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
+      <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.06)_0%,transparent_70%)]" />
 
       <Container className="relative z-10">
         <SectionTitle 

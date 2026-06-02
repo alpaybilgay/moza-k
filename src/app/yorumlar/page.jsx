@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { 
   Star, 
   MessageSquare, 
@@ -16,6 +16,126 @@ import {
 import Container from "../../components/common/Container";
 import SectionTitle from "../../components/common/SectionTitle";
 import Button from "../../components/common/Button";
+
+const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
+  const [isReplying, setIsReplying] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const [replyAuthor, setReplyAuthor] = useState("");
+
+  const handleSend = () => {
+    if (!replyText.trim()) return;
+    onAddReply(item.id, replyAuthor.trim() || "Sanatsever", replyText.trim());
+    setReplyText("");
+    setReplyAuthor("");
+    setIsReplying(false);
+  };
+
+  const itemReplies = replies[item.id] || [];
+
+  return (
+    <div className="bg-[#1b191a]/80 border border-[#bb9743]/10 hover:border-[#bb9743]/25 p-7 shadow-xl rounded-2xl transition-colors duration-300 hover:bg-[#1b191a]/95 relative overflow-hidden text-left">
+      <div className="flex items-center justify-between border-b border-[#121011]/60 pb-3.5 mb-4 relative z-10">
+        <div className="bg-[#bb9743]/8 border border-[#bb9743]/20 px-3 py-1 rounded-full flex items-center gap-1 shrink-0">
+          {[...Array(item.rating)].map((_, i) => (
+            <Star key={i} className="w-3.5 h-3.5 fill-[#bb9743] text-[#bb9743]" />
+          ))}
+        </div>
+        <span className="text-[11px] text-[#b5ac98] font-sans tracking-widest uppercase font-bold">
+          {item.date}
+        </span>
+      </div>
+
+      <p className="font-sans text-stone-100 text-[15px] sm:text-base leading-relaxed mb-5 font-normal pl-2 relative z-10">
+        "{item.comment}"
+      </p>
+
+      {/* Review Footer Section */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-t border-[#121011]/40 pt-3.5 relative z-10">
+        <div className="flex flex-col">
+          <span className="font-serif text-sm text-[#bb9743] font-bold uppercase tracking-wider">
+            {item.author}
+          </span>
+          <span className="text-xs text-stone-400 font-normal font-sans mt-0.5">
+            {item.role} {item.location ? `— ${item.location}` : ""}
+          </span>
+        </div>
+
+        {/* Reply Button */}
+        <button 
+          onClick={() => setIsReplying(!isReplying)}
+          className="text-xs font-sans font-bold tracking-wider text-[#bb9743]/85 hover:text-[#dcb35c] uppercase flex items-center gap-1.5 self-start sm:self-auto cursor-pointer transition-colors"
+        >
+          <MessageSquare className="w-3.5 h-3.5" />
+          Yanıtla ({itemReplies.length})
+        </button>
+      </div>
+
+      {/* Threaded replies list */}
+      {itemReplies.length > 0 && (
+        <div className="flex flex-col gap-4 border-l-2 border-[#bb9743]/20 pl-5 ml-2 mt-4.5">
+          {itemReplies.map((reply) => {
+            const isArtist = reply.author.includes("Sanatçı");
+            return (
+              <div key={reply.id} className="text-left bg-[#121011]/45 p-4 rounded-xl border border-stone-850/40 relative">
+                <div className="flex items-center justify-between mb-2">
+                  <span className={`font-serif text-xs font-bold uppercase tracking-wide flex items-center gap-1.5 ${isArtist ? "text-[#dcb35c]" : "text-stone-300"}`}>
+                    <CornerDownRight className="w-3 h-3 text-[#bb9743]/70 shrink-0" />
+                    {reply.author}
+                  </span>
+                  <span className="text-[9px] text-[#b5ac98] uppercase tracking-widest font-sans font-bold">
+                    {reply.date}
+                  </span>
+                </div>
+                <p className="font-sans text-xs sm:text-sm text-[#ded5be] leading-relaxed font-normal">
+                  {reply.text}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Interactive Inline Reply Form */}
+      {isReplying && (
+        <div className="mt-4.5 bg-[#121011]/60 p-5 rounded-2xl border border-[#bb9743]/15 flex flex-col gap-3 text-left">
+          <h4 className="font-serif text-xs sm:text-sm text-stone-150 font-bold uppercase tracking-wider">
+            Yanıt Yazın
+          </h4>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input 
+              type="text" 
+              placeholder="İsminiz (örn. Ziyaretçi)"
+              value={replyAuthor}
+              onChange={(e) => setReplyAuthor(e.target.value)}
+              className="bg-[#231f21] border border-stone-850 text-stone-200 px-3.5 py-2 text-xs outline-none rounded-lg focus:border-[#bb9743]/40 flex-1 placeholder-stone-600 font-sans"
+            />
+          </div>
+          <textarea 
+            rows={2}
+            placeholder="Yanıtınızı buraya yazın..."
+            value={replyText}
+            onChange={(e) => setReplyText(e.target.value)}
+            className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-3.5 text-xs sm:text-sm outline-none rounded-xl focus:border-[#bb9743]/40 resize-none placeholder-stone-600 font-sans"
+          />
+          <div className="flex justify-end gap-2 mt-1">
+            <button 
+              onClick={() => setIsReplying(false)}
+              className="px-4 py-2 border border-stone-800 text-stone-400 hover:text-stone-300 text-[10px] uppercase font-bold tracking-wider rounded-lg cursor-pointer transition-colors"
+            >
+              İptal
+            </button>
+            <button 
+              onClick={handleSend}
+              className="px-5 py-2 bg-[#bb9743] hover:bg-[#8c6b24] text-stone-950 text-[10px] uppercase font-bold tracking-wider rounded-lg cursor-pointer transition-colors"
+            >
+              Yanıtı Gönder
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+});
 
 export default function YorumlarPage() {
   const [activeTab, setActiveTab] = useState("defter");
@@ -46,12 +166,6 @@ export default function YorumlarPage() {
       { id: "r3", author: "Emine Özkaya Daloğlu (Sanatçı)", date: "Mayıs 2026", text: "Ziyaretiniz için teşekkürler Zeynep Hanım. Aynalı Çarşı sonrası Rhapsodos'a uğramanız gezinizi güzel tamamlamış." }
     ]
   });
-
-  // Reply States (for writing new inline replies)
-  const [replyingToId, setReplyingToId] = useState(null);
-  const [replyText, setReplyText] = useState("");
-  const [replyAuthor, setReplyAuthor] = useState("");
-
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!formData.author || !formData.comment) {
@@ -77,25 +191,27 @@ export default function YorumlarPage() {
   };
 
   // Add new reply to the specific review thread
-  const handleAddReply = (reviewId) => {
-    if (!replyText.trim()) return;
+  const handleAddReply = (reviewId, author, text) => {
     const newReply = {
       id: `reply-${Date.now()}`,
-      author: replyAuthor.trim() || "Sanatsever",
+      author: author,
       date: "Haziran 2026",
-      text: replyText.trim()
+      text: text
     };
     setReplies((prev) => ({
       ...prev,
       [reviewId]: [...(prev[reviewId] || []), newReply]
     }));
-    setReplyText("");
-    setReplyAuthor("");
-    setReplyingToId(null);
   };
 
   // Mock guest book pages carousel - Now supports optional scanned page images!
   const [currentBookPage, setCurrentBookPage] = useState(0);
+  const [imageError, setImageError] = useState(false);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [currentBookPage]);
+
   const guestBookPages = [
     {
       id: 1,
@@ -201,10 +317,9 @@ export default function YorumlarPage() {
         <PenTool className="w-4 h-4 text-stone-950" />
         <span>Yorum Yaz</span>
       </button>
-
-      {/* Background spotlights */}
-      <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-[#bb9743]/5 rounded-full filter blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-[#8c6b24]/5 rounded-full filter blur-[120px] pointer-events-none" />
+      {/* Background spotlights - Optimized using CSS radial-gradient (Eliminates CPU/GPU blur calculations) */}
+      <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
+      <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.06)_0%,transparent_70%)]" />
 
       <Container className="relative z-10 max-w-5xl">
         <SectionTitle 
@@ -219,8 +334,8 @@ export default function YorumlarPage() {
             <BookOpen className="w-4 h-4" /> ZİYARETÇİ DEFTERİNDEN SAYFALAR
           </span>
 
-          {/* Conditional Layout: Dual-pane if scanned page image is present, full-width text otherwise */}
-          {currentPageData.image ? (
+          {/* Conditional Layout: Dual-pane if scanned page image is present and loaded, full-width text otherwise */}
+          {currentPageData.image && !imageError ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch min-h-[300px]">
               
               {/* Left pane: The Scanned Page Photo */}
@@ -228,10 +343,10 @@ export default function YorumlarPage() {
                 <img 
                   src={currentPageData.image} 
                   alt="Ziyaretçi Defteri Defter Sayfa Taraması"
+                  onError={() => setImageError(true)}
                   className="w-full h-full object-cover transition-transform duration-[1.5s] group-hover:scale-103"
                 />
-                <div className="absolute inset-0 bg-black/15 pointer-events-none" />
-                
+                <div className="absolute inset-0 bg-black/15 pointer-events-none" />                
                 {/* Museum Label badge */}
                 <div className="absolute bottom-3 left-3 bg-[#231f21]/90 border border-[#bb9743]/30 px-3 py-1.5 rounded-md text-[9px] text-[#bb9743] font-sans font-bold uppercase tracking-widest shadow-md backdrop-blur-sm select-none">
                   Orijinal Defter Taraması
@@ -373,111 +488,12 @@ export default function YorumlarPage() {
           {/* GPU Optimized comments rendering (Lightweight CSS effects only - resolves page lagging/stuttering) */}
           <div className="grid grid-cols-1 gap-6">
             {getActiveReviews().map((item) => (
-              <div 
+              <ReviewCard
                 key={item.id}
-                className="bg-[#1b191a]/80 border border-[#bb9743]/10 hover:border-[#bb9743]/25 p-7 shadow-xl rounded-2xl transition-colors duration-300 hover:bg-[#1b191a]/95 relative overflow-hidden text-left"
-              >
-                <div className="flex items-center justify-between border-b border-stone-900/60 pb-3.5 mb-4 relative z-10">
-                  <div className="bg-[#bb9743]/8 border border-[#bb9743]/20 px-3 py-1 rounded-full flex items-center gap-1 shrink-0">
-                    {[...Array(item.rating)].map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 fill-[#bb9743] text-[#bb9743]" />
-                    ))}
-                  </div>
-                  <span className="text-[11px] text-stone-500 font-sans tracking-widest uppercase font-bold">
-                    {item.date}
-                  </span>
-                </div>
-
-                <p className="font-sans text-stone-100 text-[15px] sm:text-base leading-relaxed mb-5 font-normal pl-2 relative z-10">
-                  "{item.comment}"
-                </p>
-
-                {/* Review Footer Section containing Author Details and Thread Action Link */}
-                <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-t border-stone-900/40 pt-3.5 relative z-10">
-                  <div className="flex flex-col">
-                    <span className="font-serif text-sm text-[#bb9743] font-bold uppercase tracking-wider">
-                      {item.author}
-                    </span>
-                    <span className="text-xs text-stone-400 font-normal font-sans mt-0.5">
-                      {item.role} {item.location ? `— ${item.location}` : ""}
-                    </span>
-                  </div>
-
-                  {/* Thread Action - Reply Button */}
-                  <button 
-                    onClick={() => setReplyingToId(replyingToId === item.id ? null : item.id)}
-                    className="text-xs font-sans font-bold tracking-wider text-[#bb9743]/85 hover:text-[#dcb35c] uppercase flex items-center gap-1.5 self-start sm:self-auto cursor-pointer transition-colors"
-                  >
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    Yanıtla ({replies[item.id]?.length || 0})
-                  </button>
-                </div>
-
-                {/* 💬 3a. Inline threaded replies list */}
-                {replies[item.id] && replies[item.id].length > 0 && (
-                  <div className="flex flex-col gap-4 border-l-2 border-[#bb9743]/20 pl-5 ml-2 mt-4.5">
-                    {replies[item.id].map((reply) => {
-                      const isArtist = reply.author.includes("Sanatçı");
-                      return (
-                        <div key={reply.id} className="text-left bg-stone-900/45 p-4 rounded-xl border border-stone-850/40 relative">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className={`font-serif text-xs font-bold uppercase tracking-wide flex items-center gap-1.5 ${isArtist ? "text-[#dcb35c]" : "text-stone-300"}`}>
-                              <CornerDownRight className="w-3 h-3 text-[#bb9743]/70 shrink-0" />
-                              {reply.author}
-                            </span>
-                            <span className="text-[9px] text-stone-500 uppercase tracking-widest font-sans font-bold">
-                              {reply.date}
-                            </span>
-                          </div>
-                          <p className="font-sans text-xs sm:text-sm text-stone-250 leading-relaxed font-normal">
-                            {reply.text}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* 💬 3b. Interactive Inline Reply Form (Shows when 'Yanıtla' is toggled) */}
-                {replyingToId === item.id && (
-                  <div className="mt-4.5 bg-stone-900/60 p-5 rounded-2xl border border-[#bb9743]/15 flex flex-col gap-3 text-left">
-                    <h4 className="font-serif text-xs sm:text-sm text-stone-150 font-bold uppercase tracking-wider">
-                      Yanıt Yazın
-                    </h4>
-                    <div className="flex flex-col sm:flex-row gap-3">
-                      <input 
-                        type="text" 
-                        placeholder="İsminiz (örn. Ziyaretçi)"
-                        value={replyAuthor}
-                        onChange={(e) => setReplyAuthor(e.target.value)}
-                        className="bg-[#231f21] border border-stone-850 text-stone-200 px-3.5 py-2 text-xs outline-none rounded-lg focus:border-[#bb9743]/40 flex-1 placeholder-stone-600 font-sans"
-                      />
-                    </div>
-                    <textarea 
-                      rows={2}
-                      placeholder="Yanıtınızı buraya yazın..."
-                      value={replyText}
-                      onChange={(e) => setReplyText(e.target.value)}
-                      className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-3.5 text-xs sm:text-sm outline-none rounded-xl focus:border-[#bb9743]/40 resize-none placeholder-stone-600 font-sans"
-                    />
-                    <div className="flex justify-end gap-2 mt-1">
-                      <button 
-                        onClick={() => setReplyingToId(null)}
-                        className="px-4 py-2 border border-stone-800 text-stone-400 hover:text-stone-300 text-[10px] uppercase font-bold tracking-wider rounded-lg cursor-pointer transition-colors"
-                      >
-                        İptal
-                      </button>
-                      <button 
-                        onClick={() => handleAddReply(item.id)}
-                        className="px-5 py-2 bg-[#bb9743] hover:bg-[#8c6b24] text-stone-950 text-[10px] uppercase font-bold tracking-wider rounded-lg cursor-pointer transition-colors"
-                      >
-                        Yanıtı Gönder
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-              </div>
+                item={item}
+                replies={replies}
+                onAddReply={handleAddReply}
+              />
             ))}
           </div>
 

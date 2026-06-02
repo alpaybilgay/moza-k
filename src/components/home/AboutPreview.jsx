@@ -9,8 +9,8 @@ export default function AboutPreview() {
       {/* Top Gold Varaks separator */}
       <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#bb9743]/50 to-transparent" />
       
-      {/* Soft Ambient Gold Glows */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#bb9743]/5 rounded-full filter blur-[150px] pointer-events-none" />
+      {/* Soft Ambient Gold Glows - Optimized using CSS radial-gradient (Eliminates CPU/GPU blur calculations) */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
 
       <Container>
         {/* 🌟 Typographic Masterpiece Layout - Centered, spacious, and extremely eye-catching */}

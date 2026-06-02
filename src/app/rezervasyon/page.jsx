@@ -21,9 +21,9 @@ export default function RezervasyonPage() {
   return (
     <div className="bg-[#231f21] text-[#F2EFE9] min-h-[90vh] flex items-center justify-center py-16 md:py-24 relative overflow-hidden">
       
-      {/* Specular golden ambient glows behind/under the glassmorphic card for high-end liquid refraction */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[450px] h-[450px] bg-[#bb9743]/10 rounded-full filter blur-[120px] pointer-events-none z-0" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] bg-[#8c6b24]/8 rounded-full filter blur-[100px] pointer-events-none z-0 animate-pulse-glow" style={{ animationDelay: '2.5s' }} />
+      {/* Specular golden ambient glows behind/under the glassmorphic card for high-end liquid refraction - Optimized using CSS radial-gradient (Eliminates CPU/GPU blur calculations) */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[450px] h-[450px] rounded-full pointer-events-none z-0 bg-[radial-gradient(circle,rgba(187,151,67,0.12)_0%,transparent_70%)]" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] rounded-full pointer-events-none z-0 bg-[radial-gradient(circle,rgba(140,107,36,0.10)_0%,transparent_70%)] animate-pulse-glow" style={{ animationDelay: '2.5s' }} />
 
       <Container className="relative z-10 max-w-2xl">
         <SectionTitle 
