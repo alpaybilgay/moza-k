@@ -6,15 +6,16 @@ export default function Hero() {
   return (
     <section className="relative min-h-[95vh] flex items-center justify-center bg-[#231f21] text-[#F2EFE9] pt-20 overflow-hidden">
       
-      {/* Immersive Background Image with Soft Vignette Shadow Overlays */}
+      {/* Immersive Background Image - Centered and scaled down for premium control */}
       <div 
-        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat transition-transform duration-10000 ease-out transform scale-102"
+        className="absolute inset-0 z-0 bg-[size:92%] sm:bg-[size:85%] md:bg-[size:75%] lg:bg-[size:62%] bg-[position:center_72%] bg-no-repeat opacity-55 transition-all duration-1000"
         style={{
-          backgroundImage: `linear-gradient(to bottom, rgba(35, 31, 33, 0.3) 0%, rgba(35, 31, 33, 0.75) 60%, rgba(35, 31, 33, 0.98) 100%), url('https://www.rhapsodosmozaik.com/wp-content/uploads/2018/03/rhapsodos_.jpg')`
+          backgroundImage: `url('https://www.rhapsodosmozaik.com/wp-content/uploads/2018/03/rhapsodos_.jpg')`
         }}
       />
 
-      {/* Radial Vignette to keep outer margins dark, cozy, and completely grid-free */}
+      {/* Dark Vignette and Gradient Overlays for smooth edge fading */}
+      <div className="absolute inset-0 z-0 bg-gradient-to-b from-[#231f21]/20 via-[#231f21]/75 to-[#231f21] pointer-events-none" />
       <div className="absolute inset-0 z-0 radial-vignette opacity-85 pointer-events-none" />
 
       {/* Gold Ambient Glowing Particles */}
