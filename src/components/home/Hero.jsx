@@ -1,16 +1,12 @@
 import React from "react";
 import Button from "../common/Button";
+import HeroMosaicVisual from "./HeroMosaicVisual";
 
 export default function Hero() {
   return (
     <section className="relative min-h-[95vh] flex items-center justify-start bg-[#231f21] text-[#F2EFE9] pt-20 overflow-hidden">
       
-      <div 
-        className="absolute inset-0 z-0 bg-no-repeat opacity-60 md:opacity-85 transition-all duration-1000 bg-[size:106%] sm:bg-[size:92%] md:bg-[size:72%] lg:bg-[size:62%] xl:bg-[size:52%] 2xl:bg-[size:42%] bg-[position:center_-2%] md:bg-[position:90%_center] hero-radial-mask"
-        style={{
-          backgroundImage: `url('https://www.rhapsodosmozaik.com/wp-content/uploads/2018/03/rhapsodos_.jpg')`
-        }}
-      />
+      <HeroMosaicVisual imageUrl="https://www.rhapsodosmozaik.com/wp-content/uploads/2018/03/rhapsodos_.jpg" />
 
       {/* Dark Vignette and Gradient Overlays for smooth edge fading */}
       <div className="absolute inset-0 z-0 bg-gradient-to-b from-[#231f21]/20 via-[#231f21]/75 to-[#231f21] pointer-events-none" />
@@ -20,8 +16,8 @@ export default function Hero() {
       <div className="absolute top-1/3 left-1/4 w-[450px] h-[450px] bg-[#bb9743]/12 rounded-full filter blur-[140px] pointer-events-none z-0 animate-pulse-glow" />
       <div className="absolute bottom-1/3 right-1/4 w-[350px] h-[350px] bg-[#8c6b24]/10 rounded-full filter blur-[110px] pointer-events-none z-0 animate-pulse-glow" style={{ animationDelay: '3.5s' }} />
 
-      <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8 relative z-10 pt-8 sm:pt-12 md:pt-16 pb-20 sm:pb-24 md:pb-28">
-        <div className="w-full max-w-4xl mx-auto md:mx-0 flex flex-col items-center md:items-start text-center md:text-left md:max-w-[60%] lg:max-w-[55%] xl:max-w-[50%]">
+      <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8 relative z-10 pt-8 sm:pt-12 md:pt-16 pb-20 sm:pb-24 md:pb-28 pointer-events-none">
+        <div className="w-full max-w-4xl mx-auto md:mx-0 flex flex-col items-center md:items-start text-center md:text-left md:max-w-[60%] lg:max-w-[55%] xl:max-w-[50%] pointer-events-auto">
           
           {/* Subtle Tagline */}
           <div className="flex flex-col items-center md:items-start gap-2 mb-4 md:mb-5">
