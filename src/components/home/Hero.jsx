@@ -1,16 +1,16 @@
 import React from "react";
 import Button from "../common/Button";
-import Container from "../common/Container";
 
 export default function Hero() {
   return (
-    <section className="relative min-h-[95vh] flex items-center justify-center bg-[#231f21] text-[#F2EFE9] pt-20 overflow-hidden">
+    <section className="relative min-h-[95vh] flex items-center justify-start bg-[#231f21] text-[#F2EFE9] pt-20 overflow-hidden">
       
-      {/* Immersive Background Image - Centered and scaled down for premium control */}
       <div 
-        className="absolute inset-0 z-0 bg-[size:92%] sm:bg-[size:85%] md:bg-[size:75%] lg:bg-[size:62%] bg-[position:center_72%] bg-no-repeat opacity-55 transition-all duration-1000"
+        className="hidden md:block absolute inset-0 z-0 bg-no-repeat opacity-85 transition-all duration-1000 md:bg-[size:65%] lg:bg-[size:55%] xl:bg-[size:45%] 2xl:bg-[size:36%] md:bg-[position:90%_center] lg:bg-[position:88%_center] xl:bg-[position:85%_center] 2xl:bg-[position:81%_center]"
         style={{
-          backgroundImage: `url('https://www.rhapsodosmozaik.com/wp-content/uploads/2018/03/rhapsodos_.jpg')`
+          backgroundImage: `url('https://www.rhapsodosmozaik.com/wp-content/uploads/2018/03/rhapsodos_.jpg')`,
+          maskImage: 'radial-gradient(circle at 85% 50%, black 30%, transparent 70%)',
+          WebkitMaskImage: 'radial-gradient(circle at 85% 50%, black 30%, transparent 70%)'
         }}
       />
 
@@ -22,11 +22,11 @@ export default function Hero() {
       <div className="absolute top-1/3 left-1/4 w-[450px] h-[450px] bg-[#bb9743]/12 rounded-full filter blur-[140px] pointer-events-none z-0 animate-pulse-glow" />
       <div className="absolute bottom-1/3 right-1/4 w-[350px] h-[350px] bg-[#8c6b24]/10 rounded-full filter blur-[110px] pointer-events-none z-0 animate-pulse-glow" style={{ animationDelay: '3.5s' }} />
 
-      <Container className="relative z-10 text-center py-20">
-        <div className="max-w-4xl mx-auto flex flex-col items-center">
+      <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8 relative z-10 pt-8 sm:pt-12 md:pt-16 pb-20 sm:pb-24 md:pb-28">
+        <div className="w-full max-w-4xl mx-auto md:mx-0 flex flex-col items-center md:items-start text-center md:text-left md:max-w-[60%] lg:max-w-[55%] xl:max-w-[50%]">
           
           {/* Subtle Tagline */}
-          <div className="flex flex-col items-center gap-2 mb-6 md:mb-8 text-center px-4">
+          <div className="flex flex-col items-center md:items-start gap-2 mb-4 md:mb-5">
             <div className="flex items-center gap-3">
               <span className="h-[1px] w-6 sm:w-10 bg-[#bb9743]/50" />
               <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
@@ -42,27 +42,27 @@ export default function Hero() {
           </div>
 
           {/* Grand Title: RHAPSODOS */}
-          <h1 className="font-serif text-6xl sm:text-7xl md:text-8xl lg:text-[110px] font-bold tracking-[0.12em] text-[#bb9743] leading-none mb-6 md:mb-8 uppercase filter drop-shadow-[0_6px_12px_rgba(0,0,0,0.6)] select-none">
+          <h1 className="font-serif text-5xl sm:text-6xl md:text-7xl lg:text-[92px] font-bold tracking-[0.12em] text-[#bb9743] leading-none mb-4 md:mb-5 uppercase filter drop-shadow-[0_6px_12px_rgba(0,0,0,0.6)] select-none">
             RHAPSODOS
           </h1>
 
           {/* Subtitles: Mozaik Portrelerde 'Bir Troya Masalı' */}
-          <div className="flex flex-col gap-3.5 mb-10 md:mb-12">
-            <h2 className="font-sans text-stone-200 text-base sm:text-lg md:text-2xl lg:text-3xl tracking-[0.28em] uppercase font-light">
+          <div className="flex flex-col gap-2.5 mb-6 md:mb-8">
+            <h2 className="font-sans text-stone-200 text-base sm:text-lg md:text-xl lg:text-2xl tracking-[0.28em] uppercase font-light">
               Mozaik Portrelerde
             </h2>
-            <h3 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl text-[#dcb35c] italic tracking-wide font-normal filter drop-shadow-[0_3px_6px_rgba(0,0,0,0.5)]">
+            <h3 className="font-serif text-2xl sm:text-3xl md:text-4xl lg:text-5xl text-[#dcb35c] italic tracking-wide font-normal filter drop-shadow-[0_3px_6px_rgba(0,0,0,0.5)]">
               ' B i r   T r o y a   M a s a l ı '
             </h3>
           </div>
 
           {/* Elegant Narrative Paragraph */}
-          <p className="font-sans text-[#b5ac98] text-base sm:text-lg md:text-xl lg:text-2xl font-light leading-relaxed max-w-3xl mb-14 md:mb-16">
+          <p className="font-sans text-[#b5ac98] text-sm sm:text-base md:text-lg lg:text-xl font-light leading-relaxed max-w-3xl mb-8 md:mb-10">
             Troya efsanelerinin destanlar ve tragedyaların izinde, doğal mermerler ve çakıl taşlarından oluşan <strong>mozaik portreler</strong>le anlatıldığı eşsiz bir sanat mabedi ve sergi evidir.
           </p>
 
           {/* Action CTAs - Fully Rounded pill buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-6 w-full sm:w-auto">
             <Button 
               href="/hakkinda" 
               variant="outline" 
@@ -80,10 +80,10 @@ export default function Hero() {
           </div>
 
         </div>
-      </Container>
+      </div>
 
       {/* 🌟 Responsive Scroll Down Indicator Panel */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 sm:gap-2.5 opacity-80 select-none cursor-pointer">
+      <div className="absolute bottom-[clamp(1rem,3vh,2.5rem)] left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 sm:gap-2.5 opacity-80 select-none cursor-pointer">
         <span className="text-[10px] sm:text-xs tracking-[0.35em] uppercase text-stone-400 font-sans font-bold"> Kaydır </span>
         
         {/* 💻 1. DESKTOP ONLY: Bouncing index scroll wheel */}
