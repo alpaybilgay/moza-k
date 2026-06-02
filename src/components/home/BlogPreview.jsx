@@ -71,20 +71,20 @@ export default function BlogPreview() {
                       {post.category}
                     </span>
                     <span className="w-1.5 h-1.5 bg-[#bb9743]/40 rotate-45" />
-                    <span className="text-[#b5ac98] font-light">{post.date}</span>
+                    <span className="text-[#b5ac98] font-normal">{post.date}</span>
                   </div>
                   
                   <h3 className="font-serif text-2xl text-[#F2EFE9] group-hover:text-[#bb9743] transition-colors duration-300 font-bold leading-snug">
                     {post.title}
                   </h3>
 
-                  <p className="text-[#b5ac98] text-base leading-relaxed font-light line-clamp-3">
+                  <p className="text-stone-200 text-base leading-relaxed font-normal line-clamp-3">
                     {post.excerpt}
                   </p>
                 </div>
 
                 <div className="flex items-center justify-between pt-4 border-t border-[#2c282a] mt-auto">
-                  <span className="text-sm text-[#b5ac98]/75 font-light flex items-center gap-2">
+                  <span className="text-sm text-stone-300 font-normal flex items-center gap-2">
                     <BookOpen className="w-4 h-4 text-[#bb9743]" />
                     {post.readTime}
                   </span>

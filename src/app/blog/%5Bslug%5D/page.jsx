@@ -63,7 +63,7 @@ export default async function BlogPostPage({ params }) {
         </h1>
 
         {/* Post Summary */}
-        <p className="text-stone-700 text-base md:text-lg font-light leading-relaxed border-l-2 border-orange-850 pl-4 py-1.5 mb-10 italic">
+        <p className="text-stone-800 text-base md:text-lg font-normal leading-relaxed border-l-2 border-orange-850 pl-4 py-1.5 mb-10 italic">
           {post.excerpt}
         </p>
 
@@ -78,13 +78,13 @@ export default async function BlogPostPage({ params }) {
 
         {/* Detailed HTML Content */}
         <div 
-          className="prose prose-stone max-w-none text-stone-850 text-sm md:text-base leading-relaxed font-light flex flex-col gap-6"
+          className="prose prose-stone max-w-none text-stone-900 text-sm md:text-base leading-relaxed font-normal flex flex-col gap-6"
           dangerouslySetInnerHTML={{ __html: post.content }}
         />
 
         {/* Reading Page Footer */}
         <div className="border-t border-stone-250 pt-8 mt-12 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <span className="text-xs text-stone-500 font-light flex items-center gap-1.5">
+          <span className="text-xs text-stone-600 font-normal flex items-center gap-1.5">
             <Clock className="w-4 h-4 text-orange-850" />
             {post.readTime}
           </span>

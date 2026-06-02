@@ -67,12 +67,12 @@ export default function ExperiencePreview() {
                   </h3>
                 </div>
 
-                <p className="text-[#b5ac98] text-base leading-relaxed font-light line-clamp-3 text-left">
+                <p className="text-stone-200 text-base leading-relaxed font-normal line-clamp-3 text-left">
                   {exp.description}
                 </p>
 
                 {/* Details list - larger font sizes */}
-                <div className="flex items-center gap-6 text-sm text-[#b5ac98] pt-5 border-t border-stone-850 mt-auto font-light">
+                <div className="flex items-center gap-6 text-sm text-stone-300 pt-5 border-t border-stone-850 mt-auto font-normal">
                   <span className="flex items-center gap-2">
                     <Clock className="w-5 h-5 text-[#bb9743]" />
                     {exp.duration}

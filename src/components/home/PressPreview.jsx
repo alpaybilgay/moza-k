@@ -7,7 +7,7 @@ import { mockPress } from "../../data/mockPress";
 
 export default function PressPreview() {
   return (
-    <section className="bg-[#231f21] text-[#F2EFE9] py-28 relative overflow-hidden">
+    <section className="bg-[#231f21] text-[#F2EFE9] py-14 md:py-16 relative overflow-hidden">
       
       {/* Soft Decorative Gold Ambient Glows */}
       <div className="absolute bottom-0 right-1/3 w-80 h-80 bg-[#bb9743]/5 rounded-full filter blur-[120px] pointer-events-none" />
@@ -19,17 +19,17 @@ export default function PressPreview() {
           align="center"
         />
 
-        <div className="flex flex-col gap-4 md:gap-8 max-w-4xl mx-auto mb-16 mt-12 w-full">
+        <div className="flex flex-col gap-2 md:gap-3 max-w-5xl mx-auto mb-10 mt-8 w-full">
           {mockPress.map((item) => (
             <a 
               key={item.id}
               href={item.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex flex-row items-center gap-4 md:gap-8 p-2 md:p-6 bg-transparent border border-transparent rounded-2xl transition-all duration-400 hover:bg-[#1b191a]/40 hover:border-[#bb9743]/20 hover:shadow-2xl cursor-pointer w-full"
+              className="group flex flex-row items-center gap-3 md:gap-5 p-2 md:p-3 bg-transparent border border-transparent rounded-2xl transition-all duration-400 hover:bg-[#1b191a]/40 hover:border-[#bb9743]/20 hover:shadow-2xl cursor-pointer w-full"
             >
               {/* Press Image Container - Left Side */}
-              <div className="w-20 h-14 sm:w-32 sm:h-20 md:w-56 md:h-[135px] shrink-0 overflow-hidden rounded-lg md:rounded-xl border border-stone-850 group-hover:border-[#bb9743]/30 transition-all duration-400 bg-stone-900">
+              <div className="w-20 h-14 sm:w-32 sm:h-22 md:w-44 md:h-[105px] shrink-0 overflow-hidden rounded-lg md:rounded-xl border border-stone-850 group-hover:border-[#bb9743]/30 transition-all duration-400 bg-stone-900">
                 <img 
                   src={item.image} 
                   alt={item.title}

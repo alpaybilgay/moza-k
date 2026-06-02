@@ -47,25 +47,25 @@ export default function BlogListingPage() {
                     {/* Category & Date */}
                     <div className="flex items-center gap-2 text-[10px] md:text-xs font-sans tracking-wider uppercase text-[#bb9743] font-semibold">
                       <span>{post.category}</span>
-                      <span className="w-1.5 h-1.5 bg-stone-800 rotate-45" />
-                      <span className="text-stone-400 font-light">{post.date}</span>
+                      <span className="w-1.5 h-1.5 bg-stone-850 rotate-45" />
+                      <span className="text-stone-300 font-normal">{post.date}</span>
                     </div>
 
                     {/* Blog Title */}
-                    <h3 className="font-serif text-base sm:text-lg md:text-xl lg:text-2xl text-[#F2EFE9] group-hover:text-[#bb9743] transition-colors duration-300 font-normal leading-snug">
+                    <h3 className="font-serif text-base sm:text-lg md:text-xl lg:text-2xl text-[#F2EFE9] group-hover:text-[#bb9743] transition-colors duration-300 font-bold leading-snug">
                       {post.title}
                     </h3>
 
                     {/* Excerpt */}
-                    <p className="text-stone-400 text-xs md:text-sm leading-relaxed font-light line-clamp-2 md:line-clamp-3 font-sans">
+                    <p className="text-stone-200 text-xs md:text-sm leading-relaxed font-normal line-clamp-2 md:line-clamp-3 font-sans">
                       {post.excerpt}
                     </p>
                   </div>
 
                   {/* Footer Info & Read Button */}
-                  <div className="flex items-center justify-between pt-3 border-t border-stone-900 mt-2 font-light text-stone-500 text-xs">
+                  <div className="flex items-center justify-between pt-3 border-t border-stone-900 mt-2 font-normal text-stone-400 text-xs">
                     <span className="flex items-center gap-1.5">
-                      <BookOpen className="w-3.5 h-3.5 text-stone-600" />
+                      <BookOpen className="w-3.5 h-3.5 text-stone-550" />
                       {post.readTime}
                     </span>
 
