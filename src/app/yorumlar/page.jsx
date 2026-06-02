@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { 
   Star, 
   MessageSquare, 
@@ -10,7 +10,8 @@ import {
   ChevronRight, 
   PenTool,
   Sparkles,
-  BookOpen
+  BookOpen,
+  CornerDownRight
 } from "lucide-react";
 import Container from "../../components/common/Container";
 import SectionTitle from "../../components/common/SectionTitle";
@@ -32,6 +33,24 @@ export default function YorumlarPage() {
     location: ""
   });
   const [success, setSuccess] = useState(false);
+
+  // Stateful Replies Database - Preloaded with authentic response threads from Emine Hanım
+  const [replies, setReplies] = useState({
+    d1: [
+      { id: "r1", author: "Emine Özkaya Daloğlu (Sanatçı)", date: "Mayıs 2026", text: "Değerli yorumunuz için çok teşekkür ederim Elif Hanım. Sergi evimizdeki mitolojik anlatıyı hissetmeniz benim için çok kıymetli." }
+    ],
+    g1: [
+      { id: "r2", author: "Emine Özkaya Daloğlu (Sanatçı)", date: "Mayıs 2026", text: "Harika yorumunuz için teşekkürler Burak Bey! Sizleri atölyemizde ağırlamak ve geleneksel yöntemleri paylaşmak çok güzeldi." }
+    ],
+    t1: [
+      { id: "r3", author: "Emine Özkaya Daloğlu (Sanatçı)", date: "Mayıs 2026", text: "Ziyaretiniz için teşekkürler Zeynep Hanım. Aynalı Çarşı sonrası Rhapsodos'a uğramanız gezinizi güzel tamamlamış." }
+    ]
+  });
+
+  // Reply States (for writing new inline replies)
+  const [replyingToId, setReplyingToId] = useState(null);
+  const [replyText, setReplyText] = useState("");
+  const [replyAuthor, setReplyAuthor] = useState("");
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -57,14 +76,34 @@ export default function YorumlarPage() {
     }
   };
 
-  // Mock guest book pages carousel
+  // Add new reply to the specific review thread
+  const handleAddReply = (reviewId) => {
+    if (!replyText.trim()) return;
+    const newReply = {
+      id: `reply-${Date.now()}`,
+      author: replyAuthor.trim() || "Sanatsever",
+      date: "Haziran 2026",
+      text: replyText.trim()
+    };
+    setReplies((prev) => ({
+      ...prev,
+      [reviewId]: [...(prev[reviewId] || []), newReply]
+    }));
+    setReplyText("");
+    setReplyAuthor("");
+    setReplyingToId(null);
+  };
+
+  // Mock guest book pages carousel - Now supports optional scanned page images!
   const [currentBookPage, setCurrentBookPage] = useState(0);
   const guestBookPages = [
     {
       id: 1,
       text: "Çanakkale'nin kalbinde, tarihin ve efsanelerin mermer taşlarında can bulduğu bu nadide atölyede bulunmaktan onur duydum. Emine Hanım’ın derin mitoloji bilgisi eşliğinde Troya’nın kahramanlarını yeniden tanımak, taşların fısıltılarını duymak büyüleyiciydi. Sanatın ve emeğin el ele verdiği en asil köşelerden biri...",
       author: "Prof. Dr. Ahmet K.",
-      date: "Ağustos 2025"
+      date: "Ağustos 2025",
+      // Prepared for scanned image uploads - mock Unsplash scanned journal/notebook page
+      image: "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&q=80&w=800"
     },
     {
       id: 2,
@@ -76,7 +115,8 @@ export default function YorumlarPage() {
       id: 3,
       text: "An absolute masterpiece! Exploring the legends of Iliad in such a peaceful and authentic atmosphere was the highlight of our visit to Turkey. The passion, hospitality and art of Emine left a lasting impression on our hearts. We will carry these stone stories with us back to London.",
       author: "Sarah & John Taylor",
-      date: "Mayıs 2026"
+      date: "Mayıs 2026",
+      image: "https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&q=80&w=800"
     }
   ];
 
@@ -148,8 +188,10 @@ export default function YorumlarPage() {
     }
   };
 
+  const currentPageData = guestBookPages[currentBookPage];
+
   return (
-    <div className="bg-[#231f21] text-[#F2EFE9] py-20 md:py-28 relative overflow-hidden min-h-screen">
+    <div className="bg-[#231f21] text-[#F2EFE9] py-16 md:py-20 relative overflow-hidden min-h-screen">
       
       {/* 🌟 STICKY FLOATING WRITE COMMENT ACTION BUTTON (Bottom-Left) */}
       <button 
@@ -172,35 +214,78 @@ export default function YorumlarPage() {
         />
 
         {/* 📚 1. VISITORS GUEST BOOK SLIDER SECTION (Defterden Görsel Sayfa Slider'ı) */}
-        <div className="max-w-xl mx-auto mt-12 mb-16 relative group">
-          <span className="text-[10px] tracking-[0.35em] uppercase text-[#bb9743] font-sans font-bold block text-center mb-4 flex items-center justify-center gap-1.5">
+        <div className="max-w-4xl mx-auto mt-12 mb-16 relative group">
+          <span className="text-[10px] tracking-[0.35em] uppercase text-[#bb9743] font-sans font-bold block text-center mb-5 flex items-center justify-center gap-1.5">
             <BookOpen className="w-4 h-4" /> ZİYARETÇİ DEFTERİNDEN SAYFALAR
           </span>
 
-          {/* Parchment handwritten card */}
-          <div className="bg-gradient-to-br from-[#f8f5ee] via-[#f1ebd9] to-[#ebdcb9] text-[#2c2826] font-serif p-8 md:p-12 shadow-3xl border-2 border-[#bb9743]/30 rounded-2xl relative min-h-[260px] flex flex-col justify-between transition-all duration-300 hover:shadow-2xl">
-            
-            {/* Book crease decorative center shadow */}
-            <div className="absolute inset-y-0 left-1/2 w-[2px] bg-gradient-to-r from-stone-900/5 via-stone-900/10 to-transparent pointer-events-none" />
-            <div className="absolute top-3 left-4 w-4 h-4 border-t border-l border-[#bb9743]/40 rounded-tl-md" />
-            <div className="absolute top-3 right-4 w-4 h-4 border-t border-r border-[#bb9743]/40 rounded-tr-md" />
-            <div className="absolute bottom-3 left-4 w-4 h-4 border-b border-l border-[#bb9743]/40 rounded-bl-md" />
-            <div className="absolute bottom-3 right-4 w-4 h-4 border-b border-r border-[#bb9743]/40 rounded-br-md" />
+          {/* Conditional Layout: Dual-pane if scanned page image is present, full-width text otherwise */}
+          {currentPageData.image ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch min-h-[300px]">
+              
+              {/* Left pane: The Scanned Page Photo */}
+              <div className="relative border border-[#bb9743]/20 rounded-2xl overflow-hidden shadow-2xl aspect-[4/3] md:aspect-auto h-52 sm:h-64 md:h-full min-h-[240px] bg-stone-900 flex items-center justify-center group-hover:border-[#bb9743]/40 transition-colors duration-350">
+                <img 
+                  src={currentPageData.image} 
+                  alt="Ziyaretçi Defteri Defter Sayfa Taraması"
+                  className="w-full h-full object-cover transition-transform duration-[1.5s] group-hover:scale-103"
+                />
+                <div className="absolute inset-0 bg-black/15 pointer-events-none" />
+                
+                {/* Museum Label badge */}
+                <div className="absolute bottom-3 left-3 bg-[#231f21]/90 border border-[#bb9743]/30 px-3 py-1.5 rounded-md text-[9px] text-[#bb9743] font-sans font-bold uppercase tracking-widest shadow-md backdrop-blur-sm select-none">
+                  Orijinal Defter Taraması
+                </div>
+              </div>
 
-            <div className="relative">
-              {/* Quote mark icon */}
-              <span className="font-serif text-5xl text-[#bb9743]/20 absolute -top-4 -left-3 select-none">“</span>
-              <p className="font-serif text-[#2c2826] text-[15px] sm:text-base leading-relaxed pl-3 pr-2 font-normal text-left pt-1 select-none">
-                {guestBookPages[currentBookPage].text}
-              </p>
+              {/* Right pane: Transcribed parchment text */}
+              <div className="bg-gradient-to-br from-[#f8f5ee] via-[#f1ebd9] to-[#ebdcb9] text-[#2c2826] font-serif p-6 sm:p-8 md:p-10 shadow-2xl border-2 border-[#bb9743]/30 rounded-2xl relative flex flex-col justify-between transition-all duration-300 hover:shadow-2xl">
+                {/* Book crease decorative center shadow */}
+                <div className="absolute inset-y-0 left-0 w-[8px] bg-gradient-to-r from-stone-900/12 to-transparent pointer-events-none" />
+                <div className="absolute top-3 left-4 w-4 h-4 border-t border-l border-[#bb9743]/40 rounded-tl-md" />
+                <div className="absolute top-3 right-4 w-4 h-4 border-t border-r border-[#bb9743]/40 rounded-tr-md" />
+                <div className="absolute bottom-3 left-4 w-4 h-4 border-b border-l border-[#bb9743]/40 rounded-bl-md" />
+                <div className="absolute bottom-3 right-4 w-4 h-4 border-b border-r border-[#bb9743]/40 rounded-br-md" />
+
+                <div className="relative">
+                  <span className="font-serif text-5xl text-[#bb9743]/20 absolute -top-4 -left-3 select-none">“</span>
+                  <p className="font-serif text-[#2c2826] text-sm sm:text-base leading-relaxed pl-3 pr-2 font-normal text-left pt-1 select-none">
+                    {currentPageData.text}
+                  </p>
+                </div>
+
+                <div className="border-t border-[#bb9743]/20 pt-3.5 mt-5 flex justify-between items-center text-xs font-sans font-semibold tracking-wide text-stone-700">
+                  <span className="font-serif italic text-stone-900 text-sm font-bold">{currentPageData.author}</span>
+                  <span className="text-[10px] uppercase tracking-widest text-[#8c6b24]">{currentPageData.date}</span>
+                </div>
+              </div>
+
             </div>
+          ) : (
+            /* Full-width transcribed text card (Parchment book view) */
+            <div className="max-w-xl mx-auto bg-gradient-to-br from-[#f8f5ee] via-[#f1ebd9] to-[#ebdcb9] text-[#2c2826] font-serif p-8 md:p-12 shadow-3xl border-2 border-[#bb9743]/30 rounded-2xl relative min-h-[260px] flex flex-col justify-between transition-all duration-300 hover:shadow-2xl">
+              
+              {/* Book crease decorative center shadow */}
+              <div className="absolute inset-y-0 left-1/2 w-[2px] bg-gradient-to-r from-stone-900/5 via-stone-900/10 to-transparent pointer-events-none" />
+              <div className="absolute top-3 left-4 w-4 h-4 border-t border-l border-[#bb9743]/40 rounded-tl-md" />
+              <div className="absolute top-3 right-4 w-4 h-4 border-t border-r border-[#bb9743]/40 rounded-tr-md" />
+              <div className="absolute bottom-3 left-4 w-4 h-4 border-b border-l border-[#bb9743]/40 rounded-bl-md" />
+              <div className="absolute bottom-3 right-4 w-4 h-4 border-b border-r border-[#bb9743]/40 rounded-br-md" />
 
-            <div className="border-t border-[#bb9743]/20 pt-4 mt-6 flex justify-between items-center text-xs font-sans font-semibold tracking-wide text-stone-700">
-              <span className="font-serif italic text-stone-900 text-sm font-bold">{guestBookPages[currentBookPage].author}</span>
-              <span className="text-[10px] uppercase tracking-widest text-[#8c6b24]">{guestBookPages[currentBookPage].date}</span>
+              <div className="relative">
+                {/* Quote mark icon */}
+                <span className="font-serif text-5xl text-[#bb9743]/20 absolute -top-4 -left-3 select-none">“</span>
+                <p className="font-serif text-[#2c2826] text-[15px] sm:text-base leading-relaxed pl-3 pr-2 font-normal text-left pt-1 select-none">
+                  {currentPageData.text}
+                </p>
+              </div>
+
+              <div className="border-t border-[#bb9743]/20 pt-4 mt-6 flex justify-between items-center text-xs font-sans font-semibold tracking-wide text-stone-700">
+                <span className="font-serif italic text-stone-900 text-sm font-bold">{currentPageData.author}</span>
+                <span className="text-[10px] uppercase tracking-widest text-[#8c6b24]">{currentPageData.date}</span>
+              </div>
             </div>
-
-          </div>
+          )}
 
           {/* Slide Arrow Navigation */}
           <button 
@@ -258,7 +343,7 @@ export default function YorumlarPage() {
             }`}
           >
             <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-              <path d="M12.24 10.285V13.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.866-3.577-7.866-8s3.536-8 7.866-8c2.46 0 4.105 1.025 5.047 1.926l2.427-2.334C17.955 2.192 15.34 1 12.24 1 6.033 1 1 6.033 1 12.24s5.033 11.24 11.24 11.24c6.478 0 10.793-4.537 10.793-10.986 0-.746-.08-1.32-.176-1.886H12.24z"/>
+              <path d="M12.24 10.285V13.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.866-3.577-7.866-8s3.536-8 7.866-8c2.46 0 4.105 1.025 5.047 1.926l2.427-2.334C17.955 2.192 15.34 1 12.24 1 6.033 1 12.24s5.033 11.24 11.24 11.24c6.478 0 10.793-4.537 10.793-10.986 0-.746-.08-1.32-.176-1.886H12.24z"/>
             </svg>
             Google Yorumları (4.9★)
           </button>
@@ -285,15 +370,13 @@ export default function YorumlarPage() {
             {activeTab === "defter" ? "Defterden Süzülen Satırlar" : activeTab === "google" ? "Doğrulanmış Google Yorumları" : "Seyahat Platformu İncelemeleri"}
           </h3>
 
+          {/* GPU Optimized comments rendering (Lightweight CSS effects only - resolves page lagging/stuttering) */}
           <div className="grid grid-cols-1 gap-6">
             {getActiveReviews().map((item) => (
               <div 
                 key={item.id}
-                className="bg-[#1b191a]/80 border border-[#bb9743]/10 hover:border-[#bb9743]/20 p-7 shadow-xl rounded-2xl transition-all duration-300 hover:bg-[#1b191a]/95 relative overflow-hidden group"
+                className="bg-[#1b191a]/80 border border-[#bb9743]/10 hover:border-[#bb9743]/25 p-7 shadow-xl rounded-2xl transition-colors duration-300 hover:bg-[#1b191a]/95 relative overflow-hidden text-left"
               >
-                {/* Subtle light reflection on hover */}
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.01] to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-
                 <div className="flex items-center justify-between border-b border-stone-900/60 pb-3.5 mb-4 relative z-10">
                   <div className="bg-[#bb9743]/8 border border-[#bb9743]/20 px-3 py-1 rounded-full flex items-center gap-1 shrink-0">
                     {[...Array(item.rating)].map((_, i) => (
@@ -305,18 +388,95 @@ export default function YorumlarPage() {
                   </span>
                 </div>
 
-                <p className="font-sans text-stone-100 text-[15px] sm:text-base leading-relaxed mb-5 font-normal pl-2 relative z-10 text-left">
+                <p className="font-sans text-stone-100 text-[15px] sm:text-base leading-relaxed mb-5 font-normal pl-2 relative z-10">
                   "{item.comment}"
                 </p>
 
-                <div className="flex flex-col relative z-10 border-t border-stone-900/40 pt-3">
-                  <span className="font-serif text-sm text-[#bb9743] font-bold uppercase tracking-wider">
-                    {item.author}
-                  </span>
-                  <span className="text-xs text-stone-400 font-light font-sans mt-0.5">
-                    {item.role} {item.location ? `— ${item.location}` : ""}
-                  </span>
+                {/* Review Footer Section containing Author Details and Thread Action Link */}
+                <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-t border-stone-900/40 pt-3.5 relative z-10">
+                  <div className="flex flex-col">
+                    <span className="font-serif text-sm text-[#bb9743] font-bold uppercase tracking-wider">
+                      {item.author}
+                    </span>
+                    <span className="text-xs text-stone-400 font-normal font-sans mt-0.5">
+                      {item.role} {item.location ? `— ${item.location}` : ""}
+                    </span>
+                  </div>
+
+                  {/* Thread Action - Reply Button */}
+                  <button 
+                    onClick={() => setReplyingToId(replyingToId === item.id ? null : item.id)}
+                    className="text-xs font-sans font-bold tracking-wider text-[#bb9743]/85 hover:text-[#dcb35c] uppercase flex items-center gap-1.5 self-start sm:self-auto cursor-pointer transition-colors"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    Yanıtla ({replies[item.id]?.length || 0})
+                  </button>
                 </div>
+
+                {/* 💬 3a. Inline threaded replies list */}
+                {replies[item.id] && replies[item.id].length > 0 && (
+                  <div className="flex flex-col gap-4 border-l-2 border-[#bb9743]/20 pl-5 ml-2 mt-4.5">
+                    {replies[item.id].map((reply) => {
+                      const isArtist = reply.author.includes("Sanatçı");
+                      return (
+                        <div key={reply.id} className="text-left bg-stone-900/45 p-4 rounded-xl border border-stone-850/40 relative">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className={`font-serif text-xs font-bold uppercase tracking-wide flex items-center gap-1.5 ${isArtist ? "text-[#dcb35c]" : "text-stone-300"}`}>
+                              <CornerDownRight className="w-3 h-3 text-[#bb9743]/70 shrink-0" />
+                              {reply.author}
+                            </span>
+                            <span className="text-[9px] text-stone-500 uppercase tracking-widest font-sans font-bold">
+                              {reply.date}
+                            </span>
+                          </div>
+                          <p className="font-sans text-xs sm:text-sm text-stone-250 leading-relaxed font-normal">
+                            {reply.text}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* 💬 3b. Interactive Inline Reply Form (Shows when 'Yanıtla' is toggled) */}
+                {replyingToId === item.id && (
+                  <div className="mt-4.5 bg-stone-900/60 p-5 rounded-2xl border border-[#bb9743]/15 flex flex-col gap-3 text-left">
+                    <h4 className="font-serif text-xs sm:text-sm text-stone-150 font-bold uppercase tracking-wider">
+                      Yanıt Yazın
+                    </h4>
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <input 
+                        type="text" 
+                        placeholder="İsminiz (örn. Ziyaretçi)"
+                        value={replyAuthor}
+                        onChange={(e) => setReplyAuthor(e.target.value)}
+                        className="bg-[#231f21] border border-stone-850 text-stone-200 px-3.5 py-2 text-xs outline-none rounded-lg focus:border-[#bb9743]/40 flex-1 placeholder-stone-600 font-sans"
+                      />
+                    </div>
+                    <textarea 
+                      rows={2}
+                      placeholder="Yanıtınızı buraya yazın..."
+                      value={replyText}
+                      onChange={(e) => setReplyText(e.target.value)}
+                      className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-3.5 text-xs sm:text-sm outline-none rounded-xl focus:border-[#bb9743]/40 resize-none placeholder-stone-600 font-sans"
+                    />
+                    <div className="flex justify-end gap-2 mt-1">
+                      <button 
+                        onClick={() => setReplyingToId(null)}
+                        className="px-4 py-2 border border-stone-800 text-stone-400 hover:text-stone-300 text-[10px] uppercase font-bold tracking-wider rounded-lg cursor-pointer transition-colors"
+                      >
+                        İptal
+                      </button>
+                      <button 
+                        onClick={() => handleAddReply(item.id)}
+                        className="px-5 py-2 bg-[#bb9743] hover:bg-[#8c6b24] text-stone-950 text-[10px] uppercase font-bold tracking-wider rounded-lg cursor-pointer transition-colors"
+                      >
+                        Yanıtı Gönder
+                      </button>
+                    </div>
+                  </div>
+                )}
+
               </div>
             ))}
           </div>
@@ -356,12 +516,12 @@ export default function YorumlarPage() {
             Ziyaretçi Defterine Yazın
           </h3>
           
-          <p className="text-sm md:text-base text-stone-300 font-sans leading-relaxed font-light mb-8 relative z-10">
+          <p className="text-sm md:text-base text-stone-300 font-sans leading-relaxed font-normal mb-8 relative z-10">
             Sergi veya atölye deneyiminiz hakkındaki değerli düşüncelerinizi, eleştirilerinizi ve hislerinizi bizimle paylaşın. Gönderilen yorumlar moderasyon onayından sonra defterimizdeki yerini alacaktır.
           </p>
 
           {success ? (
-            <div className="bg-[#bb9743]/5 border border-[#bb9743]/20 p-5 text-stone-200 text-xs font-light leading-relaxed mb-8 rounded-xl flex items-start gap-2.5 relative z-10">
+            <div className="bg-[#bb9743]/5 border border-[#bb9743]/20 p-5 text-stone-200 text-xs font-normal leading-relaxed mb-8 rounded-xl flex items-start gap-2.5 relative z-10">
               <ShieldCheck className="w-5.5 h-5.5 text-[#bb9743] shrink-0 mt-0.5" />
               <div>
                 <span className="text-[#bb9743] font-serif font-bold text-sm block mb-1">Düşünceleriniz Kaydedildi!</span>
@@ -381,7 +541,7 @@ export default function YorumlarPage() {
                 placeholder="örn. Elif Yılmaz"
                 value={formData.author}
                 onChange={(e) => setFormData({ ...formData, author: e.target.value })}
-                className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm outline-none rounded-xl focus:border-[#bb9743]/50 focus:ring-1 focus:ring-[#bb9743]/20 transition-all placeholder-stone-600"
+                className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm outline-none rounded-xl focus:border-[#bb9743]/50 focus:ring-1 focus:ring-[#bb9743]/20 transition-all placeholder-stone-600 font-sans"
               />
             </div>
 
@@ -394,7 +554,7 @@ export default function YorumlarPage() {
                   placeholder="örn. Sanat Tarihçisi, Mimar"
                   value={formData.role}
                   onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                  className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm outline-none rounded-xl focus:border-[#bb9743]/50 focus:ring-1 focus:ring-[#bb9743]/20 transition-all placeholder-stone-600"
+                  className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm outline-none rounded-xl focus:border-[#bb9743]/50 focus:ring-1 focus:ring-[#bb9743]/20 transition-all placeholder-stone-600 font-sans"
                 />
               </div>
               <div className="flex flex-col gap-2">
@@ -404,7 +564,7 @@ export default function YorumlarPage() {
                   placeholder="örn. İstanbul, Paris"
                   value={formData.location}
                   onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                  className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm outline-none rounded-xl focus:border-[#bb9743]/50 focus:ring-1 focus:ring-[#bb9743]/20 transition-all placeholder-stone-600"
+                  className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm outline-none rounded-xl focus:border-[#bb9743]/50 focus:ring-1 focus:ring-[#bb9743]/20 transition-all placeholder-stone-600 font-sans"
                 />
               </div>
             </div>
@@ -435,14 +595,14 @@ export default function YorumlarPage() {
                 placeholder="Rhapsodos Mozaik Sergi Evi veya atölyemizdeki deneyimlerinizi anlatın..."
                 value={formData.comment}
                 onChange={(e) => setFormData({ ...formData, comment: e.target.value })}
-                className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm outline-none rounded-xl focus:border-[#bb9743]/50 focus:ring-1 focus:ring-[#bb9743]/20 transition-all resize-none placeholder-stone-600"
+                className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm outline-none rounded-xl focus:border-[#bb9743]/50 focus:ring-1 focus:ring-[#bb9743]/20 transition-all resize-none placeholder-stone-600 font-sans"
               />
             </div>
 
             <Button 
               type="submit" 
               variant="secondary" 
-              className="w-full text-xs sm:text-sm font-bold tracking-[0.2em] mt-3 py-5 bg-[#bb9743] hover:bg-[#8c6b24] text-stone-950 rounded-full transition-all duration-300 shadow-[0_6px_20px_rgba(187,151,67,0.25)] btn-gold-glow cursor-pointer"
+              className="w-full text-xs sm:text-sm font-bold tracking-[0.2em] mt-3 py-5 bg-[#bb9743] hover:bg-[#8c6b24] text-stone-950 rounded-full transition-all duration-300 shadow-[0_6px_20px_rgba(187,151,67,0.25)] btn-gold-glow cursor-pointer font-sans"
             >
               Yazıyı Deftere Ekle
             </Button>

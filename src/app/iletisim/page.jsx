@@ -8,7 +8,6 @@ import Button from "../../components/common/Button";
 
 export default function IletisimPage() {
   const [formData, setFormData] = useState({
-    name: "",
     email: "",
     subject: "",
     message: ""
@@ -18,17 +17,26 @@ export default function IletisimPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!formData.name || !formData.email || !formData.message) {
-      alert("Lütfen zorunlu alanları doldurunuz.");
+    if (!formData.email || !formData.message) {
+      alert("Lütfen e-posta ve mesaj alanlarını doldurunuz.");
       return;
     }
+    
+    // Construct the mailto link parameters
+    const emailTo = "rhapsodosmozaik@gmail.com";
+    const subject = encodeURIComponent(formData.subject || "Rhapsodos Mozaik İletişim");
+    const body = encodeURIComponent(`Gönderen: ${formData.email}\n\nMesaj:\n${formData.message}`);
+    
+    // Redirect to the mailto link to open their email app
+    window.location.href = `mailto:${emailTo}?subject=${subject}&body=${body}`;
+    
     setSent(true);
-    setFormData({ name: "", email: "", subject: "", message: "" });
-    setTimeout(() => setSent(false), 5000);
+    setFormData({ email: "", subject: "", message: "" });
+    setTimeout(() => setSent(false), 8000);
   };
 
   return (
-    <div className="bg-[#231f21] text-[#F2EFE9] py-20 md:py-28 relative overflow-hidden">
+    <div className="bg-[#231f21] text-[#F2EFE9] py-16 md:py-20 relative overflow-hidden">
       
       {/* Background Decorative Gold Ambient Glows */}
       <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-[#bb9743]/5 rounded-full filter blur-[120px] pointer-events-none" />
@@ -41,184 +49,182 @@ export default function IletisimPage() {
           align="center"
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 max-w-6xl mx-auto mt-14 items-start">
+        {/* Restructured Grid: Contact Info on Left, Google Maps on Right */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-20 max-w-6xl mx-auto mt-14 items-center">
           
-          {/* Info Details Section - Rounded panel, enlarged font */}
+          {/* Info Details Section (cols-5) */}
           <div className="lg:col-span-5 flex flex-col gap-8 w-full">
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3 text-left">
               <h3 className="font-serif text-2xl sm:text-3xl text-[#bb9743] tracking-wider font-bold">Atölye & Sergi Evi</h3>
-              <p className="text-[#b5ac98] text-base sm:text-lg leading-relaxed font-light">
-                Çanakkale'nin tarihi kent merkezinde yer almaktayız. Yahudi Mahallesi mevkiindeki Yeni Havra Sokak'ta bulunan atölyemize gelerek mozaikleri yakından inceleyebilir, Emine Hanım ile kahve eşliğinde sanat söyleşileri yapabilirsiniz.
+              <p className="text-stone-200 text-base leading-relaxed font-normal">
+                Çanakkale'nin tarihi kent merkezinde yer almaktayız. Sergi gezilerimiz ve atölye çalışmalarımız randevu sistemiyle yapıldığından, gelmeden önce rezervasyon yaptırmanızı rica ederiz.
               </p>
             </div>
 
-            <ul className="flex flex-col gap-6 text-base font-light">
-              <li className="flex gap-4 items-start">
+            <ul className="flex flex-col gap-5 text-base font-normal">
+              <li className="flex gap-4 items-start text-left">
                 <div className="w-12 h-12 rounded-2xl border border-[#bb9743]/30 flex items-center justify-center shrink-0 text-[#bb9743] bg-[#bb9743]/5">
                   <MapPin className="w-5 h-5 text-[#bb9743]" />
                 </div>
                 <div>
-                  <h4 className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-1">Adres</h4>
-                  <span className="text-[#b5ac98] leading-relaxed">
-                    İsmet Paşa Mah. Yeni Havra Sok. No: 10 Merkez/Çanakkale
+                  <h4 className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-0.5">Adres</h4>
+                  <span className="text-stone-200 leading-relaxed block">
+                    Kemalpaşa Mah. Yeni Havra Sok. No: 10 Merkez/Çanakkale
                   </span>
                 </div>
               </li>
 
-              <li className="flex gap-4 items-start">
+              <li className="flex gap-4 items-start text-left">
                 <div className="w-12 h-12 rounded-2xl border border-[#bb9743]/30 flex items-center justify-center shrink-0 text-[#bb9743] bg-[#bb9743]/5">
                   <Phone className="w-5 h-5 text-[#bb9743]" />
                 </div>
                 <div>
-                  <h4 className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-1">Telefon</h4>
-                  <a href="tel:+905306010639" className="text-[#b5ac98] hover:text-[#dcb35c] transition-colors leading-relaxed font-bold">
+                  <h4 className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-0.5">Telefon</h4>
+                  <a href="tel:+905306010639" className="text-stone-200 hover:text-[#dcb35c] transition-colors leading-relaxed font-bold block">
                     +90 530 601 0639
                   </a>
                 </div>
               </li>
 
-              <li className="flex gap-4 items-start">
+              <li className="flex gap-4 items-start text-left">
                 <div className="w-12 h-12 rounded-2xl border border-[#bb9743]/30 flex items-center justify-center shrink-0 text-[#bb9743] bg-[#bb9743]/5">
                   <Mail className="w-5 h-5 text-[#bb9743]" />
                 </div>
                 <div>
-                  <h4 className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-1">E-Posta</h4>
-                  <a href="mailto:rhapsodosmozaik@gmail.com" className="text-[#b5ac98] hover:text-[#dcb35c] transition-colors leading-relaxed font-medium">
+                  <h4 className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-0.5">E-Posta</h4>
+                  <a href="mailto:rhapsodosmozaik@gmail.com" className="text-stone-200 hover:text-[#dcb35c] transition-colors leading-relaxed font-medium block">
                     rhapsodosmozaik@gmail.com
                   </a>
                 </div>
               </li>
 
-              <li className="flex gap-4 items-start">
+              <li className="flex gap-4 items-start text-left">
                 <div className="w-12 h-12 rounded-2xl border border-[#bb9743]/30 flex items-center justify-center shrink-0 text-[#bb9743] bg-[#bb9743]/5">
                   <Clock className="w-5 h-5 text-[#bb9743]" />
                 </div>
                 <div>
-                  <h4 className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-1">Ziyaret Saatleri</h4>
-                  <span className="text-[#b5ac98] leading-relaxed block">
+                  <h4 className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-0.5">Ziyaret Saatleri</h4>
+                  <span className="text-stone-200 leading-relaxed block">
                     Salı - Pazar: 10:00 - 19:00
                   </span>
-                  <span className="text-sm text-[#bb9743]/90 font-bold mt-1.5 block">
-                    * Sergi gezileri ve atölye çalışmaları rezervasyona tabidir.
+                  <span className="text-xs text-[#bb9743] font-bold mt-1 block">
+                    * Sergi gezisi ve atölye randevuları rezervasyona tabidir.
                   </span>
                 </div>
               </li>
             </ul>
+
+            {/* Quick WhatsApp Action Button - Primary Contact Method */}
+            <div className="w-full">
+              <a 
+                href="https://wa.me/905306010639?text=Merhaba,%20rezervasyon%20veya%20bilgi%20almak%20istiyorum."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold tracking-[0.2em] uppercase rounded-full shadow-lg transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer btn-emerald-glow"
+              >
+                <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                WhatsApp Destek Hattı
+              </a>
+            </div>
           </div>
 
-          {/* Interactive contact form - Rounded-[24px] */}
-          <div className="lg:col-span-7 bg-[#1b191a] border border-[#bb9743]/15 p-8 md:p-12 relative shadow-2xl rounded-[24px] w-full">
+          {/* Interactive Google Map Section (cols-7) - Highlighted location */}
+          <div className="lg:col-span-7 w-full h-[380px] sm:h-[450px] lg:h-[500px] rounded-[28px] border border-[#bb9743]/15 overflow-hidden shadow-2xl relative bg-stone-950">
+            {/* Real Interactive Google Maps Embed with premium grayscale dark overlay */}
+            <iframe 
+              src="https://maps.google.com/maps?q=Rhapsodos%20Mozaik%20%C3%87anakkale&t=&z=17&ie=UTF8&iwloc=&output=embed" 
+              width="100%" 
+              height="100%" 
+              style={{ border: 0 }} 
+              allowFullScreen="" 
+              loading="lazy" 
+              referrerPolicy="no-referrer-when-downgrade"
+              className="w-full h-full pointer-events-auto"
+            />
             
-            {/* Curved corners highlights */}
-            <div className="absolute top-4 left-4 w-5 h-5 border-t border-l border-[#bb9743]/20 rounded-tl-xl" />
-            <div className="absolute top-4 right-4 w-5 h-5 border-t border-r border-[#bb9743]/20 rounded-tr-xl" />
-            <div className="absolute bottom-4 left-4 w-5 h-5 border-b border-l border-[#bb9743]/20 rounded-bl-xl" />
-            <div className="absolute bottom-4 right-4 w-5 h-5 border-b border-r border-[#bb9743]/20 rounded-br-xl" />
-
-            <h3 className="font-serif text-2xl sm:text-3xl text-stone-150 border-b border-stone-850 pb-4 mb-6 font-bold">
-              İletişim Formu
-            </h3>
-
-            {sent ? (
-              <div className="bg-[#bb9743]/5 border border-[#bb9743]/20 p-5 text-stone-200 text-xs font-light leading-relaxed mb-6 rounded-xl flex items-start gap-2.5">
-                <ShieldCheck className="w-5.5 h-5.5 text-[#bb9743] shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-[#bb9743] font-serif font-bold text-sm block mb-1">Mesajınız Alındı!</span>
-                  Bizimle iletişime geçtiğiniz için teşekkür ederiz. En geç 24 saat içinde yanıt vereceğiz.
-                </div>
-              </div>
-            ) : null}
-
-            <form onSubmit={handleSubmit} className="flex flex-col gap-5 relative z-10">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div className="flex flex-col gap-2">
-                  <label className="text-[11px] sm:text-xs tracking-widest text-[#bb9743] uppercase font-sans font-bold">Adınız Soyadınız *</label>
-                  <input 
-                    type="text" 
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="örn. Alpay Çelik"
-                    className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm sm:text-base outline-none rounded-xl focus:border-[#bb9743]/50 transition-colors"
-                  />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <label className="text-[11px] sm:text-xs tracking-widest text-[#bb9743] uppercase font-sans font-bold">E-Posta Adresiniz *</label>
-                  <input 
-                    type="email" 
-                    required
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="örn. alpay@email.com"
-                    className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm sm:text-base outline-none rounded-xl focus:border-[#bb9743]/50 transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <label className="text-[11px] sm:text-xs tracking-widest text-[#bb9743] uppercase font-sans font-bold">Konu</label>
-                <input 
-                  type="text" 
-                  value={formData.subject}
-                  onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                  placeholder="örn. Atölye Fiyatları, Sergi Ziyareti"
-                  className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm sm:text-base outline-none rounded-xl focus:border-[#bb9743]/50 transition-colors"
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <label className="text-[11px] sm:text-xs tracking-widest text-[#bb9743] uppercase font-sans font-bold">Mesajınız *</label>
-                <textarea 
-                  rows={5}
-                  required
-                  value={formData.message}
-                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  placeholder="Mesajınızı buraya yazın..."
-                  className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm sm:text-base outline-none rounded-xl focus:border-[#bb9743]/50 transition-colors resize-none"
-                />
-              </div>
-
-              <Button 
-                type="submit" 
-                variant="secondary" 
-                className="w-full text-xs sm:text-sm font-bold tracking-[0.2em] mt-3 py-4.5 bg-[#bb9743] hover:bg-[#8c6b24] text-stone-950 rounded-full transition-all duration-300 shadow-[0_6px_20px_rgba(187,151,67,0.25)] btn-gold-glow cursor-pointer flex items-center justify-center gap-2 group"
-              >
-                <Send className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 text-stone-950" />
-                Mesaj Gönder
-              </Button>
-            </form>
+            {/* Direct Directions Button Overlay */}
+            <a 
+              href="https://maps.google.com/?q=Rhapsodos%20Mozaik%20%C3%87anakkale" 
+              target="_blank" 
+              rel="noreferrer"
+              className="absolute bottom-5 right-5 z-20 inline-flex items-center gap-2 text-xs text-[#bb9743] hover:text-[#dcb35c] font-sans tracking-wider uppercase font-bold border border-[#bb9743] px-6 py-2.5 bg-[#231f21]/90 rounded-full transition-all duration-300 shadow-md backdrop-blur-sm pointer-events-auto"
+            >
+              Google Haritalarda Aç
+            </a>
           </div>
 
         </div>
 
-        {/* Custom Mock Map Section */}
-        <div className="max-w-6xl mx-auto mt-16 border border-[#bb9743]/15 overflow-hidden shadow-2xl rounded-[32px] relative">
-          <div className="h-96 w-full relative bg-stone-950 flex items-center justify-center text-center px-6">
-            <div 
-              className="absolute inset-0 z-0 bg-cover bg-center opacity-30 filter grayscale hover:opacity-40 transition-all duration-500"
-              style={{
-                backgroundImage: `url('https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&q=80&w=1200')`
-              }}
-            />
-            
-            <div className="relative z-10 flex flex-col items-center gap-3">
-              <span className="w-14 h-14 rounded-full border-2 border-[#bb9743] bg-[#231f21] text-[#bb9743] flex items-center justify-center font-serif text-xl shadow-lg">
-                ✦
-              </span>
-              <h3 className="font-serif text-2xl text-stone-100 font-bold">Yeni Havra Sokak No: 10, Çanakkale</h3>
-              <p className="text-[#b5ac98] text-base font-light max-w-md leading-relaxed mb-4">
-                Tarihi kent merkezinde, Saat Kulesi'ne yürüme mesafesinde, Yahudi Mahallesi Yeni Havra Sokak mevkiinde.
-              </p>
-              <a 
-                href="https://maps.google.com" 
-                target="_blank" 
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 text-xs sm:text-sm text-[#bb9743] hover:text-[#dcb35c] font-sans tracking-wider uppercase font-bold border-2 border-[#bb9743] px-8 py-3 bg-[#231f21]/90 rounded-full transition-all duration-300 shadow-md cursor-pointer"
-              >
-                Google Haritalarda Aç
-              </a>
+        {/* Compact, Optional E-Mail Form (Placed at the bottom) */}
+        <div className="max-w-2xl mx-auto mt-24 bg-[#1b191a] border border-[#bb9743]/12 p-6 md:p-8 rounded-[24px] shadow-xl relative w-full text-left">
+          
+          {/* Decorative Corner Ornaments */}
+          <div className="absolute top-3 left-3 w-4 h-4 border-t border-l border-[#bb9743]/15 pointer-events-none rounded-tl-md" />
+          <div className="absolute top-3 right-3 w-4 h-4 border-t border-r border-[#bb9743]/15 pointer-events-none rounded-tr-md" />
+
+          <h3 className="font-serif text-xl sm:text-2xl text-stone-150 border-b border-stone-850 pb-3 mb-5 font-bold">
+            E-Posta Gönderin
+          </h3>
+
+          <p className="text-stone-300 text-sm mb-6 leading-relaxed font-normal">
+            Bize doğrudan e-posta göndermek isterseniz aşağıdaki formu doldurabilirsiniz. Formu gönderdiğinizde mail uygulamanız otomatik olarak açılacaktır.
+          </p>
+
+          {sent ? (
+            <div className="bg-[#bb9743]/5 border border-[#bb9743]/20 p-4 text-stone-200 text-xs font-normal leading-relaxed mb-6 rounded-xl flex items-start gap-2.5">
+              <ShieldCheck className="w-5 h-5 text-[#bb9743] shrink-0 mt-0.5" />
+              <div>
+                <span className="text-[#bb9743] font-serif font-bold text-sm block mb-0.5">E-Posta Hazırlandı!</span>
+                Mesajınız e-posta uygulamanıza aktarıldı. Gönderim işlemini oradan tamamlayabilirsiniz.
+              </div>
             </div>
-          </div>
+          ) : null}
+
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4 relative z-10">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[10px] tracking-widest text-[#bb9743] uppercase font-sans font-bold">E-Posta Adresiniz *</label>
+              <input 
+                type="email" 
+                required
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                placeholder="örn. alpay@email.com"
+                className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-3.5 text-sm sm:text-base outline-none rounded-xl focus:border-[#bb9743]/50 transition-colors"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[10px] tracking-widest text-[#bb9743] uppercase font-sans font-bold">Konu</label>
+              <input 
+                type="text" 
+                value={formData.subject}
+                onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                placeholder="örn. Sergi Rezervasyonu"
+                className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-3.5 text-sm sm:text-base outline-none rounded-xl focus:border-[#bb9743]/50 transition-colors"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[10px] tracking-widest text-[#bb9743] uppercase font-sans font-bold">Mesajınız *</label>
+              <textarea 
+                rows={4}
+                required
+                value={formData.message}
+                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                placeholder="Mesajınızı buraya yazın..."
+                className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-3.5 text-sm sm:text-base outline-none rounded-xl focus:border-[#bb9743]/50 transition-colors resize-none"
+              />
+            </div>
+
+            <Button 
+              type="submit" 
+              variant="secondary" 
+              className="w-full text-xs font-bold tracking-[0.2em] mt-2 py-4 bg-[#bb9743] hover:bg-[#8c6b24] text-stone-950 rounded-full transition-all duration-300 shadow-md cursor-pointer flex items-center justify-center gap-2 group"
+            >
+              <Send className="w-3.5 h-3.5 text-stone-950 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              E-Posta Uygulamasında Aç
+            </Button>
+          </form>
         </div>
 
       </Container>
