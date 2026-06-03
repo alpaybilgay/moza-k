@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { 
   Star, 
   MessageSquare, 
@@ -11,12 +11,55 @@ import {
   PenTool,
   Sparkles,
   BookOpen,
-  CornerDownRight
+  CornerDownRight,
+  ImagePlus,
+  X,
+  Loader2
 } from "lucide-react";
 import Container from "../../components/common/Container";
 import SectionTitle from "../../components/common/SectionTitle";
 import Button from "../../components/common/Button";
 
+// ─── Canvas image compression helper ─────────────────────────────────────────
+// Resizes to max 900px wide and compresses to ~0.70 JPEG quality (~80-150 KB)
+function compressImage(file, maxPx = 900, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxPx || height > maxPx) {
+          if (width > height) {
+            height = Math.round((height * maxPx) / width);
+            width = maxPx;
+          } else {
+            width = Math.round((width * maxPx) / height);
+            height = maxPx;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) { reject(new Error("Canvas boş")); return; }
+            resolve(blob);
+          },
+          "image/jpeg",
+          quality
+        );
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// ─── ReviewCard ───────────────────────────────────────────────────────────────
 const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
   const [isReplying, setIsReplying] = useState(false);
   const [replyText, setReplyText] = useState("");
@@ -24,19 +67,19 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
 
   const handleSend = () => {
     if (!replyText.trim()) return;
-    onAddReply(item.id, replyAuthor.trim() || "Sanatsever", replyText.trim());
+    onAddReply(item._id || item.id, replyAuthor.trim() || "Sanatsever", replyText.trim());
     setReplyText("");
     setReplyAuthor("");
     setIsReplying(false);
   };
 
-  const itemReplies = replies[item.id] || [];
+  const itemReplies = replies[item._id || item.id] || [];
 
   return (
     <div className="bg-[#1b191a]/80 border border-[#bb9743]/10 hover:border-[#bb9743]/25 p-7 shadow-xl rounded-2xl transition-colors duration-300 hover:bg-[#1b191a]/95 relative overflow-hidden text-left">
       <div className="flex items-center justify-between border-b border-[#121011]/60 pb-3.5 mb-4 relative z-10">
         <div className="bg-[#bb9743]/8 border border-[#bb9743]/20 px-3 py-1 rounded-full flex items-center gap-1 shrink-0">
-          {[...Array(item.rating)].map((_, i) => (
+          {[...Array(Math.max(0, Math.min(5, Math.round(item.rating || 5))))].map((_, i) => (
             <Star key={i} className="w-3.5 h-3.5 fill-[#bb9743] text-[#bb9743]" />
           ))}
         </div>
@@ -136,7 +179,9 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
     </div>
   );
 });
+ReviewCard.displayName = "ReviewCard";
 
+// ─── Main Page ────────────────────────────────────────────────────────────────
 export default function YorumlarPage() {
   const [activeTab, setActiveTab] = useState("defter");
   const [visibleCounts, setVisibleCounts] = useState({
@@ -152,51 +197,142 @@ export default function YorumlarPage() {
     rating: 5,
     location: ""
   });
-  const [success, setSuccess] = useState(false);
+  const [formImage, setFormImage] = useState(""); // optimised data-URL or upload path
+  const [formImagePreview, setFormImagePreview] = useState("");
+  const [imageUploading, setImageUploading] = useState(false);
 
-  // Stateful Replies Database - Preloaded with authentic response threads from Emine Hanım
+  const [success, setSuccess] = useState(false);
+  const [dbTestimonials, setDbTestimonials] = useState([]);
+  const [dbLoading, setDbLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
+
   const [replies, setReplies] = useState({
-    d1: [
+    "testimonial-1": [
       { id: "r1", author: "Emine Özkaya Daloğlu (Sanatçı)", date: "Mayıs 2026", text: "Değerli yorumunuz için çok teşekkür ederim Elif Hanım. Sergi evimizdeki mitolojik anlatıyı hissetmeniz benim için çok kıymetli." }
     ],
-    g1: [
+    "testimonial-2": [
       { id: "r2", author: "Emine Özkaya Daloğlu (Sanatçı)", date: "Mayıs 2026", text: "Harika yorumunuz için teşekkürler Burak Bey! Sizleri atölyemizde ağırlamak ve geleneksel yöntemleri paylaşmak çok güzeldi." }
-    ],
-    t1: [
-      { id: "r3", author: "Emine Özkaya Daloğlu (Sanatçı)", date: "Mayıs 2026", text: "Ziyaretiniz için teşekkürler Zeynep Hanım. Aynalı Çarşı sonrası Rhapsodos'a uğramanız gezinizi güzel tamamlamış." }
     ]
   });
-  const handleSubmit = (e) => {
+
+  // Guest book carousel — now powered by DB testimonials that have images
+  const [currentBookPage, setCurrentBookPage] = useState(0);
+  const [imageError, setImageError] = useState(false);
+  const fileInputRef = useRef(null);
+
+  // ── Fetch ──────────────────────────────────────────────────────────────────
+  const fetchDbTestimonials = async () => {
+    setDbLoading(true);
+    try {
+      const res = await fetch("/api/testimonials");
+      const data = await res.json();
+      if (data.success) {
+        setDbTestimonials(data.testimonials || []);
+      }
+    } catch (err) {
+      console.error("Testimonials fetch error:", err);
+    } finally {
+      setDbLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    setMounted(true);
+    fetchDbTestimonials();
+  }, []);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [currentBookPage]);
+
+  // ── Loading skeleton (pre-hydration) ──────────────────────────────────────
+  if (!mounted) {
+    return (
+      <div className="bg-[#231f21] text-[#F2EFE9] py-16 md:py-20 relative overflow-hidden min-h-screen">
+        <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
+        <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.06)_0%,transparent_70%)]" />
+        <Container className="relative z-10 max-w-5xl">
+          <SectionTitle 
+            title="Ziyaretçi Defteri & Yorumlar" 
+            subtitle="Sanat Mabedimizde İz Bırakan Misafirlerimizin Kaleminden"
+            align="center"
+          />
+          <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
+            <div className="w-10 h-10 border-2 border-[#bb9743]/20 border-t-[#bb9743] rounded-full animate-spin" />
+            <p className="text-stone-400 text-sm font-light">Yorumlar yükleniyor...</p>
+          </div>
+        </Container>
+      </div>
+    );
+  }
+
+  // ── Image upload handler (canvas compress → /api/upload) ──────────────────
+  const handleImageFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImageUploading(true);
+    try {
+      const blob = await compressImage(file, 900, 0.72);
+      const compressedFile = new File([blob], file.name.replace(/\.\w+$/, ".jpg"), { type: "image/jpeg" });
+      const fd = new FormData();
+      fd.append("file", compressedFile);
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (data.success && data.url) {
+        setFormImage(data.url);
+        setFormImagePreview(data.url);
+      }
+    } catch (err) {
+      console.error("Görsel yükleme hatası:", err);
+    } finally {
+      setImageUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setFormImage("");
+    setFormImagePreview("");
+  };
+
+  // ── Form submit ────────────────────────────────────────────────────────────
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.author || !formData.comment) {
       alert("Lütfen İsim ve Yorum alanlarını doldurunuz.");
       return;
     }
-    setSuccess(true);
-    setFormData({
-      author: "",
-      role: "",
-      comment: "",
-      rating: 5,
-      location: ""
-    });
-    setTimeout(() => setSuccess(false), 5000);
-  };
-
-  const handleScrollToForm = () => {
-    const formElement = document.getElementById("yorum-ekle-form");
-    if (formElement) {
-      formElement.scrollIntoView({ behavior: "smooth" });
+    try {
+      const res = await fetch("/api/testimonials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...formData, image: formImage })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSuccess(true);
+        setFormData({ author: "", role: "", comment: "", rating: 5, location: "" });
+        setFormImage("");
+        setFormImagePreview("");
+        setTimeout(() => setSuccess(false), 5000);
+      } else {
+        alert(data.error || "Yorum kaydedilemedi.");
+      }
+    } catch (err) {
+      alert("Bağlantı hatası oluştu.");
     }
   };
 
-  // Add new reply to the specific review thread
+  const handleScrollToForm = () => {
+    document.getElementById("yorum-ekle-form")?.scrollIntoView({ behavior: "smooth" });
+  };
+
   const handleAddReply = (reviewId, author, text) => {
     const newReply = {
       id: `reply-${Date.now()}`,
-      author: author,
+      author,
       date: "Haziran 2026",
-      text: text
+      text
     };
     setReplies((prev) => ({
       ...prev,
@@ -204,58 +340,23 @@ export default function YorumlarPage() {
     }));
   };
 
-  // Mock guest book pages carousel - Now supports optional scanned page images!
-  const [currentBookPage, setCurrentBookPage] = useState(0);
-  const [imageError, setImageError] = useState(false);
-
-  useEffect(() => {
-    setImageError(false);
-  }, [currentBookPage]);
-
-  const guestBookPages = [
-    {
-      id: 1,
-      text: "Çanakkale'nin kalbinde, tarihin ve efsanelerin mermer taşlarında can bulduğu bu nadide atölyede bulunmaktan onur duydum. Emine Hanım’ın derin mitoloji bilgisi eşliğinde Troya’nın kahramanlarını yeniden tanımak, taşların fısıltılarını duymak büyüleyiciydi. Sanatın ve emeğin el ele verdiği en asil köşelerden biri...",
-      author: "Prof. Dr. Ahmet K.",
-      date: "Ağustos 2025",
-      // Prepared for scanned image uploads - mock Unsplash scanned journal/notebook page
-      image: "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&q=80&w=800"
-    },
-    {
-      id: 2,
-      text: "Defterin bu sayfasına içten bir teşekkür yazmak benim için çok kıymetli. Taşları yontarken zamanın nasıl akıp gittiğini fark etmedik. Homeros'un İlyada'sını bir sergiden ziyade bir felsefe evinde dinlemek ruhumuza çok iyi geldi. Elleriniz dert görmesin Emine Hanım, Çanakkale seyahatimizin en parlak yıldızıydınız.",
-      author: "Merve & Bülent Y.",
-      date: "Ekim 2025"
-    },
-    {
-      id: 3,
-      text: "An absolute masterpiece! Exploring the legends of Iliad in such a peaceful and authentic atmosphere was the highlight of our visit to Turkey. The passion, hospitality and art of Emine left a lasting impression on our hearts. We will carry these stone stories with us back to London.",
-      author: "Sarah & John Taylor",
-      date: "Mayıs 2026",
-      image: "https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&q=80&w=800"
-    }
-  ];
+  // ── Guest book carousel: approved testimonials WITH an image ──────────────
+  const guestBookPages = dbTestimonials.filter(
+    (t) => t.image && t.image.trim() !== "" && (t.status === "approved" || t.approved)
+  );
+  const hasGuestBookPages = guestBookPages.length > 0;
+  const currentPageData = hasGuestBookPages ? guestBookPages[currentBookPage % guestBookPages.length] : null;
 
   const handleNextPage = () => {
     setCurrentBookPage((prev) => (prev + 1) % guestBookPages.length);
   };
-
   const handlePrevPage = () => {
     setCurrentBookPage((prev) => (prev - 1 + guestBookPages.length) % guestBookPages.length);
   };
 
-  // Mock preloaded authentic reviews lists (6 reviews per tab)
-  const defterReviews = [
-    { id: "d1", author: "Elif S. Yılmaz", role: "Sanat Tarihçisi & Akademisyen", comment: "Troya Müzesi'ni gezdikten sonra Rhapsodos Mozaik'e gelmek harika bir bütünlük sağladı. Emine Hanım'ın mozaikleri ve mitolojik anlatımı o kadar derin ki, taşların dile geldiğine şahit oluyorsunuz. Muhteşem bir butik deneyim.", rating: 5, date: "Mayıs 2026", location: "İstanbul" },
-    { id: "d2", author: "Murat Özcan", role: "Mimar", comment: "Geleneksel mozaik atölyesine eşimle katıldık. Çekiç ve örsle mermer kırmayı deneyimlemek, o antik tekniği hissetmek inanılmazdı. Çanakkale'de yapılacak en özel, en sanatsal etkinlik. Kesinlikle tavsiye ederim.", rating: 5, date: "Nisan 2026", location: "Ankara" },
-    { id: "d3", author: "Zeynep Aslan", role: "Seramik Sanatçısı", comment: "Atölyenin mistik kokusu ve mozaik taşlarının asil dizilimi beni büyüledi. Sadece bir sergi değil, Çanakkale'nin tarihine, Troya topraklarına yapılan felsefi bir yolculuk. Emeğinize sağlık.", rating: 5, date: "Şubat 2026", location: "İzmir" },
-    { id: "d4", author: "Canan Çetin", role: "Öğretmen", comment: "Emine Hanım'ın sanat evinde geçirdiğimiz saatler olağanüstüydü. Çanakkale'ye gelen her sanatseverin mutlaka bu özel sergiyi dinlemesi gerekir.", rating: 5, date: "Aralık 2025", location: "Bursa" },
-    { id: "d5", author: "Ahmet Turan", role: "Kültür Gezgini", comment: "Sergideki mitolojik portreleri hayranlıkla izledim. Taşların doğal renkleriyle yaratılan bu ifadeler sanatsal bir dehanın ürünü.", rating: 5, date: "Kasım 2025", location: "Antalya" },
-    { id: "d6", author: "Charlotte Dubois", role: "Kültür Gezgini", comment: "An extraordinary place in the heart of Çanakkale! The mosaic art depicting Homer's Iliad is stunning. The artist is incredibly talented and welcoming.", rating: 5, date: "Ekim 2025", location: "Paris, Fransa" }
-  ];
-
+  // ── Static review data (Google / TripAdvisor) ─────────────────────────────
   const googleReviews = [
-    { id: "g1", author: "Burak Şen", role: "Yerel Rehber", comment: "Çanakkale’de gördüğüm en ilham verici sanat vahası. Emine Hanım’ın Homer’in İlyada’sından esinlenerek yaptığı doğal mermer mozaikler göz alıcı. Kendisinin her bir portreyi felsefi ve tarihi derinlikle anlatması deneyimi apayrı bir seviyeye taşıyor. Mutlaka rezervasyon yaptırıp uğrayın!", rating: 5, date: "Mayıs 2026", location: "Google Review" },
+    { id: "g1", author: "Burak Şen", role: "Yerel Rehber", comment: "Çanakkale'de gördüğüm en ilham verici sanat vahası. Emine Hanım'ın Homer'in İlyada'sından esinlenerek yaptığı doğal mermer mozaikler göz alıcı. Kendisinin her bir portreyi felsefi ve tarihi derinlikle anlatması deneyimi apayrı bir seviyeye taşıyor. Mutlaka rezervasyon yaptırıp uğrayın!", rating: 5, date: "Mayıs 2026", location: "Google Review" },
     { id: "g2", author: "Ayşe T. Karaca", role: "Gezgin", comment: "Klasik bir müzenin çok ötesinde, yaşayan ve konuşan bir sanat sergisi. Taşların ve mermerlerin bu kadar canlı durması inanılmaz. Atölye çalışmasında antik çekiçle taş kırmayı deneyimlemek çok keyifliydi. Kesinlikle randevulu gelin.", rating: 5, date: "Nisan 2026", location: "Google Review" },
     { id: "g3", author: "Dr. Thomas Mueller", role: "Art Historian", comment: "A hidden gem in the heart of Canakkale! We were fascinated by the passion of the artist Emine. She speaks wonderful English and explains the Trojan legends depicted in her masterfully crafted marble mosaics. Highly recommended!", rating: 5, date: "Mart 2026", location: "Google Review" },
     { id: "g4", author: "Deniz Aksoy", role: "Kültür Sanat Sever", comment: "Troya anlatısı ve mozaik portrelerin sanatsal uyumu muazzam. Çanakkale seyahatimizde aklımızda kalan en derin izlerden biri burası oldu. Emine Hanım'ın misafirperverliği ve engin bilgisi için çok teşekkürler.", rating: 5, date: "Ocak 2026", location: "Google Review" },
@@ -274,42 +375,30 @@ export default function YorumlarPage() {
 
   const getActiveReviews = () => {
     switch (activeTab) {
-      case "google":
-        return googleReviews.slice(0, visibleCounts.google);
-      case "tripadvisor":
-        return tripadvisorReviews.slice(0, visibleCounts.tripadvisor);
-      case "defter":
-      default:
-        return defterReviews.slice(0, visibleCounts.defter);
+      case "google": return googleReviews.slice(0, visibleCounts.google);
+      case "tripadvisor": return tripadvisorReviews.slice(0, visibleCounts.tripadvisor);
+      default: return dbTestimonials.slice(0, visibleCounts.defter);
     }
   };
 
   const handleShowMore = () => {
-    setVisibleCounts((prev) => ({
-      ...prev,
-      [activeTab]: prev[activeTab] + 3
-    }));
+    setVisibleCounts((prev) => ({ ...prev, [activeTab]: prev[activeTab] + 3 }));
   };
 
   const hasMore = () => {
-    const currentLength = getActiveReviews().length;
+    const len = getActiveReviews().length;
     switch (activeTab) {
-      case "google":
-        return googleReviews.length > currentLength;
-      case "tripadvisor":
-        return tripadvisorReviews.length > currentLength;
-      case "defter":
-      default:
-        return defterReviews.length > currentLength;
+      case "google": return googleReviews.length > len;
+      case "tripadvisor": return tripadvisorReviews.length > len;
+      default: return dbTestimonials.length > len;
     }
   };
 
-  const currentPageData = guestBookPages[currentBookPage];
-
+  // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="bg-[#231f21] text-[#F2EFE9] py-16 md:py-20 relative overflow-hidden min-h-screen">
       
-      {/* 🌟 STICKY FLOATING WRITE COMMENT ACTION BUTTON (Bottom-Left) */}
+      {/* Sticky floating write comment button */}
       <button 
         onClick={handleScrollToForm}
         className="fixed bottom-6 left-6 z-40 bg-gradient-to-r from-[#bb9743] to-[#dcb35c] hover:from-[#dcb35c] hover:to-[#bb9743] text-stone-950 px-6 py-3.5 rounded-full font-sans text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-[0_8px_30px_rgba(187,151,67,0.35)] hover:scale-105 transition-all duration-300 border border-[#bb9743]/20 cursor-pointer"
@@ -317,7 +406,8 @@ export default function YorumlarPage() {
         <PenTool className="w-4 h-4 text-stone-950" />
         <span>Yorum Yaz</span>
       </button>
-      {/* Background spotlights - Optimized using CSS radial-gradient (Eliminates CPU/GPU blur calculations) */}
+
+      {/* Background glows */}
       <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
       <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.06)_0%,transparent_70%)]" />
 
@@ -328,114 +418,116 @@ export default function YorumlarPage() {
           align="center"
         />
 
-        {/* 📚 1. VISITORS GUEST BOOK SLIDER SECTION (Defterden Görsel Sayfa Slider'ı) */}
+        {/* ── 1. VISITOR BOOK CAROUSEL ── */}
         <div className="max-w-4xl mx-auto mt-12 mb-16 relative group">
           <span className="text-[10px] tracking-[0.35em] uppercase text-[#bb9743] font-sans font-bold block text-center mb-5 flex items-center justify-center gap-1.5">
             <BookOpen className="w-4 h-4" /> ZİYARETÇİ DEFTERİNDEN SAYFALAR
           </span>
 
-          {/* Conditional Layout: Dual-pane if scanned page image is present and loaded, full-width text otherwise */}
-          {currentPageData.image && !imageError ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch min-h-[300px]">
-              
-              {/* Left pane: The Scanned Page Photo */}
-              <div className="relative border border-[#bb9743]/20 rounded-2xl overflow-hidden shadow-2xl aspect-[4/3] md:aspect-auto h-52 sm:h-64 md:h-full min-h-[240px] bg-stone-900 flex items-center justify-center group-hover:border-[#bb9743]/40 transition-colors duration-350">
-                <img 
-                  src={currentPageData.image} 
-                  alt="Ziyaretçi Defteri Defter Sayfa Taraması"
-                  onError={() => setImageError(true)}
-                  className="w-full h-full object-cover transition-transform duration-[1.5s] group-hover:scale-103"
-                />
-                <div className="absolute inset-0 bg-black/15 pointer-events-none" />                
-                {/* Museum Label badge */}
-                <div className="absolute bottom-3 left-3 bg-[#231f21]/90 border border-[#bb9743]/30 px-3 py-1.5 rounded-md text-[9px] text-[#bb9743] font-sans font-bold uppercase tracking-widest shadow-md backdrop-blur-sm select-none">
-                  Orijinal Defter Taraması
-                </div>
-              </div>
-
-              {/* Right pane: Transcribed parchment text */}
-              <div className="bg-gradient-to-br from-[#f8f5ee] via-[#f1ebd9] to-[#ebdcb9] text-[#2c2826] font-serif p-6 sm:p-8 md:p-10 shadow-2xl border-2 border-[#bb9743]/30 rounded-2xl relative flex flex-col justify-between transition-all duration-300 hover:shadow-2xl">
-                {/* Book crease decorative center shadow */}
-                <div className="absolute inset-y-0 left-0 w-[8px] bg-gradient-to-r from-stone-900/12 to-transparent pointer-events-none" />
-                <div className="absolute top-3 left-4 w-4 h-4 border-t border-l border-[#bb9743]/40 rounded-tl-md" />
-                <div className="absolute top-3 right-4 w-4 h-4 border-t border-r border-[#bb9743]/40 rounded-tr-md" />
-                <div className="absolute bottom-3 left-4 w-4 h-4 border-b border-l border-[#bb9743]/40 rounded-bl-md" />
-                <div className="absolute bottom-3 right-4 w-4 h-4 border-b border-r border-[#bb9743]/40 rounded-br-md" />
-
-                <div className="relative">
-                  <span className="font-serif text-5xl text-[#bb9743]/20 absolute -top-4 -left-3 select-none">“</span>
-                  <p className="font-serif text-[#2c2826] text-sm sm:text-base leading-relaxed pl-3 pr-2 font-normal text-left pt-1 select-none">
-                    {currentPageData.text}
-                  </p>
-                </div>
-
-                <div className="border-t border-[#bb9743]/20 pt-3.5 mt-5 flex justify-between items-center text-xs font-sans font-semibold tracking-wide text-stone-700">
-                  <span className="font-serif italic text-stone-900 text-sm font-bold">{currentPageData.author}</span>
-                  <span className="text-[10px] uppercase tracking-widest text-[#8c6b24]">{currentPageData.date}</span>
-                </div>
-              </div>
-
+          {!hasGuestBookPages ? (
+            /* Empty state: shown until admin adds testimonials with images */
+            <div className="max-w-xl mx-auto bg-[#1b191a]/60 border border-[#bb9743]/10 rounded-2xl p-10 text-center flex flex-col items-center gap-3">
+              <BookOpen className="w-8 h-8 text-[#bb9743]/30" />
+              <p className="text-stone-500 text-sm font-sans font-light">
+                Ziyaretçi defteri henüz boş. Fotoğraflı yorumlar burada görünecek.
+              </p>
             </div>
           ) : (
-            /* Full-width transcribed text card (Parchment book view) */
-            <div className="max-w-xl mx-auto bg-gradient-to-br from-[#f8f5ee] via-[#f1ebd9] to-[#ebdcb9] text-[#2c2826] font-serif p-8 md:p-12 shadow-3xl border-2 border-[#bb9743]/30 rounded-2xl relative min-h-[260px] flex flex-col justify-between transition-all duration-300 hover:shadow-2xl">
-              
-              {/* Book crease decorative center shadow */}
-              <div className="absolute inset-y-0 left-1/2 w-[2px] bg-gradient-to-r from-stone-900/5 via-stone-900/10 to-transparent pointer-events-none" />
-              <div className="absolute top-3 left-4 w-4 h-4 border-t border-l border-[#bb9743]/40 rounded-tl-md" />
-              <div className="absolute top-3 right-4 w-4 h-4 border-t border-r border-[#bb9743]/40 rounded-tr-md" />
-              <div className="absolute bottom-3 left-4 w-4 h-4 border-b border-l border-[#bb9743]/40 rounded-bl-md" />
-              <div className="absolute bottom-3 right-4 w-4 h-4 border-b border-r border-[#bb9743]/40 rounded-br-md" />
+            <>
+              {/* Parchment card — image on left when available */}
+              {currentPageData.image && !imageError ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch min-h-[300px]">
+                  {/* Image pane */}
+                  <div className="relative border border-[#bb9743]/20 rounded-2xl overflow-hidden shadow-2xl aspect-[4/3] md:aspect-auto h-52 sm:h-64 md:h-full min-h-[240px] bg-stone-900 flex items-center justify-center group-hover:border-[#bb9743]/40 transition-colors duration-350">
+                    <img 
+                      src={currentPageData.image} 
+                      alt="Ziyaretçi Defteri"
+                      onError={() => setImageError(true)}
+                      className="w-full h-full object-cover transition-transform duration-[1.5s] group-hover:scale-103"
+                    />
+                    <div className="absolute inset-0 bg-black/15 pointer-events-none" />
+                    <div className="absolute bottom-3 left-3 bg-[#231f21]/90 border border-[#bb9743]/30 px-3 py-1.5 rounded-md text-[9px] text-[#bb9743] font-sans font-bold uppercase tracking-widest shadow-md select-none">
+                      Ziyaretçi Görseli
+                    </div>
+                  </div>
 
-              <div className="relative">
-                {/* Quote mark icon */}
-                <span className="font-serif text-5xl text-[#bb9743]/20 absolute -top-4 -left-3 select-none">“</span>
-                <p className="font-serif text-[#2c2826] text-[15px] sm:text-base leading-relaxed pl-3 pr-2 font-normal text-left pt-1 select-none">
-                  {currentPageData.text}
-                </p>
-              </div>
+                  {/* Text pane */}
+                  <div className="bg-gradient-to-br from-[#f8f5ee] via-[#f1ebd9] to-[#ebdcb9] text-[#2c2826] font-serif p-6 sm:p-8 md:p-10 shadow-2xl border-2 border-[#bb9743]/30 rounded-2xl relative flex flex-col justify-between">
+                    <div className="absolute inset-y-0 left-0 w-[8px] bg-gradient-to-r from-stone-900/12 to-transparent pointer-events-none" />
+                    <div className="absolute top-3 left-4 w-4 h-4 border-t border-l border-[#bb9743]/40 rounded-tl-md" />
+                    <div className="absolute top-3 right-4 w-4 h-4 border-t border-r border-[#bb9743]/40 rounded-tr-md" />
+                    <div className="absolute bottom-3 left-4 w-4 h-4 border-b border-l border-[#bb9743]/40 rounded-bl-md" />
+                    <div className="absolute bottom-3 right-4 w-4 h-4 border-b border-r border-[#bb9743]/40 rounded-br-md" />
+                    <div className="relative">
+                      <span className="font-serif text-5xl text-[#bb9743]/20 absolute -top-4 -left-3 select-none">"</span>
+                      <p className="font-serif text-[#2c2826] text-sm sm:text-base leading-relaxed pl-3 pr-2 font-normal text-left pt-1 select-none">
+                        {currentPageData.comment}
+                      </p>
+                    </div>
+                    <div className="border-t border-[#bb9743]/20 pt-3.5 mt-5 flex justify-between items-center text-xs font-sans font-semibold tracking-wide text-stone-700">
+                      <span className="font-serif italic text-stone-900 text-sm font-bold">{currentPageData.author}</span>
+                      <span className="text-[10px] uppercase tracking-widest text-[#8c6b24]">{currentPageData.date}</span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                /* Full-width text card */
+                <div className="max-w-xl mx-auto bg-gradient-to-br from-[#f8f5ee] via-[#f1ebd9] to-[#ebdcb9] text-[#2c2826] font-serif p-8 md:p-12 shadow-2xl border-2 border-[#bb9743]/30 rounded-2xl relative min-h-[260px] flex flex-col justify-between">
+                  <div className="absolute top-3 left-4 w-4 h-4 border-t border-l border-[#bb9743]/40 rounded-tl-md" />
+                  <div className="absolute top-3 right-4 w-4 h-4 border-t border-r border-[#bb9743]/40 rounded-tr-md" />
+                  <div className="absolute bottom-3 left-4 w-4 h-4 border-b border-l border-[#bb9743]/40 rounded-bl-md" />
+                  <div className="absolute bottom-3 right-4 w-4 h-4 border-b border-r border-[#bb9743]/40 rounded-br-md" />
+                  <div className="relative">
+                    <span className="font-serif text-5xl text-[#bb9743]/20 absolute -top-4 -left-3 select-none">"</span>
+                    <p className="font-serif text-[#2c2826] text-[15px] sm:text-base leading-relaxed pl-3 pr-2 font-normal text-left pt-1 select-none">
+                      {currentPageData.comment}
+                    </p>
+                  </div>
+                  <div className="border-t border-[#bb9743]/20 pt-4 mt-6 flex justify-between items-center text-xs font-sans font-semibold tracking-wide text-stone-700">
+                    <span className="font-serif italic text-stone-900 text-sm font-bold">{currentPageData.author}</span>
+                    <span className="text-[10px] uppercase tracking-widest text-[#8c6b24]">{currentPageData.date}</span>
+                  </div>
+                </div>
+              )}
 
-              <div className="border-t border-[#bb9743]/20 pt-4 mt-6 flex justify-between items-center text-xs font-sans font-semibold tracking-wide text-stone-700">
-                <span className="font-serif italic text-stone-900 text-sm font-bold">{currentPageData.author}</span>
-                <span className="text-[10px] uppercase tracking-widest text-[#8c6b24]">{currentPageData.date}</span>
-              </div>
-            </div>
+              {/* Navigation arrows */}
+              {guestBookPages.length > 1 && (
+                <>
+                  <button 
+                    onClick={handlePrevPage}
+                    className="absolute left-[-20px] md:left-[-35px] top-[60%] -translate-y-1/2 bg-[#1b191a] hover:bg-[#bb9743] border border-[#bb9743]/30 hover:border-transparent text-[#bb9743] hover:text-stone-950 p-2.5 rounded-full shadow-lg transition-all duration-300 z-10 cursor-pointer"
+                    aria-label="Önceki Sayfa"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button 
+                    onClick={handleNextPage}
+                    className="absolute right-[-20px] md:right-[-35px] top-[60%] -translate-y-1/2 bg-[#1b191a] hover:bg-[#bb9743] border border-[#bb9743]/30 hover:border-transparent text-[#bb9743] hover:text-stone-950 p-2.5 rounded-full shadow-lg transition-all duration-300 z-10 cursor-pointer"
+                    aria-label="Sonraki Sayfa"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+
+                  {/* Dots */}
+                  <div className="flex justify-center gap-2 mt-4">
+                    {guestBookPages.map((_, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => setCurrentBookPage(idx)}
+                        className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                          currentBookPage === idx ? "bg-[#bb9743] w-5" : "bg-stone-700 hover:bg-stone-500"
+                        } cursor-pointer`}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
           )}
-
-          {/* Slide Arrow Navigation */}
-          <button 
-            onClick={handlePrevPage}
-            className="absolute left-[-20px] md:left-[-35px] top-[60%] -translate-y-1/2 bg-[#1b191a] hover:bg-[#bb9743] border border-[#bb9743]/30 hover:border-transparent text-[#bb9743] hover:text-stone-950 p-2.5 rounded-full shadow-lg transition-all duration-300 z-10 cursor-pointer"
-            aria-label="Önceki Sayfa"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <button 
-            onClick={handleNextPage}
-            className="absolute right-[-20px] md:right-[-35px] top-[60%] -translate-y-1/2 bg-[#1b191a] hover:bg-[#bb9743] border border-[#bb9743]/30 hover:border-transparent text-[#bb9743] hover:text-stone-950 p-2.5 rounded-full shadow-lg transition-all duration-300 z-10 cursor-pointer"
-            aria-label="Sonraki Sayfa"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
-
-          {/* Dots Indicator */}
-          <div className="flex justify-center gap-2 mt-4">
-            {guestBookPages.map((_, idx) => (
-              <button
-                key={idx}
-                onClick={() => setCurrentBookPage(idx)}
-                className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                  currentBookPage === idx ? "bg-[#bb9743] w-5" : "bg-stone-700 hover:bg-stone-500"
-                } cursor-pointer`}
-              />
-            ))}
-          </div>
-
         </div>
 
-        {/* 📑 2. REVIEWS SOURCE TABS SECTION */}
+        {/* ── 2. REVIEW SOURCE TABS ── */}
         <div className="flex flex-wrap items-center justify-center gap-3 border-b border-stone-850 pb-5 mb-10 max-w-2xl mx-auto">
-          {/* Tab: Defter */}
           <button 
             onClick={() => setActiveTab("defter")}
             className={`px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider font-sans border transition-all duration-300 flex items-center gap-2 cursor-pointer ${
@@ -448,7 +540,6 @@ export default function YorumlarPage() {
             Ziyaretçi Defteri
           </button>
 
-          {/* Tab: Google */}
           <button 
             onClick={() => setActiveTab("google")}
             className={`px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider font-sans border transition-all duration-300 flex items-center gap-2 cursor-pointer ${
@@ -458,12 +549,11 @@ export default function YorumlarPage() {
             }`}
           >
             <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-              <path d="M12.24 10.285V13.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.866-3.577-7.866-8s3.536-8 7.866-8c2.46 0 4.105 1.025 5.047 1.926l2.427-2.334C17.955 2.192 15.34 1 12.24 1 6.033 1 12.24s5.033 11.24 11.24 11.24c6.478 0 10.793-4.537 10.793-10.986 0-.746-.08-1.32-.176-1.886H12.24z"/>
+              <path d="M12.24 10.285V13.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.866-3.577-7.866-8s3.536-8 7.866-8c2.46 0 4.105 1.025 5.047 1.926l2.427-2.334C17.955 2.192 15.34 1 12.24 1 6.033 1 1 6.033 1 12.24s5.033 11.24 11.24 11.24c6.478 0 10.793-4.537 10.793-10.986 0-.746-.08-1.32-.176-1.886H12.24z"/>
             </svg>
             Google Yorumları (4.9★)
           </button>
 
-          {/* Tab: Tripadvisor / Trivago */}
           <button 
             onClick={() => setActiveTab("tripadvisor")}
             className={`px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider font-sans border transition-all duration-300 flex items-center gap-2 cursor-pointer ${
@@ -477,19 +567,17 @@ export default function YorumlarPage() {
           </button>
         </div>
 
-        {/* 📄 3. PAGINATED COMMENTS RENDER SECTION */}
+        {/* ── 3. COMMENTS LIST ── */}
         <div className="max-w-3xl mx-auto flex flex-col gap-6">
-          
           <h3 className="font-serif text-xl sm:text-2xl text-stone-100 tracking-wider mb-2 flex items-center gap-2.5 font-bold border-b border-stone-850 pb-3">
             <Award className="w-5.5 h-5.5 text-[#bb9743]" />
             {activeTab === "defter" ? "Defterden Süzülen Satırlar" : activeTab === "google" ? "Doğrulanmış Google Yorumları" : "Seyahat Platformu İncelemeleri"}
           </h3>
 
-          {/* GPU Optimized comments rendering (Lightweight CSS effects only - resolves page lagging/stuttering) */}
           <div className="grid grid-cols-1 gap-6">
             {getActiveReviews().map((item) => (
               <ReviewCard
-                key={item.id}
+                key={item.id || item._id}
                 item={item}
                 replies={replies}
                 onAddReply={handleAddReply}
@@ -497,7 +585,6 @@ export default function YorumlarPage() {
             ))}
           </div>
 
-          {/* Load More Button */}
           {hasMore() ? (
             <div className="flex justify-center mt-8">
               <Button 
@@ -513,15 +600,14 @@ export default function YorumlarPage() {
               ✦ Bu kategorideki tüm yorumlar yüklenmiştir.
             </p>
           )}
-
         </div>
 
-        {/* 📝 4. SUBMISSION FORM AT THE BOTTOM (Yorum Ekleme Alanı) */}
+        {/* ── 4. SUBMISSION FORM ── */}
         <div 
           id="yorum-ekle-form" 
-          className="max-w-2xl mx-auto mt-24 bg-[#1b191a]/85 border border-[#bb9743]/15 p-8 md:p-12 relative shadow-3xl rounded-[28px] scroll-mt-24"
+          className="max-w-2xl mx-auto mt-24 bg-[#1b191a]/85 border border-[#bb9743]/15 p-8 md:p-12 relative shadow-2xl rounded-[28px] scroll-mt-24"
         >
-          {/* Elegant curved corners */}
+          {/* Corner decorations */}
           <div className="absolute top-5 left-5 w-6 h-6 border-t border-l border-[#bb9743]/20 rounded-tl-xl" />
           <div className="absolute top-5 right-5 w-6 h-6 border-t border-r border-[#bb9743]/20 rounded-tr-xl" />
           <div className="absolute bottom-5 left-5 w-6 h-6 border-b border-l border-[#bb9743]/20 rounded-bl-xl" />
@@ -533,10 +619,10 @@ export default function YorumlarPage() {
           </h3>
           
           <p className="text-sm md:text-base text-stone-300 font-sans leading-relaxed font-normal mb-8 relative z-10">
-            Sergi veya atölye deneyiminiz hakkındaki değerli düşüncelerinizi, eleştirilerinizi ve hislerinizi bizimle paylaşın. Gönderilen yorumlar moderasyon onayından sonra defterimizdeki yerini alacaktır.
+            Sergi veya atölye deneyiminiz hakkındaki değerli düşüncelerinizi bizimle paylaşın. İsterseniz bir fotoğraf da ekleyebilirsiniz. Gönderilen yorumlar moderasyon onayından sonra defterimizdeki yerini alacaktır.
           </p>
 
-          {success ? (
+          {success && (
             <div className="bg-[#bb9743]/5 border border-[#bb9743]/20 p-5 text-stone-200 text-xs font-normal leading-relaxed mb-8 rounded-xl flex items-start gap-2.5 relative z-10">
               <ShieldCheck className="w-5.5 h-5.5 text-[#bb9743] shrink-0 mt-0.5" />
               <div>
@@ -544,7 +630,7 @@ export default function YorumlarPage() {
                 Değerli yorumunuz başarıyla alındı. Sanatçı onayından sonra ziyaretçi defterimizde yerini alacaktır.
               </div>
             </div>
-          ) : null}
+          )}
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-5 relative z-10">
             
@@ -561,7 +647,7 @@ export default function YorumlarPage() {
               />
             </div>
 
-            {/* Role & Location Grid */}
+            {/* Role & Location */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div className="flex flex-col gap-2">
                 <label className="text-[11px] tracking-widest text-[#bb9743] uppercase font-sans font-bold">Mesleğiniz / Unvanınız</label>
@@ -585,7 +671,7 @@ export default function YorumlarPage() {
               </div>
             </div>
 
-            {/* Stars selection */}
+            {/* Star rating */}
             <div className="flex flex-col gap-2">
               <label className="text-[11px] tracking-widest text-[#bb9743] uppercase font-sans font-bold">Değerlendirmeniz</label>
               <div className="flex items-center gap-2 py-1">
@@ -602,7 +688,7 @@ export default function YorumlarPage() {
               </div>
             </div>
 
-            {/* Comment text */}
+            {/* Comment */}
             <div className="flex flex-col gap-2">
               <label className="text-[11px] tracking-widest text-[#bb9743] uppercase font-sans font-bold">Deneyiminiz ve Değerli Görüşleriniz *</label>
               <textarea 
@@ -613,6 +699,55 @@ export default function YorumlarPage() {
                 onChange={(e) => setFormData({ ...formData, comment: e.target.value })}
                 className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm outline-none rounded-xl focus:border-[#bb9743]/50 focus:ring-1 focus:ring-[#bb9743]/20 transition-all resize-none placeholder-stone-600 font-sans"
               />
+            </div>
+
+            {/* ── Image upload ── */}
+            <div className="flex flex-col gap-2">
+              <label className="text-[11px] tracking-widest text-[#bb9743] uppercase font-sans font-bold flex items-center gap-1.5">
+                <ImagePlus className="w-3.5 h-3.5" />
+                Fotoğraf Ekle (İsteğe Bağlı)
+              </label>
+
+              {formImagePreview ? (
+                <div className="relative w-full aspect-video max-h-52 rounded-xl overflow-hidden border border-[#bb9743]/20 bg-stone-900">
+                  <img src={formImagePreview} alt="Önizleme" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={handleRemoveImage}
+                    className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1 transition-colors cursor-pointer"
+                    aria-label="Görseli kaldır"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                  <span className="absolute bottom-2 left-2 bg-black/60 text-[#bb9743] text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded-md font-sans">
+                    ✓ Optimize edildi
+                  </span>
+                </div>
+              ) : (
+                <label className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed border-stone-800 hover:border-[#bb9743]/40 rounded-xl p-6 cursor-pointer transition-colors ${imageUploading ? "opacity-60 pointer-events-none" : ""}`}>
+                  {imageUploading ? (
+                    <>
+                      <Loader2 className="w-6 h-6 text-[#bb9743] animate-spin" />
+                      <span className="text-xs text-stone-400 font-sans">Görsel yükleniyor...</span>
+                    </>
+                  ) : (
+                    <>
+                      <ImagePlus className="w-6 h-6 text-stone-600" />
+                      <span className="text-xs text-stone-400 font-sans text-center">
+                        Bilgisayarınızdan bir fotoğraf seçin<br />
+                        <span className="text-stone-600">JPG, PNG — otomatik optimize edilir</span>
+                      </span>
+                    </>
+                  )}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleImageFileChange}
+                  />
+                </label>
+              )}
             </div>
 
             <Button 

@@ -3,6 +3,7 @@ import "./globals.css";
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
 import WhatsAppButton from "../components/common/WhatsAppButton";
+import PageTracker from "../components/common/PageTracker";
 
 const abhaya = Abhaya_Libre({
   weight: ["400", "600", "700"],
@@ -28,6 +29,7 @@ export default function RootLayout({ children }) {
     <html
       lang="tr"
       className={`${abhaya.variable} ${openSans.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-[#231f21] text-[#F2EFE9] selection:bg-[#bb9743]/30 selection:text-[#ded5be]">
         <Navbar />
@@ -38,6 +40,9 @@ export default function RootLayout({ children }) {
         
         {/* 🌟 Global Premium WhatsApp Sticky Button */}
         <WhatsAppButton />
+
+        {/* 📈 Dynamic Visitor Page Tracker */}
+        <PageTracker />
       </body>
     </html>
   );

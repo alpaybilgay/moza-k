@@ -28,11 +28,19 @@ export async function GET() {
     const adminCount = await AdminUser.countDocuments();
     let adminCreated = false;
     if (adminCount === 0) {
-      const hashedPassword = hashPassword("alpay123");
+      const seedEmail = process.env.ADMIN_EMAIL;
+      const seedPassword = process.env.ADMIN_PASSWORD;
+      if (!seedEmail || !seedPassword) {
+        return NextResponse.json({
+          success: false,
+          error: "ADMIN_EMAIL veya ADMIN_PASSWORD .env.local dosyasında tanımlanmamış. Admin kullanıcı oluşturulamadı."
+        }, { status: 500 });
+      }
+      const hashedPassword = hashPassword(seedPassword);
       await AdminUser.create({
-        email: "alpay@gmail.com",
+        email: seedEmail,
         password: hashedPassword,
-        name: "Alpay Admin"
+        name: "Emine Özkaya Daloğlu"
       });
       adminCreated = true;
     }

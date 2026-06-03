@@ -13,30 +13,310 @@ import {
   Edit, 
   Eye, 
   Save,
-  Hammer
+  Hammer,
+  Newspaper,
+  MessageSquare,
+  BookOpenText,
+  Settings2,
+  TrendingUp,
+  Search,
+  Filter,
+  Star,
+  FileText,
+  AlertTriangle
 } from "lucide-react";
-import Button from "../../components/common/Button";
-import { mockExperiences } from "../../data/mockExperiences";
-import { mockBlogs } from "../../data/mockBlogs";
-import { mockTestimonials } from "../../data/mockTestimonials";
+// Reusable image uploader + media gallery selector with canvas image compression
+const ImagePicker = ({ value, onChange, label }) => {
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [uploading, setUploading] = useState(false);
+  const [optimizing, setOptimizing] = useState(false);
+
+  const fetchGallery = async () => {
+    try {
+      const res = await fetch("/api/upload");
+      const data = await res.json();
+      if (data.success) {
+        setGalleryImages(data.images || []);
+      }
+    } catch (err) {
+      console.error("Gallery fetch failed:", err);
+    }
+  };
+
+  useEffect(() => {
+    if (galleryOpen) {
+      fetchGallery();
+    }
+  }, [galleryOpen]);
+
+  // Aggressive canvas resizing and Jpeg compression utility
+  const compressImage = async (imgSource, filename) => {
+    const imageLoader = (src) => new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = (err) => reject(err);
+      img.src = src;
+    });
+
+    const img = await imageLoader(imgSource);
+
+    // Target maximum dimension of 1000px for web display (well under 200KB)
+    const MAX_WIDTH = 1000;
+    const MAX_HEIGHT = 1000;
+    let width = img.width;
+    let height = img.height;
+
+    if (width > height) {
+      if (width > MAX_WIDTH) {
+        height = Math.round((height * MAX_WIDTH) / width);
+        width = MAX_WIDTH;
+      }
+    } else {
+      if (height > MAX_HEIGHT) {
+        width = Math.round((width * MAX_HEIGHT) / height);
+        height = MAX_HEIGHT;
+      }
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, width, height);
+
+    // Compress to Jpeg quality 0.65 (guarantees size around 80KB - 130KB)
+    const compressedBlob = await new Promise((resolve) => {
+      canvas.toBlob((blob) => resolve(blob), "image/jpeg", 0.65);
+    });
+
+    if (!compressedBlob) {
+      throw new Error("Görsel sıkıştırılamadı.");
+    }
+
+    const formData = new FormData();
+    formData.append("file", compressedBlob, filename.replace(/\.[^/.]+$/, "") + ".jpg");
+    return formData;
+  };
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+
+    try {
+      const reader = new FileReader();
+      const dataUrl = await new Promise((resolve) => {
+        reader.onload = (ev) => resolve(ev.target.result);
+        reader.readAsDataURL(file);
+      });
+
+      const formData = await compressImage(dataUrl, file.name);
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        onChange(data.url);
+      } else {
+        alert(data.error || "Yükleme başarısız.");
+      }
+    } catch (err) {
+      console.error("Upload error:", err);
+      alert("Görsel işlenirken veya yüklenirken hata oluştu.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // double-pass CORS-safe download & optimize function
+  const handleOptimizeExternalUrl = async () => {
+    if (!value || !value.startsWith("http")) {
+      alert("Lütfen geçerli bir harici URL adresi girin.");
+      return;
+    }
+
+    setOptimizing(true);
+
+    try {
+      // Step 1: Download raw image server-side (bypass CORS)
+      const resDownload = await fetch("/api/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: value })
+      });
+      const dataDownload = await resDownload.json();
+      if (!dataDownload.success || !dataDownload.url) {
+        throw new Error(dataDownload.error || "Görsel indirilemedi.");
+      }
+
+      // Step 2: Compress locally downloaded file using canvas client-side (CORS-safe because same origin)
+      const formData = await compressImage(dataDownload.url, `optimized-${Date.now()}.jpg`);
+
+      // Step 3: Upload the compressed version
+      const resUpload = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const dataUpload = await resUpload.json();
+      if (dataUpload.success) {
+        onChange(dataUpload.url);
+      } else {
+        throw new Error(dataUpload.error || "Optimize sürüm yüklenemedi.");
+      }
+    } catch (err) {
+      console.error("CORS-safe optimization failed:", err);
+      alert("Görsel indirilemedi veya optimize edilemedi: " + err.message);
+    } finally {
+      setOptimizing(false);
+    }
+  };
+
+  const isLocalUrl = value && value.startsWith("/uploads/");
+  const isExternalUrl = value && value.startsWith("http");
+
+  return (
+    <div className="flex flex-col gap-2.5 bg-slate-900/60 p-5 rounded-xl border border-stone-800 text-left font-sans">
+      <div className="flex items-center justify-between">
+        <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">
+          {label}
+        </label>
+        {isLocalUrl && (
+          <span className="text-[10px] bg-green-950/30 text-green-450 border border-green-500/20 px-2 py-0.5 rounded font-bold uppercase tracking-wider font-sans">
+            ✓ Optimize Edildi (Yerel)
+          </span>
+        )}
+        {isExternalUrl && (
+          <span className="text-[10px] bg-orange-950/30 text-orange-400 border border-orange-500/20 px-2 py-0.5 rounded font-bold uppercase tracking-wider font-sans">
+            ⚠️ Optimize Değil (Dış URL)
+          </span>
+        )}
+      </div>
+      
+      <div className="flex flex-col sm:flex-row gap-4 items-center">
+        {value ? (
+          <div className="relative w-24 h-24 rounded-lg overflow-hidden border border-stone-850 shrink-0 bg-stone-900 flex items-center justify-center shadow-md">
+            <img src={value} alt="Önizleme" className="w-full h-full object-cover" />
+          </div>
+        ) : (
+          <div className="w-24 h-24 rounded-lg border-2 border-dashed border-stone-800 shrink-0 bg-stone-950 flex items-center justify-center text-stone-500 text-xs font-bold font-sans">
+            Görsel Yok
+          </div>
+        )}
+
+        <div className="flex-1 w-full flex flex-col gap-3">
+          <input
+            type="text"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="w-full bg-slate-950 border border-stone-800 text-stone-200 px-4 py-2.5 text-sm outline-none focus:border-amber-500/50 rounded-lg font-sans font-medium"
+            placeholder="Görsel URL veya aşağıdaki seçenekleri kullanın"
+          />
+
+          <div className="flex flex-wrap gap-2.5">
+            <label className="px-4 py-2.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 hover:text-amber-350 text-xs sm:text-sm font-bold uppercase tracking-wider rounded-lg cursor-pointer transition-all border border-amber-500/30 font-sans flex items-center gap-1.5 shadow-sm">
+              {uploading ? (
+                <span>Yükleniyor...</span>
+              ) : (
+                <>
+                  <span>Görsel Yükle</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                    className="hidden"
+                    disabled={uploading}
+                  />
+                </>
+              )}
+            </label>
+
+            <button
+              type="button"
+              onClick={() => setGalleryOpen(!galleryOpen)}
+              className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-stone-300 hover:text-stone-100 text-xs sm:text-sm font-bold uppercase tracking-wider rounded-lg cursor-pointer transition-all border border-stone-800 font-sans shadow-sm"
+            >
+              {galleryOpen ? "Galeriyi Kapat" : "Galeriden Seç"}
+            </button>
+
+            {isExternalUrl && (
+              <button
+                type="button"
+                onClick={handleOptimizeExternalUrl}
+                disabled={optimizing}
+                className="px-4 py-2.5 bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 hover:text-orange-300 text-xs sm:text-sm font-bold uppercase tracking-wider rounded-lg cursor-pointer transition-all border border-orange-500/30 font-sans shadow-sm"
+              >
+                {optimizing ? "Optimize Ediliyor..." : "İndir & Sıkıştır"}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {galleryOpen && (
+        <div className="mt-3.5 bg-slate-950 p-4.5 rounded-xl border border-stone-850 flex flex-col gap-3.5 shadow-inner">
+          <div className="flex justify-between items-center border-b border-stone-800 pb-2">
+            <span className="text-xs sm:text-sm font-extrabold text-stone-300 tracking-wider font-sans uppercase">
+              Medya Galerisi (Kayıtlı Resimler)
+            </span>
+            <button
+              type="button"
+              onClick={fetchGallery}
+              className="text-xs font-bold text-amber-500 hover:underline uppercase font-sans cursor-pointer"
+            >
+              Yenile
+            </button>
+          </div>
+
+          {galleryImages.length === 0 ? (
+            <p className="text-stone-500 text-xs sm:text-sm italic font-sans py-3 text-center">
+              Galeride henüz yüklenmiş görsel yok. Bilgisayarınızdan ilk resmi yükleyebilirsiniz!
+            </p>
+          ) : (
+            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5 max-h-48 overflow-y-auto pr-1">
+              {galleryImages.map((imgUrl, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => {
+                    onChange(imgUrl);
+                    setGalleryOpen(false);
+                  }}
+                  className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-all cursor-pointer bg-stone-900 group ${
+                    value === imgUrl ? "border-amber-500 ring-2 ring-amber-500/20" : "border-transparent hover:border-stone-700"
+                  }`}
+                >
+                  <img src={imgUrl} alt="Galeri resmi" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
-  // Workshops State & Logic
-  const [workshops, setWorkshops] = useState([]);
-  const [workshopsLoading, setWorkshopsLoading] = useState(false);
-  const [workshopForm, setWorkshopForm] = useState({
-    title: "",
-    description: "",
-    imageUrl: "",
-    category: "",
-    order: 0,
-    isPublished: true
-  });
-  const [editingWorkshopId, setEditingWorkshopId] = useState(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [wsError, setWsError] = useState("");
+  // Listen to switchTab events from Topbar notifications
+  useEffect(() => {
+    const handleSwitchTab = (e) => {
+      if (e.detail) {
+        setActiveTab(e.detail);
+      }
+    };
+    window.addEventListener("switchTab", handleSwitchTab);
+    return () => window.removeEventListener("switchTab", handleSwitchTab);
+  }, []);
 
   const getHeaders = () => {
     const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : "";
@@ -46,63 +326,398 @@ export default function AdminDashboardPage() {
     };
   };
 
-  const fetchAdminWorkshops = async () => {
-    setWorkshopsLoading(true);
-    setWsError("");
+  // ==========================================
+  // 1. DASHBOARD / VISITS SUMMARY STATE
+  // ==========================================
+  const [summary, setSummary] = useState({
+    todayCount: 0,
+    last7DaysCount: 0,
+    last30DaysCount: 0,
+    totalCount: 0,
+    recentVisits: [],
+    topPages: [],
+    dailyStats: []
+  });
+
+  const fetchSummary = async () => {
     try {
-      const res = await fetch("/api/admin/workshops", {
+      const res = await fetch("/api/admin/visits/summary", { headers: getHeaders() });
+      const data = await res.json();
+      if (data.success) {
+        setSummary(data.summary);
+      }
+    } catch (err) {
+      console.error("Fetch summary error:", err);
+    }
+  };
+
+  // ==========================================
+  // 2. YORUMLAR (TESTIMONIALS) MODERATION STATE
+  // ==========================================
+  const [testimonials, setTestimonials] = useState([]);
+  const [testimonialFilter, setTestimonialFilter] = useState("pending"); // pending, approved, rejected, featured
+
+  const fetchTestimonials = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/testimonials", { headers: getHeaders() });
+      const data = await res.json();
+      if (data.success) {
+        setTestimonials(data.testimonials || []);
+      }
+    } catch (err) {
+      console.error("Fetch testimonials error:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleTestimonialStatus = async (id, status) => {
+    try {
+      const res = await fetch(`/api/admin/testimonials/${id}`, {
+        method: "PATCH",
+        headers: getHeaders(),
+        body: JSON.stringify({ status })
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchTestimonials();
+      } else {
+        alert(data.error || "İşlem başarısız.");
+      }
+    } catch (err) {
+      alert("Hata oluştu.");
+    }
+  };
+
+  const handleTestimonialFeature = async (id, currentFeatured) => {
+    try {
+      const res = await fetch(`/api/admin/testimonials/${id}`, {
+        method: "PATCH",
+        headers: getHeaders(),
+        body: JSON.stringify({ featured: !currentFeatured })
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchTestimonials();
+      } else {
+        alert(data.error || "İşlem başarısız.");
+      }
+    } catch (err) {
+      alert("Hata oluştu.");
+    }
+  };
+
+  const handleDeleteTestimonial = async (id) => {
+    if (!confirm("Bu yorumu tamamen silmek istediğinizden emin misiniz?")) return;
+    try {
+      const res = await fetch(`/api/admin/testimonials/${id}`, {
+        method: "DELETE",
         headers: getHeaders()
       });
       const data = await res.json();
       if (data.success) {
-        setWorkshops(data.workshops || []);
+        fetchTestimonials();
       } else {
-        setWsError(data.error || "Atölyeler yüklenemedi.");
+        alert(data.error || "Silme işlemi başarısız.");
       }
     } catch (err) {
-      setWsError("Bağlantı hatası.");
+      alert("Hata oluştu.");
+    }
+  };
+
+  const filteredTestimonials = testimonials.filter(t => {
+    if (testimonialFilter === "pending") return t.status === "pending" || (!t.approved && t.status !== "rejected");
+    if (testimonialFilter === "approved") return t.status === "approved" || t.approved;
+    if (testimonialFilter === "rejected") return t.status === "rejected";
+    if (testimonialFilter === "featured") return t.featured;
+    return true;
+  });
+
+  // ==========================================
+  // 3. BLOGS CRUD STATE
+  // ==========================================
+  const [blogs, setBlogs] = useState([]);
+  const [blogSearch, setBlogSearch] = useState("");
+  const [blogFilter, setBlogFilter] = useState("all"); // all, published, draft
+  const [isBlogModalOpen, setIsBlogModalOpen] = useState(false);
+  const [editingBlogId, setEditingBlogId] = useState(null);
+  const [blogForm, setBlogForm] = useState({
+    title: "",
+    excerpt: "",
+    content: "",
+    image: "",
+    category: "Kültür & Sanat",
+    readTime: "5 dk okuma",
+    date: "",
+    published: true
+  });
+
+  const fetchBlogs = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/blogs", { headers: getHeaders() });
+      const data = await res.json();
+      if (data.success) {
+        setBlogs(data.blogs || []);
+      }
+    } catch (err) {
+      console.error("Fetch blogs error:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOpenBlogAdd = () => {
+    const months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+    const now = new Date();
+    const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+    setBlogForm({
+      title: "",
+      excerpt: "",
+      content: "",
+      image: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&q=80&w=800",
+      category: "Kültür & Sanat",
+      readTime: "5 dk okuma",
+      date: dateStr,
+      published: true
+    });
+    setEditingBlogId(null);
+    setIsBlogModalOpen(true);
+  };
+
+  const handleOpenBlogEdit = (b) => {
+    setBlogForm({
+      title: b.title,
+      excerpt: b.excerpt,
+      content: b.content || "",
+      image: b.image,
+      category: b.category,
+      readTime: b.readTime,
+      date: b.date,
+      published: b.published !== false
+    });
+    setEditingBlogId(b._id);
+    setIsBlogModalOpen(true);
+  };
+
+  const handleBlogSubmit = async (e) => {
+    e.preventDefault();
+    const url = editingBlogId ? `/api/admin/blogs/${editingBlogId}` : "/api/admin/blogs";
+    const method = editingBlogId ? "PATCH" : "POST";
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: getHeaders(),
+        body: JSON.stringify(blogForm)
+      });
+      const data = await res.json();
+      if (data.success) {
+        setIsBlogModalOpen(false);
+        fetchBlogs();
+      } else {
+        alert(data.error || "Blog yazısı kaydedilemedi.");
+      }
+    } catch (err) {
+      alert("Hata oluştu.");
+    }
+  };
+
+  const handleDeleteBlog = async (id) => {
+    if (!confirm("Bu yazıyı tamamen silmek istediğinizden emin misiniz?")) return;
+    try {
+      const res = await fetch(`/api/admin/blogs/${id}`, {
+        method: "DELETE",
+        headers: getHeaders()
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchBlogs();
+      } else {
+        alert(data.error || "Silme işlemi başarısız.");
+      }
+    } catch (err) {
+      alert("Hata oluştu.");
+    }
+  };
+
+  const filteredBlogs = blogs.filter(b => {
+    const matchesSearch = b.title.toLowerCase().includes(blogSearch.toLowerCase()) || 
+                          b.category.toLowerCase().includes(blogSearch.toLowerCase());
+    const matchesFilter = blogFilter === "all" ? true :
+                          blogFilter === "published" ? b.published : !b.published;
+    return matchesSearch && matchesFilter;
+  });
+
+  // ==========================================
+  // 4. BASINDA (PRESS ITEMS) CRUD STATE
+  // ==========================================
+  const [press, setPress] = useState([]);
+  const [isPressModalOpen, setIsPressModalOpen] = useState(false);
+  const [editingPressId, setEditingPressId] = useState(null);
+  const [pressForm, setPressForm] = useState({
+    title: "",
+    source: "",
+    date: "",
+    excerpt: "",
+    image: "",
+    url: "",
+    isPublished: true,
+    featured: false
+  });
+
+  const fetchPress = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/press", { headers: getHeaders() });
+      const data = await res.json();
+      if (data.success) {
+        setPress(data.press || []);
+      }
+    } catch (err) {
+      console.error("Fetch press error:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOpenPressAdd = () => {
+    const months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+    const now = new Date();
+    const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+    setPressForm({
+      title: "",
+      source: "",
+      date: dateStr,
+      excerpt: "",
+      image: "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&q=80&w=800",
+      url: "",
+      isPublished: true,
+      featured: false
+    });
+    setEditingPressId(null);
+    setIsPressModalOpen(true);
+  };
+
+  const handleOpenPressEdit = (p) => {
+    setPressForm({
+      title: p.title,
+      source: p.source,
+      date: p.date,
+      excerpt: p.excerpt,
+      image: p.image,
+      url: p.url,
+      isPublished: p.isPublished !== false,
+      featured: p.featured === true
+    });
+    setEditingPressId(p._id);
+    setIsPressModalOpen(true);
+  };
+
+  const handlePressSubmit = async (e) => {
+    e.preventDefault();
+    const url = editingPressId ? `/api/admin/press/${editingPressId}` : "/api/admin/press";
+    const method = editingPressId ? "PATCH" : "POST";
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: getHeaders(),
+        body: JSON.stringify(pressForm)
+      });
+      const data = await res.json();
+      if (data.success) {
+        setIsPressModalOpen(false);
+        fetchPress();
+      } else {
+        alert(data.error || "Basın haberi kaydedilemedi.");
+      }
+    } catch (err) {
+      alert("Hata oluştu.");
+    }
+  };
+
+  const handleDeletePress = async (id) => {
+    if (!confirm("Bu haberi arşivden tamamen silmek istediğinizden emin misiniz?")) return;
+    try {
+      const res = await fetch(`/api/admin/press/${id}`, {
+        method: "DELETE",
+        headers: getHeaders()
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchPress();
+      } else {
+        alert(data.error || "Silme işlemi başarısız.");
+      }
+    } catch (err) {
+      alert("Hata oluştu.");
+    }
+  };
+
+  // ==========================================
+  // 5. ATÖLYELER (WORKSHOPS) CRUD STATE
+  // ==========================================
+  const [workshops, setWorkshops] = useState([]);
+  const [workshopsLoading, setWorkshopsLoading] = useState(false);
+  const [isWorkshopModalOpen, setIsWorkshopModalOpen] = useState(false);
+  const [editingWorkshopId, setEditingWorkshopId] = useState(null);
+  const [workshopForm, setWorkshopForm] = useState({
+    title: "",
+    description: "",
+    imageUrl: "",
+    category: "",
+    order: 0,
+    isPublished: true
+  });
+
+  const fetchAdminWorkshops = async () => {
+    setWorkshopsLoading(true);
+    try {
+      const res = await fetch("/api/admin/workshops", { headers: getHeaders() });
+      const data = await res.json();
+      if (data.success) {
+        setWorkshops(data.workshops || []);
+      }
+    } catch (err) {
+      console.error("Fetch workshops error:", err);
     } finally {
       setWorkshopsLoading(false);
     }
   };
 
-  useEffect(() => {
-    if (activeTab === "workshops") {
-      fetchAdminWorkshops();
-    }
-  }, [activeTab]);
-
-  const handleOpenAddModal = () => {
+  const handleOpenWorkshopAdd = () => {
     setWorkshopForm({
       title: "",
       description: "",
-      imageUrl: "",
-      category: "",
+      imageUrl: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&q=80&w=800",
+      category: "Uygulamalı Atölye",
       order: workshops.length + 1,
       isPublished: true
     });
     setEditingWorkshopId(null);
-    setIsModalOpen(true);
+    setIsWorkshopModalOpen(true);
   };
 
-  const handleOpenEditModal = (w) => {
+  const handleOpenWorkshopEdit = (w) => {
     setWorkshopForm({
       title: w.title,
       description: w.description,
       imageUrl: w.imageUrl,
       category: w.category,
       order: w.order,
-      isPublished: w.isPublished
+      isPublished: w.isPublished !== false
     });
     setEditingWorkshopId(w._id);
-    setIsModalOpen(true);
+    setIsWorkshopModalOpen(true);
   };
 
-  const handleFormSubmit = async (e) => {
+  const handleWorkshopSubmit = async (e) => {
     e.preventDefault();
-    const url = editingWorkshopId 
-      ? `/api/admin/workshops/${editingWorkshopId}`
-      : "/api/admin/workshops";
+    const url = editingWorkshopId ? `/api/admin/workshops/${editingWorkshopId}` : "/api/admin/workshops";
     const method = editingWorkshopId ? "PATCH" : "POST";
 
     try {
@@ -113,13 +728,13 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (data.success) {
-        setIsModalOpen(false);
+        setIsWorkshopModalOpen(false);
         fetchAdminWorkshops();
       } else {
         alert(data.error || "Atölye kaydedilemedi.");
       }
     } catch (err) {
-      alert("Bir hata oluştu.");
+      alert("Hata oluştu.");
     }
   };
 
@@ -134,14 +749,14 @@ export default function AdminDashboardPage() {
       if (data.success) {
         fetchAdminWorkshops();
       } else {
-        alert(data.error || "Atölye silinemedi.");
+        alert(data.error || "Silme işlemi başarısız.");
       }
     } catch (err) {
-      alert("Silme işlemi başarısız.");
+      alert("Hata oluştu.");
     }
   };
 
-  const handleTogglePublish = async (w) => {
+  const handleToggleWorkshopPublish = async (w) => {
     try {
       const res = await fetch(`/api/admin/workshops/${w._id}`, {
         method: "PATCH",
@@ -151,453 +766,402 @@ export default function AdminDashboardPage() {
       const data = await res.json();
       if (data.success) {
         fetchAdminWorkshops();
-      } else {
-        alert(data.error || "Güncelleme başarısız.");
       }
     } catch (err) {
       alert("Hata oluştu.");
     }
   };
 
+  // ==========================================
+  // 6. AYARLAR STATE
+  // ==========================================
   const [settings, setSettings] = useState({
     title: "Rhapsodos Mozaik | Çanakkale Antik Troya Mozaik Sanatı",
     tel: "+90 532 000 00 00",
     email: "info@rhapsodosmozaik.com",
     address: "Kemalpaşa Mah. Fetvane Sokak No: 33/A, Çanakkale",
-    hours: "Salı - Pazar: 10:00 - 19:00"
+    hours: "Salı - Pazar: 10:00 - 19:00",
+    whatsapp: "+905306010639",
+    instagram: "https://instagram.com/rhapsodosmozaik"
   });
+  const [savedSettings, setSavedSettings] = useState(false);
 
-  const [saved, setSaved] = useState(false);
-
-  const handleSaveSettings = (e) => {
-    e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+  const fetchSettings = async () => {
+    try {
+      const res = await fetch("/api/settings");
+      const data = await res.json();
+      if (data.success && data.settings) {
+        setSettings(data.settings);
+      }
+    } catch (err) {
+      console.error("Fetch settings error:", err);
+    }
   };
 
-  // Mock Active Bookings List
-  const mockBookings = [
-    { id: "1", name: "Murat Karahan", experience: "Mozaik Atölyesi", date: "2026-06-04", time: "11:00", guests: "2", phone: "+90 543 111 2233", status: "Bekliyor" },
-    { id: "2", name: "Selin Yılmaz", experience: "Sergi Gezisi", date: "2026-06-05", time: "14:00", guests: "4", phone: "+90 532 444 5566", status: "Onaylandı" },
-    { id: "3", name: "Jean Dupont", experience: "Rapsodi Gecesi", date: "2026-06-06", time: "20:00", guests: "2", phone: "+33 6 1234 5678", status: "İptal Edildi" }
-  ];
+  const handleSaveSettings = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: getHeaders(),
+        body: JSON.stringify(settings)
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSavedSettings(true);
+        setTimeout(() => setSavedSettings(false), 3000);
+      } else {
+        alert("Ayarlar kaydedilemedi.");
+      }
+    } catch (err) {
+      alert("Bağlantı hatası.");
+    }
+  };
+
+  // ==========================================
+  // TAB NAVIGATION TRIGGER
+  // ==========================================
+  useEffect(() => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : "";
+    if (!token) {
+      window.location.href = "/admin/login";
+      return;
+    }
+
+    if (activeTab === "dashboard") fetchSummary();
+    if (activeTab === "yorumlar") fetchTestimonials();
+    if (activeTab === "bloglar") fetchBlogs();
+    if (activeTab === "basinda") fetchPress();
+    if (activeTab === "workshops") fetchAdminWorkshops();
+    if (activeTab === "ayarlar") fetchSettings();
+  }, [activeTab]);
 
   return (
     <AdminLayout activeTab={activeTab} setActiveTab={setActiveTab}>
       
-      {/* 1. DASHBOARD TAB */}
+      {/* 1. DASHBOARD VIEW */}
       {activeTab === "dashboard" && (
         <div className="flex flex-col gap-8">
-          <div className="flex flex-col gap-1">
-            <h1 className="font-serif text-2xl text-stone-100 font-semibold tracking-wide">Yönetim Paneline Hoş Geldiniz</h1>
-            <p className="text-xs text-stone-500 font-light">Bugünkü mekan durumunu ve bekleyen işlemleri buradan inceleyebilirsiniz.</p>
+          <div className="flex flex-col gap-1 text-left">
+            <h1 className="font-sans text-2xl text-stone-100 font-semibold tracking-wide">Yönetim Paneline Hoş Geldiniz</h1>
+            <p className="text-xs text-stone-500 font-light">Müze web sitesinin ziyaretçi istatistiklerini ve son aktiviteleri buradan takip edebilirsiniz.</p>
           </div>
 
-          {/* Quick Stats Grid */}
+          {/* Quick Metrics Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-slate-900 border border-stone-850 p-6 flex items-center justify-between shadow-lg">
-              <div className="flex flex-col">
-                <span className="text-[10px] tracking-widest text-stone-500 uppercase font-medium">Toplam Rezervasyon</span>
-                <span className="font-serif text-3xl text-amber-500 font-semibold mt-1">18</span>
+            <div className="bg-slate-900 border border-stone-800 p-6 flex items-center justify-between shadow-lg rounded-xl">
+              <div className="flex flex-col text-left">
+                <span className="text-[10px] tracking-widest text-stone-550 uppercase font-bold">Bugünkü Ziyaretçi</span>
+                <span className="font-sans text-3xl text-amber-500 font-semibold mt-1">{summary.todayCount}</span>
               </div>
-              <Calendar className="w-8 h-8 text-amber-500/30" />
+              <TrendingUp className="w-8 h-8 text-amber-500/20" />
             </div>
 
-            <div className="bg-slate-900 border border-stone-850 p-6 flex items-center justify-between shadow-lg">
-              <div className="flex flex-col">
-                <span className="text-[10px] tracking-widest text-stone-500 uppercase font-medium">Deneyim sayısı</span>
-                <span className="font-serif text-3xl text-orange-500 font-semibold mt-1">{mockExperiences.length}</span>
+            <div className="bg-slate-900 border border-stone-800 p-6 flex items-center justify-between shadow-lg rounded-xl">
+              <div className="flex flex-col text-left">
+                <span className="text-[10px] tracking-widest text-stone-550 uppercase font-bold">Son 7 Gün</span>
+                <span className="font-sans text-3xl text-orange-500 font-semibold mt-1">{summary.last7DaysCount}</span>
               </div>
-              <Users className="w-8 h-8 text-orange-500/30" />
+              <Users className="w-8 h-8 text-orange-500/20" />
             </div>
 
-            <div className="bg-slate-900 border border-stone-850 p-6 flex items-center justify-between shadow-lg">
-              <div className="flex flex-col">
-                <span className="text-[10px] tracking-widest text-stone-500 uppercase font-medium">Toplam Yazı</span>
-                <span className="font-serif text-3xl text-amber-500 font-semibold mt-1">{mockBlogs.length}</span>
+            <div className="bg-slate-900 border border-stone-800 p-6 flex items-center justify-between shadow-lg rounded-xl">
+              <div className="flex flex-col text-left">
+                <span className="text-[10px] tracking-widest text-stone-550 uppercase font-bold">Son 30 Gün</span>
+                <span className="font-sans text-3xl text-amber-500 font-semibold mt-1">{summary.last30DaysCount}</span>
               </div>
-              <Edit className="w-8 h-8 text-amber-500/30" />
+              <Calendar className="w-8 h-8 text-amber-500/20" />
             </div>
 
-            <div className="bg-slate-900 border border-stone-850 p-6 flex items-center justify-between shadow-lg">
-              <div className="flex flex-col">
-                <span className="text-[10px] tracking-widest text-stone-500 uppercase font-medium">Onay Bekleyen Yorum</span>
-                <span className="font-serif text-3xl text-red-500 font-semibold mt-1">2</span>
+            <div className="bg-slate-900 border border-stone-800 p-6 flex items-center justify-between shadow-lg rounded-xl">
+              <div className="flex flex-col text-left">
+                <span className="text-[10px] tracking-widest text-stone-550 uppercase font-bold">Toplam Ziyaret</span>
+                <span className="font-sans text-3xl text-[#bb9743] font-semibold mt-1">{summary.totalCount}</span>
               </div>
-              <Trash2 className="w-8 h-8 text-red-500/30" />
+              <FileText className="w-8 h-8 text-[#bb9743]/20" />
             </div>
           </div>
 
-          {/* Pending items list */}
-          <div className="bg-slate-900 border border-stone-850 p-6 shadow-md mt-4">
-            <h3 className="font-serif text-base text-stone-200 tracking-wider mb-4 border-b border-stone-850 pb-3 flex items-center gap-2">
-              <Clock className="w-4 h-4 text-orange-500" />
-              Onay Bekleyen Rezervasyon Talepleri
-            </h3>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Recent Visits Table */}
+            <div className="bg-slate-900 border border-stone-800 p-6 shadow-md rounded-xl lg:col-span-2 text-left">
+              <h3 className="font-sans text-sm text-stone-200 tracking-wider mb-4 border-b border-stone-850 pb-3 flex items-center gap-2 font-bold">
+                <Clock className="w-4 h-4 text-[#bb9743]" />
+                Son Ziyaret Akışı
+              </h3>
 
-            <div className="overflow-x-auto w-full">
-              <table className="w-full text-left text-xs font-light text-stone-300">
-                <thead>
-                  <tr className="border-b border-stone-850 font-serif text-[10px] tracking-widest uppercase text-stone-500">
-                    <th className="py-3">Katılımcı</th>
-                    <th className="py-3">Etkinlik</th>
-                    <th className="py-3">Tarih / Saat</th>
-                    <th className="py-3 text-center">Kişi</th>
-                    <th className="py-3">Telefon</th>
-                    <th className="py-3 text-center">İşlem</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-850/50">
-                  <tr className="hover:bg-slate-950/20">
-                    <td className="py-4 font-medium text-stone-200">Murat Karahan</td>
-                    <td className="py-4">Mozaik Atölyesi</td>
-                    <td className="py-4">04 Haz 2026 / 11:00</td>
-                    <td className="py-4 text-center">2</td>
-                    <td className="py-4">+90 543 111 2233</td>
-                    <td className="py-4 flex items-center justify-center gap-2">
-                      <button className="p-1 hover:text-green-400 text-stone-500 cursor-pointer" title="Onayla">
-                        <CheckCircle className="w-4 h-4" />
-                      </button>
-                      <button className="p-1 hover:text-red-400 text-stone-500 cursor-pointer" title="Reddet">
-                        <XCircle className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+              <div className="overflow-x-auto w-full">
+                <table className="w-full text-left text-sm font-medium text-stone-200">
+                  <thead>
+                    <tr className="border-b border-stone-800 font-sans text-xs sm:text-sm tracking-wider uppercase text-stone-400 font-extrabold">
+                      <th className="py-2.5">Zaman</th>
+                      <th className="py-2.5">Sayfa</th>
+                      <th className="py-2.5">Cihaz / Tarayıcı</th>
+                      <th className="py-2.5">Anonim IP</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-850/30">
+                    {summary.recentVisits.map((v, i) => (
+                      <tr key={v._id || i} className="hover:bg-slate-950/20">
+                        <td className="py-3 font-mono text-[11px] text-stone-400">
+                          {new Date(v.visitedAt).toLocaleTimeString("tr-TR", {hour: '2-digit', minute:'2-digit'})}
+                        </td>
+                        <td className="py-3 font-medium text-stone-200">{v.path}</td>
+                        <td className="py-3 text-stone-400">{v.deviceType} / {v.browser}</td>
+                        <td className="py-3 text-stone-500 font-mono text-[11px]">{v.anonymizedIp}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
 
-      {/* 2. REZERVASYONLAR TAB */}
-      {activeTab === "rezervasyonlar" && (
-        <div className="flex flex-col gap-6">
-          <div className="flex justify-between items-center border-b border-stone-850 pb-4">
-            <h2 className="font-serif text-xl text-stone-150 tracking-wide">Rezervasyon Listesi</h2>
-            <Button variant="primary" className="py-2 px-4 text-xs font-semibold tracking-wider flex items-center gap-1.5">
-              <Plus className="w-3.5 h-3.5" />
-              Manuel Ekle
-            </Button>
-          </div>
-
-          <div className="bg-slate-900 border border-stone-850 p-6 shadow-md overflow-x-auto">
-            <table className="w-full text-left text-xs font-light text-stone-300 min-w-[700px]">
-              <thead>
-                <tr className="border-b border-stone-850 font-serif text-[10px] tracking-widest uppercase text-stone-500">
-                  <th className="py-3">ID</th>
-                  <th className="py-3">Katılımcı</th>
-                  <th className="py-3">Etkinlik</th>
-                  <th className="py-3">Tarih / Saat</th>
-                  <th className="py-3 text-center">Kişi</th>
-                  <th className="py-3">Durum</th>
-                  <th className="py-3 text-center">İşlemler</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-850/50">
-                {mockBookings.map((b) => (
-                  <tr key={b.id} className="hover:bg-slate-950/20">
-                    <td className="py-4 text-stone-500 font-mono">#{b.id}</td>
-                    <td className="py-4 font-semibold text-stone-200">{b.name}</td>
-                    <td className="py-4 text-stone-350">{b.experience}</td>
-                    <td className="py-4 text-stone-400">{b.date} / {b.time}</td>
-                    <td className="py-4 text-center text-stone-300">{b.guests}</td>
-                    <td className="py-4">
-                      <span className={`px-2 py-0.5 rounded-none text-[10px] uppercase tracking-wider font-semibold ${
-                        b.status === "Onaylandı" ? "bg-green-950/30 text-green-400 border border-green-500/20" :
-                        b.status === "Bekliyor" ? "bg-yellow-950/30 text-yellow-400 border border-yellow-500/20" :
-                        "bg-red-950/30 text-red-400 border border-red-500/20"
-                      }`}>
-                        {b.status}
-                      </span>
-                    </td>
-                    <td className="py-4 flex items-center justify-center gap-2">
-                      <button className="p-1 hover:text-amber-500 text-stone-500 cursor-pointer" title="Düzenle">
-                        <Edit className="w-4 h-4" />
-                      </button>
-                      <button className="p-1 hover:text-red-400 text-stone-500 cursor-pointer" title="Sil">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* 3. DENEYİMLER & ATÖLYELER TAB */}
-      {activeTab === "deneyimler" && (
-        <div className="flex flex-col gap-6">
-          <div className="flex justify-between items-center border-b border-stone-850 pb-4">
-            <h2 className="font-serif text-xl text-stone-150 tracking-wide">Etkinlik & Deneyim Yönetimi</h2>
-            <Button variant="primary" className="py-2 px-4 text-xs font-semibold tracking-wider flex items-center gap-1.5">
-              <Plus className="w-3.5 h-3.5" />
-              Yeni Ekle
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {mockExperiences.map((exp) => (
-              <div key={exp.id} className="bg-slate-900 border border-stone-850 p-5 flex gap-4">
-                <img src={exp.image} alt={exp.title} className="w-24 h-24 object-cover border border-stone-800" />
-                <div className="flex flex-col gap-1.5 flex-1">
-                  <h3 className="font-serif text-sm font-semibold text-stone-200">{exp.title}</h3>
-                  <span className="text-[10px] text-orange-500 uppercase tracking-widest font-semibold">{exp.subtitle}</span>
-                  <p className="text-[11px] text-stone-400 line-clamp-2 leading-relaxed font-light">{exp.description}</p>
-                  
-                  <div className="flex items-center gap-3 mt-2 pt-2 border-t border-stone-850/50">
-                    <button className="text-xs text-stone-400 hover:text-amber-500 flex items-center gap-1 cursor-pointer">
-                      <Edit className="w-3.5 h-3.5" /> Düzenle
-                    </button>
-                    <button className="text-xs text-stone-500 hover:text-red-400 flex items-center gap-1 cursor-pointer ml-auto">
-                      <Trash2 className="w-3.5 h-3.5" /> Sil
-                    </button>
-                  </div>
+            {/* Top Visited Pages & Daily Stats */}
+            <div className="flex flex-col gap-6">
+              {/* Top Pages */}
+              <div className="bg-slate-900 border border-stone-800 p-6 shadow-md rounded-xl text-left">
+                <h3 className="font-sans text-sm text-stone-200 tracking-wider mb-4 border-b border-stone-850 pb-3 flex items-center gap-2 font-bold">
+                  <Star className="w-4 h-4 text-[#bb9743]" />
+                  En Çok Ziyaret Edilenler
+                </h3>
+                <div className="flex flex-col gap-2.5">
+                  {summary.topPages.map((p, idx) => (
+                    <div key={idx} className="flex justify-between items-center text-xs border-b border-stone-850/30 pb-2">
+                      <span className="text-stone-300 font-mono">{p._id}</span>
+                      <span className="px-2.5 py-0.5 bg-slate-950 border border-stone-800 text-[11px] text-amber-500 font-bold">{p.count} hit</span>
+                    </div>
+                  ))}
                 </div>
               </div>
-            ))}
+
+              {/* Daily Trend */}
+              <div className="bg-slate-900 border border-stone-800 p-6 shadow-md rounded-xl text-left">
+                <h3 className="font-sans text-sm text-stone-200 tracking-wider mb-4 border-b border-stone-850 pb-3 flex items-center gap-2 font-bold">
+                  <TrendingUp className="w-4 h-4 text-[#bb9743]" />
+                  Haftalık Ziyaret Trendi
+                </h3>
+                <div className="flex flex-col gap-2">
+                  {summary.dailyStats.map((d, idx) => (
+                    <div key={idx} className="flex justify-between items-center text-xs pb-1">
+                      <span className="text-stone-400 font-mono">{d._id}</span>
+                      <div className="flex items-center gap-2 flex-1 justify-end">
+                        <div className="h-2 bg-amber-500/20 border border-amber-500/30 max-w-[120px] rounded-none hidden sm:block" style={{ width: `${Math.min(120, d.count * 2)}px` }} />
+                        <span className="font-bold text-stone-200 font-mono w-8 text-right">{d.count}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
 
-      {/* 4. BLOGLAR TAB */}
-      {activeTab === "bloglar" && (
-        <div className="flex flex-col gap-6">
-          <div className="flex justify-between items-center border-b border-stone-850 pb-4">
-            <h2 className="font-serif text-xl text-stone-150 tracking-wide">Blog Yazıları</h2>
-            <Button variant="primary" className="py-2 px-4 text-xs font-semibold tracking-wider flex items-center gap-1.5">
-              <Plus className="w-3.5 h-3.5" />
-              Yazı Ekle
-            </Button>
-          </div>
-
-          <div className="bg-slate-900 border border-stone-850 p-6 shadow-md overflow-x-auto">
-            <table className="w-full text-left text-xs font-light text-stone-300 min-w-[700px]">
-              <thead>
-                <tr className="border-b border-stone-850 font-serif text-[10px] tracking-widest uppercase text-stone-500">
-                  <th className="py-3">Başlık</th>
-                  <th className="py-3">Kategori</th>
-                  <th className="py-3">Tarih</th>
-                  <th className="py-3">Okuma Süresi</th>
-                  <th className="py-3 text-center">İşlemler</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-850/50">
-                {mockBlogs.map((b) => (
-                  <tr key={b.id} className="hover:bg-slate-950/20">
-                    <td className="py-4 font-semibold text-stone-200">{b.title}</td>
-                    <td className="py-4 text-stone-400">{b.category}</td>
-                    <td className="py-4 text-stone-400">{b.date}</td>
-                    <td className="py-4 text-stone-400">{b.readTime}</td>
-                    <td className="py-4 flex items-center justify-center gap-2">
-                      <button className="p-1 hover:text-amber-500 text-stone-500 cursor-pointer" title="Düzenle">
-                        <Edit className="w-4 h-4" />
-                      </button>
-                      <button className="p-1 hover:text-red-400 text-stone-500 cursor-pointer" title="Sil">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* 5. YORUMLAR TAB */}
+      {/* 2. YORUMLAR VIEW */}
       {activeTab === "yorumlar" && (
         <div className="flex flex-col gap-6">
-          <div className="border-b border-stone-850 pb-4">
-            <h2 className="font-serif text-xl text-stone-150 tracking-wide">Yorum Moderasyonu</h2>
-          </div>
-
-          <div className="bg-slate-900 border border-stone-850 p-6 shadow-md">
-            <h3 className="font-serif text-xs text-amber-500 tracking-widest uppercase font-semibold mb-4">Onay Bekleyenler</h3>
+          <div className="flex justify-between items-center border-b border-stone-800 pb-4">
+            <h2 className="font-sans text-xl text-stone-150 tracking-wide">Ziyaretçi Defteri Moderasyonu</h2>
             
-            <div className="flex flex-col gap-4">
-              <div className="border border-stone-800 p-4 bg-slate-950/20 flex flex-col sm:flex-row justify-between gap-4">
-                <div className="flex flex-col gap-1.5 max-w-2xl text-left">
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="font-semibold text-stone-200">Alpay Çelik</span>
-                    <span className="text-stone-500">•</span>
-                    <span className="text-stone-450">Tasarımcı — İzmir</span>
-                  </div>
-                  <p className="text-xs text-stone-400 leading-relaxed font-light italic">\"Çanakkale'ye geldiğimde Aynalı Çarşı'yı gezerken keşfettim. Sergi anlatısı inanılmaz derin ve sürükleyiciydi.\"</p>
-                </div>
-                <div className="flex items-center gap-2 sm:self-center">
-                  <button className="px-3 py-1.5 border border-green-500/30 text-green-400 hover:bg-green-500/10 text-[10px] uppercase tracking-wider font-semibold cursor-pointer">Onayla</button>
-                  <button className="px-3 py-1.5 border border-red-500/30 text-red-400 hover:bg-red-500/10 text-[10px] uppercase tracking-wider font-semibold cursor-pointer">Sil</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 6. AYARLAR TAB */}
-      {activeTab === "ayarlar" && (
-        <div className="flex flex-col gap-6">
-          <div className="border-b border-stone-850 pb-4">
-            <h2 className="font-serif text-xl text-stone-150 tracking-wide">Site Ayarları</h2>
-          </div>
-
-          <div className="bg-slate-900 border border-stone-850 p-6 md:p-8 max-w-2xl">
-            {saved && (
-              <div className="bg-green-950/20 border border-green-750/30 text-green-400 p-4 text-xs font-light leading-relaxed mb-6">
-                Ayarlar başarıyla kaydedildi.
-              </div>
-            )}
-
-            <form onSubmit={handleSaveSettings} className="flex flex-col gap-5">
-              {/* Title */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] tracking-widest text-stone-450 uppercase font-sans">Site Başlığı (SEO)</label>
-                <input 
-                  type="text" 
-                  value={settings.title}
-                  onChange={(e) => setSettings({ ...settings, title: e.target.value })}
-                  className="w-full bg-slate-950 border border-stone-800 text-stone-200 p-3 text-xs outline-none focus:border-amber-500/50 transition-colors"
-                />
-              </div>
-
-              {/* Tel */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] tracking-widest text-stone-450 uppercase font-sans">Telefon Numarası</label>
-                <input 
-                  type="text" 
-                  value={settings.tel}
-                  onChange={(e) => setSettings({ ...settings, tel: e.target.value })}
-                  className="w-full bg-slate-950 border border-stone-800 text-stone-200 p-3 text-xs outline-none focus:border-amber-500/50 transition-colors"
-                />
-              </div>
-
-              {/* Email */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] tracking-widest text-stone-450 uppercase font-sans">E-Posta Adresi</label>
-                <input 
-                  type="email" 
-                  value={settings.email}
-                  onChange={(e) => setSettings({ ...settings, email: e.target.value })}
-                  className="w-full bg-slate-950 border border-stone-800 text-stone-200 p-3 text-xs outline-none focus:border-amber-500/50 transition-colors"
-                />
-              </div>
-
-              {/* Address */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] tracking-widest text-stone-450 uppercase font-sans">Fiziksel Adres</label>
-                <input 
-                  type="text" 
-                  value={settings.address}
-                  onChange={(e) => setSettings({ ...settings, address: e.target.value })}
-                  className="w-full bg-slate-950 border border-stone-800 text-stone-200 p-3 text-xs outline-none focus:border-amber-500/50 transition-colors"
-                />
-              </div>
-
-              {/* Hours */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] tracking-widest text-stone-450 uppercase font-sans">Ziyaret Saatleri</label>
-                <input 
-                  type="text" 
-                  value={settings.hours}
-                  onChange={(e) => setSettings({ ...settings, hours: e.target.value })}
-                  className="w-full bg-slate-950 border border-stone-800 text-stone-200 p-3 text-xs outline-none focus:border-amber-500/50 transition-colors"
-                />
-              </div>
-
-              <Button 
-                type="submit" 
-                variant="secondary" 
-                className="w-full sm:w-auto px-8 py-3 text-xs font-semibold tracking-widest mt-2 self-start flex items-center justify-center gap-1.5"
+            {/* Moderation Status Filters */}
+            <div className="flex gap-2 bg-slate-950 border border-stone-850 p-1 rounded-lg">
+              <button 
+                onClick={() => setTestimonialFilter("pending")}
+                className={`px-3 py-1.5 text-sm tracking-wider uppercase font-extrabold rounded-md transition-all cursor-pointer ${testimonialFilter === "pending" ? "bg-[#bb9743] text-slate-950" : "text-stone-400 hover:text-stone-200"}`}
               >
-                <Save className="w-4 h-4" />
-                Ayarları Kaydet
-              </Button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 7. ATÖLYELER TAB */}
-      {activeTab === "workshops" && (
-        <div className="flex flex-col gap-6">
-          <div className="flex justify-between items-center border-b border-stone-850 pb-4">
-            <h2 className="font-serif text-xl text-stone-150 tracking-wide">Atölye Programları Yönetimi</h2>
-            <Button 
-              variant="primary" 
-              onClick={handleOpenAddModal}
-              className="py-2 px-4 text-xs font-semibold tracking-wider flex items-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Yeni Atölye Ekle
-            </Button>
-          </div>
-
-          {wsError && (
-            <div className="bg-red-950/20 border border-red-750/30 text-red-400 p-3.5 text-xs font-light mb-4">
-              {wsError}
+                Bekleyenler
+              </button>
+              <button 
+                onClick={() => setTestimonialFilter("approved")}
+                className={`px-3 py-1.5 text-sm tracking-wider uppercase font-extrabold rounded-md transition-all cursor-pointer ${testimonialFilter === "approved" ? "bg-[#bb9743] text-slate-950" : "text-stone-400 hover:text-stone-200"}`}
+              >
+                Onaylananlar
+              </button>
+              <button 
+                onClick={() => setTestimonialFilter("rejected")}
+                className={`px-3 py-1.5 text-sm tracking-wider uppercase font-extrabold rounded-md transition-all cursor-pointer ${testimonialFilter === "rejected" ? "bg-[#bb9743] text-slate-950" : "text-stone-400 hover:text-stone-200"}`}
+              >
+                Reddedilenler
+              </button>
+              <button 
+                onClick={() => setTestimonialFilter("featured")}
+                className={`px-3 py-1.5 text-sm tracking-wider uppercase font-extrabold rounded-md transition-all cursor-pointer ${testimonialFilter === "featured" ? "bg-[#bb9743] text-slate-950" : "text-stone-400 hover:text-stone-200"}`}
+              >
+                Öne Çıkanlar
+              </button>
             </div>
-          )}
+          </div>
 
-          {workshopsLoading ? (
+          {loading ? (
             <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
               <div className="w-8 h-8 border-2 border-amber-500/20 border-t-amber-500 rounded-full animate-spin" />
-              <p className="text-stone-500 text-xs font-light">Atölyeler yükleniyor...</p>
+              <p className="text-stone-500 text-xs font-light">Yorumlar yükleniyor...</p>
             </div>
-          ) : workshops.length === 0 ? (
-            <div className="bg-slate-900 border border-stone-850 p-12 text-center flex flex-col items-center gap-3">
-              <Hammer className="w-8 h-8 text-stone-600" />
-              <h3 className="font-serif text-stone-300 text-sm font-semibold">Kayıtlı Atölye Bulunmuyor</h3>
-              <p className="text-stone-500 text-xs font-light max-w-sm">Henüz bir atölye programı eklememişsiniz. "Yeni Atölye Ekle" butonuna basarak ilk programınızı oluşturun.</p>
+          ) : filteredTestimonials.length === 0 ? (
+            <div className="bg-slate-900 border border-stone-800 p-12 text-center flex flex-col items-center gap-3 rounded-xl">
+              <MessageSquare className="w-8 h-8 text-stone-600" />
+              <h3 className="font-sans text-stone-300 text-sm font-semibold">Gösterilecek Yorum Bulunmuyor</h3>
+              <p className="text-stone-500 text-xs font-light max-w-sm">Bu filtre kategorisine ait herhangi bir ziyaretçi yorumu kaydı bulunmamaktadır.</p>
             </div>
           ) : (
-            <div className="bg-slate-900 border border-stone-850 p-6 shadow-md overflow-x-auto">
-              <table className="w-full text-left text-xs font-light text-stone-300 min-w-[700px]">
+            <div className="grid grid-cols-1 gap-4">
+              {filteredTestimonials.map((t) => (
+                <div key={t._id} className="bg-slate-900 border border-stone-800 p-5 rounded-xl flex flex-col sm:flex-row justify-between gap-4 text-left shadow-md">
+                  <div className="flex flex-col gap-2 flex-1">
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <span className="font-sans text-sm font-bold text-[#bb9743]">{t.author}</span>
+                      <span className="text-xs bg-slate-950 border border-stone-800 px-2.5 py-1 text-stone-300 font-semibold rounded-md">{t.role} {t.location ? `— ${t.location}` : ""}</span>
+                      <span className="text-xs text-stone-400 ml-auto font-mono">{t.date}</span>
+                    </div>
+                    {/* Image thumbnail if present */}
+                    {t.image && (
+                      <div className="relative w-28 h-20 rounded-lg overflow-hidden border border-amber-500/20 bg-slate-950 shrink-0 mt-1">
+                        <img src={t.image} alt="Yorum görseli" className="w-full h-full object-cover" />
+                        <span className="absolute bottom-0 left-0 right-0 text-center text-[8px] text-amber-400/80 bg-black/50 py-0.5 font-bold uppercase tracking-widest">Görsel</span>
+                      </div>
+                    )}
+                    <p className="text-sm sm:text-base text-stone-250 font-normal leading-relaxed">"{t.comment}"</p>
+                    <div className="flex items-center gap-1.5">
+                      {[...Array(Math.max(0, Math.min(5, Math.round(t.rating || 5))))].map((_, i) => (
+                        <Star key={i} className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex sm:flex-col items-end gap-2 shrink-0 justify-center">
+                    <div className="flex gap-2">
+                      {t.status !== "approved" && (
+                        <button 
+                          onClick={() => handleTestimonialStatus(t._id, "approved")}
+                          className="px-3 py-1.5 border border-green-500/20 text-green-450 hover:bg-green-500/10 text-[10px] uppercase font-bold tracking-wider rounded-lg cursor-pointer bg-green-950/20"
+                        >
+                          Onayla
+                        </button>
+                      )}
+                      {t.status !== "rejected" && (
+                        <button 
+                          onClick={() => handleTestimonialStatus(t._id, "rejected")}
+                          className="px-3 py-1.5 border border-red-500/20 text-red-400 hover:bg-red-500/10 text-[10px] uppercase font-bold tracking-wider rounded-lg cursor-pointer bg-red-950/20"
+                        >
+                          Reddet
+                        </button>
+                      )}
+                      <button 
+                        onClick={() => handleTestimonialFeature(t._id, t.featured)}
+                        className={`px-3 py-1.5 border text-[10px] uppercase font-bold tracking-wider rounded-lg cursor-pointer ${t.featured ? "bg-amber-500/10 border-amber-500/30 text-amber-500" : "border-stone-850 text-stone-400 hover:text-stone-300"}`}
+                      >
+                        {t.featured ? "Öne Çıkarıldı" : "Öne Çıkar"}
+                      </button>
+                    </div>
+                    <button 
+                      onClick={() => handleDeleteTestimonial(t._id)}
+                      className="text-stone-400 hover:text-red-400 text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer font-sans font-bold p-1 mt-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Yorumu Sil
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 3. BLOGLAR VIEW */}
+      {activeTab === "bloglar" && (
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 border-b border-stone-800 pb-4">
+            <h2 className="font-sans text-xl text-stone-150 tracking-wide text-left">Blog Yazıları Yönetimi</h2>
+            <button 
+              onClick={handleOpenBlogAdd}
+              className="py-3 px-5 text-sm font-bold tracking-wider flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-stone-950 rounded-lg cursor-pointer transition-colors shadow-sm"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Yazı Ekle
+            </button>
+          </div>
+
+          {/* Search / Filter Control Bar */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-900/60 border border-stone-850 p-4 rounded-xl">
+            <div className="flex items-center gap-2 bg-slate-950 border border-stone-800 px-4 py-3 text-sm sm:col-span-2 rounded-lg">
+              <Search className="w-4 h-4 text-stone-500" />
+              <input 
+                type="text" 
+                placeholder="Başlığa veya kategoriye göre ara..." 
+                value={blogSearch}
+                onChange={(e) => setBlogSearch(e.target.value)}
+                className="bg-transparent border-none text-stone-250 outline-none w-full"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 bg-slate-950 border border-stone-800 px-4 py-3 text-sm rounded-lg justify-between">
+              <Filter className="w-3.5 h-3.5 text-stone-550" />
+              <select 
+                value={blogFilter}
+                onChange={(e) => setBlogFilter(e.target.value)}
+                className="bg-transparent border-none text-stone-300 outline-none cursor-pointer flex-1 text-right font-sans uppercase text-[10px] tracking-wider font-bold"
+              >
+                <option value="all" className="bg-slate-950">Tümü</option>
+                <option value="published" className="bg-slate-950">Yayındakiler</option>
+                <option value="draft" className="bg-slate-950">Taslaklar</option>
+              </select>
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
+              <div className="w-8 h-8 border-2 border-amber-500/20 border-t-amber-500 rounded-full animate-spin" />
+              <p className="text-stone-500 text-xs font-light">Yazılar yükleniyor...</p>
+            </div>
+          ) : filteredBlogs.length === 0 ? (
+            <div className="bg-slate-900 border border-stone-800 p-12 text-center flex flex-col items-center gap-3 rounded-xl">
+              <BookOpenText className="w-8 h-8 text-stone-600" />
+              <h3 className="font-sans text-stone-300 text-sm font-semibold">Makale Bulunmuyor</h3>
+              <p className="text-stone-500 text-xs font-light max-w-sm">Arama sorgunuza veya filtrelerinize uygun bir blog yazısı kaydı bulunamadı.</p>
+            </div>
+          ) : (
+            <div className="bg-slate-900 border border-stone-800 p-6 shadow-md overflow-x-auto rounded-xl">
+              <table className="w-full text-left text-sm font-medium text-stone-200 min-w-[700px]">
                 <thead>
-                  <tr className="border-b border-stone-850 font-serif text-[10px] tracking-widest uppercase text-stone-500">
-                    <th className="py-3">Görsel</th>
+                  <tr className="border-b border-stone-800 font-sans text-xs sm:text-sm tracking-wider uppercase text-stone-400 font-extrabold">
+                    <th className="py-3">Kapak</th>
                     <th className="py-3">Başlık</th>
                     <th className="py-3">Kategori</th>
-                    <th className="py-3 text-center">Sıra</th>
+                    <th className="py-3 font-mono">Tarih</th>
                     <th className="py-3">Durum</th>
                     <th className="py-3 text-center">İşlemler</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-850/50">
-                  {workshops.map((w) => (
-                    <tr key={w._id} className="hover:bg-slate-950/20">
-                      <td className="py-4">
-                        <img src={w.imageUrl} alt={w.title} className="w-12 h-12 object-cover border border-stone-800" />
+                <tbody className="divide-y divide-stone-850/30">
+                  {filteredBlogs.map((b) => (
+                    <tr key={b._id} className="hover:bg-slate-950/20">
+                      <td className="py-3">
+                        <img src={b.image} alt={b.title} className="w-12 h-9 object-cover border border-stone-800 rounded" />
                       </td>
-                      <td className="py-4 font-semibold text-stone-200 max-w-xs truncate">{w.title}</td>
-                      <td className="py-4 text-stone-400">{w.category}</td>
-                      <td className="py-4 text-center text-stone-300">{w.order}</td>
-                      <td className="py-4">
-                        <button 
-                          onClick={() => handleTogglePublish(w)}
-                          className={`px-2 py-0.5 rounded-none text-[10px] uppercase tracking-wider font-semibold border transition-colors cursor-pointer ${
-                            w.isPublished 
-                              ? "bg-green-950/30 text-green-400 border-green-500/20 hover:bg-green-950/50" 
-                              : "bg-stone-900 text-stone-400 border-stone-800 hover:bg-stone-800"
-                          }`}
-                        >
-                          {w.isPublished ? "Yayında" : "Taslak"}
-                        </button>
+                      <td className="py-3 font-semibold text-stone-200 max-w-xs truncate">{b.title}</td>
+                      <td className="py-3 text-stone-400">{b.category}</td>
+                      <td className="py-3 text-stone-400 font-mono text-[11px]">{b.date}</td>
+                      <td className="py-3">
+                        <span className={`px-2 py-0.5 rounded-none text-xs uppercase tracking-wide font-bold border ${
+                          b.published 
+                            ? "bg-green-950/30 text-green-400 border-green-500/20" 
+                            : "bg-stone-900 text-stone-400 border-stone-800"
+                        }`}>
+                          {b.published ? "Yayında" : "Taslak"}
+                        </span>
                       </td>
-                      <td className="py-4">
-                        <div className="flex items-center justify-center gap-2">
+                      <td className="py-3">
+                        <div className="flex items-center justify-center gap-2.5">
                           <button 
-                            onClick={() => handleOpenEditModal(w)}
+                            onClick={() => handleOpenBlogEdit(b)}
                             className="p-1 hover:text-amber-500 text-stone-500 cursor-pointer" 
                             title="Düzenle"
                           >
                             <Edit className="w-4 h-4" />
                           </button>
                           <button 
-                            onClick={() => handleDeleteWorkshop(w._id)}
-                            className="p-1 hover:text-red-400 text-stone-500 cursor-pointer" 
+                            onClick={() => handleDeleteBlog(b._id)}
+                            className="p-1 hover:text-red-405 text-stone-500 cursor-pointer" 
                             title="Sil"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -613,100 +1177,616 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Modal Dialog for Create/Edit */}
-      {isModalOpen && (
+      {/* 4. BASINDA VIEW */}
+      {activeTab === "basinda" && (
+        <div className="flex flex-col gap-6">
+          <div className="flex justify-between items-center border-b border-stone-800 pb-4">
+            <h2 className="font-sans text-xl text-stone-150 tracking-wide text-left">Basın Haberleri Yönetimi</h2>
+            <button 
+              onClick={handleOpenPressAdd}
+              className="py-3 px-5 text-sm font-bold tracking-wider flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-stone-950 rounded-lg cursor-pointer transition-colors shadow-sm"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Haber Ekle
+            </button>
+          </div>
+
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
+              <div className="w-8 h-8 border-2 border-amber-500/20 border-t-amber-500 rounded-full animate-spin" />
+              <p className="text-stone-500 text-xs font-light">Haberler yükleniyor...</p>
+            </div>
+          ) : press.length === 0 ? (
+            <div className="bg-slate-900 border border-stone-800 p-12 text-center flex flex-col items-center gap-3 rounded-xl">
+              <Newspaper className="w-8 h-8 text-stone-600" />
+              <h3 className="font-sans text-stone-300 text-sm font-semibold">Basın Küpürü Bulunmuyor</h3>
+              <p className="text-stone-500 text-xs font-light max-w-sm">Sitede yayınlanacak basında çıkan haber arşivini "Haber Ekle" butonu ile oluşturmaya başlayın.</p>
+            </div>
+          ) : (
+            <div className="bg-slate-900 border border-stone-800 p-6 shadow-md overflow-x-auto rounded-xl">
+              <table className="w-full text-left text-sm font-medium text-stone-200 min-w-[700px]">
+                <thead>
+                  <tr className="border-b border-stone-800 font-sans text-xs sm:text-sm tracking-wider uppercase text-stone-400 font-extrabold">
+                    <th className="py-3">Görsel</th>
+                    <th className="py-3">Başlık</th>
+                    <th className="py-3">Basın Organı</th>
+                    <th className="py-3">Tarih</th>
+                    <th className="py-3">Durum</th>
+                    <th className="py-3 text-center">İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-850/30">
+                  {press.map((p) => (
+                    <tr key={p._id} className="hover:bg-slate-950/20">
+                      <td className="py-3">
+                        <img src={p.image} alt={p.title} className="w-12 h-8 object-cover border border-stone-800 rounded" />
+                      </td>
+                      <td className="py-3 font-semibold text-stone-200 max-w-xs truncate">{p.title}</td>
+                      <td className="py-3 text-stone-400 font-sans">{p.source}</td>
+                      <td className="py-3 text-stone-450 font-mono text-[11px]">{p.date}</td>
+                      <td className="py-3">
+                        <span className={`px-2 py-0.5 rounded-none text-xs uppercase tracking-wide font-bold border ${
+                          p.isPublished !== false 
+                            ? "bg-green-950/30 text-green-400 border-green-500/20" 
+                            : "bg-stone-900 text-stone-400 border-stone-800"
+                        }`}>
+                          {p.isPublished !== false ? "Yayında" : "Taslak"}
+                        </span>
+                      </td>
+                      <td className="py-3">
+                        <div className="flex items-center justify-center gap-2.5">
+                          <button 
+                            onClick={() => handleOpenPressEdit(p)}
+                            className="p-1 hover:text-amber-500 text-stone-500 cursor-pointer" 
+                            title="Düzenle"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+                          <button 
+                            onClick={() => handleDeletePress(p._id)}
+                            className="p-1 hover:text-red-405 text-stone-500 cursor-pointer" 
+                            title="Sil"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 5. ATÖLYELER VIEW */}
+      {activeTab === "workshops" && (
+        <div className="flex flex-col gap-6">
+          <div className="flex justify-between items-center border-b border-stone-800 pb-4">
+            <h2 className="font-sans text-xl text-stone-150 tracking-wide text-left">Atölye Çalışmaları Yönetimi</h2>
+            <button 
+              onClick={handleOpenWorkshopAdd}
+              className="py-3 px-5 text-sm font-bold tracking-wider flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-stone-950 rounded-lg cursor-pointer transition-colors shadow-sm"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Yeni Atölye Ekle
+            </button>
+          </div>
+
+          {workshopsLoading ? (
+            <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
+              <div className="w-8 h-8 border-2 border-amber-500/20 border-t-amber-500 rounded-full animate-spin" />
+              <p className="text-stone-500 text-xs font-light">Atölyeler yükleniyor...</p>
+            </div>
+          ) : workshops.length === 0 ? (
+            <div className="bg-slate-900 border border-stone-800 p-12 text-center flex flex-col items-center gap-3 rounded-xl">
+              <Hammer className="w-8 h-8 text-stone-600" />
+              <h3 className="font-sans text-stone-300 text-sm font-semibold">Kayıtlı Atölye Bulunmuyor</h3>
+              <p className="text-stone-500 text-xs font-light max-w-sm">Henüz bir atölye programı eklememişsiniz. "Yeni Atölye Ekle" butonu ile ilk çalışmayı kaydedin.</p>
+            </div>
+          ) : (
+            <div className="bg-slate-900 border border-stone-800 p-6 shadow-md overflow-x-auto rounded-xl">
+              <table className="w-full text-left text-sm font-medium text-stone-200 min-w-[700px]">
+                <thead>
+                  <tr className="border-b border-stone-800 font-sans text-xs sm:text-sm tracking-wider uppercase text-stone-400 font-extrabold">
+                    <th className="py-3">Görsel</th>
+                    <th className="py-3">Başlık</th>
+                    <th className="py-3">Kategori</th>
+                    <th className="py-3 text-center">Sıra</th>
+                    <th className="py-3">Durum</th>
+                    <th className="py-3 text-center">İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-850/30">
+                  {workshops.map((w) => (
+                    <tr key={w._id} className="hover:bg-slate-950/20">
+                      <td className="py-3">
+                        <img src={w.imageUrl} alt={w.title} className="w-12 h-9 object-cover border border-stone-800 rounded" />
+                      </td>
+                      <td className="py-3 font-semibold text-stone-200 max-w-xs truncate">{w.title}</td>
+                      <td className="py-3 text-stone-400">{w.category}</td>
+                      <td className="py-3 text-center text-stone-300">{w.order}</td>
+                      <td className="py-3">
+                        <button 
+                          onClick={() => handleToggleWorkshopPublish(w)}
+                          className={`px-2 py-0.5 rounded-none text-xs uppercase tracking-wide font-bold border transition-colors cursor-pointer ${
+                            w.isPublished !== false 
+                              ? "bg-green-950/30 text-green-400 border-green-500/20 hover:bg-green-950/50" 
+                              : "bg-stone-900 text-stone-400 border-stone-800 hover:bg-stone-800"
+                          }`}
+                        >
+                          {w.isPublished !== false ? "Yayında" : "Taslak"}
+                        </button>
+                      </td>
+                      <td className="py-3">
+                        <div className="flex items-center justify-center gap-2.5">
+                          <button 
+                            onClick={() => handleOpenWorkshopEdit(w)}
+                            className="p-1 hover:text-amber-500 text-stone-500 cursor-pointer" 
+                            title="Düzenle"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+                          <button 
+                            onClick={() => handleDeleteWorkshop(w._id)}
+                            className="p-1 hover:text-red-405 text-stone-500 cursor-pointer" 
+                            title="Sil"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 6. AYARLAR VIEW */}
+      {activeTab === "ayarlar" && (
+        <div className="flex flex-col gap-6">
+          <div className="border-b border-stone-800 pb-4">
+            <h2 className="font-sans text-xl text-stone-150 tracking-wide text-left">Site Ayarları Yönetimi</h2>
+          </div>
+
+          <div className="bg-slate-900 border border-stone-800 p-6 md:p-8 max-w-2xl rounded-xl">
+            {savedSettings && (
+              <div className="bg-green-950/20 border border-green-750/30 text-green-450 p-4 text-xs font-light mb-6 text-left">
+                Müze site ayarları başarıyla veritabanına kaydedildi.
+              </div>
+            )}
+
+            <form onSubmit={handleSaveSettings} className="flex flex-col gap-5 text-left">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Site Başlığı (SEO)</label>
+                <input 
+                  type="text" 
+                  value={settings.title}
+                  onChange={(e) => setSettings({ ...settings, title: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Telefon</label>
+                  <input 
+                    type="text" 
+                    value={settings.tel}
+                    onChange={(e) => setSettings({ ...settings, tel: e.target.value })}
+                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">WhatsApp İletişim Numarası</label>
+                  <input 
+                    type="text" 
+                    value={settings.whatsapp || ""}
+                    onChange={(e) => setSettings({ ...settings, whatsapp: e.target.value })}
+                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                    placeholder="örn. +905306010639"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">E-Posta Adresi</label>
+                  <input 
+                    type="email" 
+                    value={settings.email}
+                    onChange={(e) => setSettings({ ...settings, email: e.target.value })}
+                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Instagram Sayfa Linki</label>
+                  <input 
+                    type="text" 
+                    value={settings.instagram || ""}
+                    onChange={(e) => setSettings({ ...settings, instagram: e.target.value })}
+                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                    placeholder="https://instagram.com/..."
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Fiziksel Adres</label>
+                <input 
+                  type="text" 
+                  value={settings.address}
+                  onChange={(e) => setSettings({ ...settings, address: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Ziyaret Saatleri</label>
+                <input 
+                  type="text" 
+                  value={settings.hours}
+                  onChange={(e) => setSettings({ ...settings, hours: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                />
+              </div>
+
+              <button 
+                type="submit" 
+                className="w-full sm:w-auto px-8 py-4 text-sm font-extrabold tracking-wider mt-2 self-start flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-stone-950 rounded-lg cursor-pointer transition-all shadow-md"
+              >
+                <Save className="w-4 h-4" />
+                Ayarları Kaydet
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ==========================================
+      MODALS SECTION FOR CRUD FORMS
+      ========================================== */}
+      
+      {/* A. BLOG POST MODAL */}
+      {isBlogModalOpen && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-stone-800 p-6 md:p-8 w-full max-w-lg shadow-2xl relative">
+          <div className="bg-slate-900 border border-stone-800 p-6 md:p-8 w-full max-w-2xl shadow-2xl relative rounded-xl max-h-[90vh] overflow-y-auto">
             <div className="absolute top-4 left-4 w-4 h-4 border-t border-l border-amber-500/20" />
             <div className="absolute top-4 right-4 w-4 h-4 border-t border-r border-amber-500/20" />
             
-            <h3 className="font-serif text-lg text-stone-150 tracking-wide mb-6">
-              {editingWorkshopId ? "Atölyeyi Düzenle" : "Yeni Atölye Ekle"}
+            <h3 className="font-sans text-xl sm:text-2xl text-stone-100 font-extrabold tracking-wide mb-6 text-left border-b border-stone-850 pb-3">
+              {editingBlogId ? "Blog Yazısını Düzenle" : "Yeni Blog Yazısı Ekle"}
             </h3>
 
-            <form onSubmit={handleFormSubmit} className="flex flex-col gap-4">
+            <form onSubmit={handleBlogSubmit} className="flex flex-col gap-4 text-left">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Kategori</label>
+                  <input 
+                    type="text" 
+                    required
+                    value={blogForm.category}
+                    onChange={(e) => setBlogForm({ ...blogForm, category: e.target.value })}
+                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                    placeholder="Kategori"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Okuma Süresi</label>
+                  <input 
+                    type="text" 
+                    required
+                    value={blogForm.readTime}
+                    onChange={(e) => setBlogForm({ ...blogForm, readTime: e.target.value })}
+                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                    placeholder="örn. 5 dk okuma"
+                  />
+                </div>
+              </div>
+
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] tracking-widest text-stone-450 uppercase font-sans">Kategori</label>
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Başlık</label>
                 <input 
                   type="text" 
                   required
-                  value={workshopForm.category}
-                  onChange={(e) => setWorkshopForm({ ...workshopForm, category: e.target.value })}
-                  className="w-full bg-slate-950 border border-stone-850 text-stone-200 p-2.5 text-xs outline-none focus:border-amber-500/50 transition-colors"
-                  placeholder="örn. Geleneksel Atölye"
+                  value={blogForm.title}
+                  onChange={(e) => setBlogForm({ ...blogForm, title: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                  placeholder="Başlık"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] tracking-widest text-stone-450 uppercase font-sans">Başlık</label>
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Yazı Tarihi</label>
                 <input 
                   type="text" 
                   required
-                  value={workshopForm.title}
-                  onChange={(e) => setWorkshopForm({ ...workshopForm, title: e.target.value })}
-                  className="w-full bg-slate-950 border border-stone-850 text-stone-200 p-2.5 text-xs outline-none focus:border-amber-500/50 transition-colors"
-                  placeholder="Atölye Başlığı"
+                  value={blogForm.date}
+                  onChange={(e) => setBlogForm({ ...blogForm, date: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-850 text-stone-200 p-2.5 text-xs outline-none focus:border-amber-500/50 rounded-lg font-sans"
+                  placeholder="Tarih"
+                />
+              </div>
+
+              <ImagePicker 
+                label="Kapak Görseli"
+                value={blogForm.image}
+                onChange={(url) => setBlogForm({ ...blogForm, image: url })}
+              />
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Kısa Özet / Açıklama</label>
+                <input 
+                  type="text" 
+                  required
+                  value={blogForm.excerpt}
+                  onChange={(e) => setBlogForm({ ...blogForm, excerpt: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                  placeholder="Kısa özet..."
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] tracking-widest text-stone-450 uppercase font-sans">Görsel URL'si</label>
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Makale İçeriği (Markdown veya Düz Metin)</label>
+                <textarea 
+                  required
+                  rows={6}
+                  value={blogForm.content}
+                  onChange={(e) => setBlogForm({ ...blogForm, content: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg resize-none font-sans font-medium"
+                  placeholder="Yazı içeriği..."
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input 
+                  type="checkbox" 
+                  id="blogPublished"
+                  checked={blogForm.published}
+                  onChange={(e) => setBlogForm({ ...blogForm, published: e.target.checked })}
+                  className="w-4 h-4 bg-slate-950 border border-stone-850 text-amber-500 rounded cursor-pointer"
+                />
+                <label htmlFor="blogPublished" className="text-xs text-stone-300 select-none cursor-pointer">Hemen Yayınla (Yayında Olsun)</label>
+              </div>
+
+              <div className="flex justify-end gap-3 mt-4 border-t border-stone-850 pt-4">
+                <button 
+                  type="button" 
+                  onClick={() => setIsBlogModalOpen(false)}
+                  className="px-5 py-3 text-stone-300 hover:text-stone-100 text-sm font-bold tracking-wider uppercase font-sans cursor-pointer rounded-lg hover:bg-slate-800 transition-colors"
+                >
+                  İptal
+                </button>
+                <button 
+                  type="submit" 
+                  className="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-stone-950 text-sm font-extrabold tracking-wider uppercase font-sans rounded-lg cursor-pointer shadow-md"
+                >
+                  Kaydet
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* B. BASIN HABERİ MODAL */}
+      {isPressModalOpen && (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-stone-800 p-6 md:p-8 w-full max-w-xl shadow-2xl relative rounded-xl max-h-[90vh] overflow-y-auto">
+            <div className="absolute top-4 left-4 w-4 h-4 border-t border-l border-amber-500/20" />
+            <div className="absolute top-4 right-4 w-4 h-4 border-t border-r border-amber-500/20" />
+            
+            <h3 className="font-sans text-xl sm:text-2xl text-stone-100 font-extrabold tracking-wide mb-6 text-left border-b border-stone-850 pb-3">
+              {editingPressId ? "Basın Haberini Düzenle" : "Yeni Basın Haberi Ekle"}
+            </h3>
+
+            <form onSubmit={handlePressSubmit} className="flex flex-col gap-4 text-left">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Basın Organı</label>
+                  <input 
+                    type="text" 
+                    required
+                    value={pressForm.source}
+                    onChange={(e) => setPressForm({ ...pressForm, source: e.target.value })}
+                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                    placeholder="örn. Hürriyet, Milliyet"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Haber Tarihi</label>
+                  <input 
+                    type="text" 
+                    required
+                    value={pressForm.date}
+                    onChange={(e) => setPressForm({ ...pressForm, date: e.target.value })}
+                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                    placeholder="Tarih"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Haber Başlığı</label>
                 <input 
                   type="text" 
                   required
-                  value={workshopForm.imageUrl}
-                  onChange={(e) => setWorkshopForm({ ...workshopForm, imageUrl: e.target.value })}
-                  className="w-full bg-slate-950 border border-stone-850 text-stone-200 p-2.5 text-xs outline-none focus:border-amber-500/50 transition-colors"
-                  placeholder="https://images.unsplash.com/..."
+                  value={pressForm.title}
+                  onChange={(e) => setPressForm({ ...pressForm, title: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                  placeholder="Başlık"
+                />
+              </div>
+
+              <ImagePicker 
+                label="Haber Görseli"
+                value={pressForm.image}
+                onChange={(url) => setPressForm({ ...pressForm, image: url })}
+              />
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Haber Linki (URL)</label>
+                <input 
+                  type="text" 
+                  value={pressForm.url}
+                  onChange={(e) => setPressForm({ ...pressForm, url: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                  placeholder="https://..."
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] tracking-widest text-stone-450 uppercase font-sans">Açıklama</label>
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Açıklama / Alıntı / Özet</label>
                 <textarea 
                   required
                   rows={3}
-                  value={workshopForm.description}
-                  onChange={(e) => setWorkshopForm({ ...workshopForm, description: e.target.value })}
-                  className="w-full bg-slate-950 border border-stone-850 text-stone-200 p-2.5 text-xs outline-none focus:border-amber-500/50 resize-none transition-colors"
-                  placeholder="Atölye detaylı açıklaması..."
+                  value={pressForm.excerpt}
+                  onChange={(e) => setPressForm({ ...pressForm, excerpt: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg resize-none font-sans font-medium"
+                  placeholder="Haber detayı veya özet..."
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] tracking-widest text-stone-450 uppercase font-sans">Sıralama (Order)</label>
-                  <input 
-                    type="number" 
-                    value={workshopForm.order}
-                    onChange={(e) => setWorkshopForm({ ...workshopForm, order: e.target.value })}
-                    className="w-full bg-slate-950 border border-stone-850 text-stone-200 p-2.5 text-xs outline-none focus:border-amber-500/50 transition-colors"
-                  />
-                </div>
-
-                <div className="flex items-center gap-2 mt-6">
+                <div className="flex items-center gap-2">
                   <input 
                     type="checkbox" 
-                    id="isPublished"
-                    checked={workshopForm.isPublished}
-                    onChange={(e) => setWorkshopForm({ ...workshopForm, isPublished: e.target.checked })}
-                    className="w-4 h-4 bg-slate-950 border border-stone-800 text-amber-500 focus:ring-0 rounded-none cursor-pointer"
+                    id="pressPublished"
+                    checked={pressForm.isPublished}
+                    onChange={(e) => setPressForm({ ...pressForm, isPublished: e.target.checked })}
+                    className="w-4 h-4 bg-slate-950 border border-stone-850 text-amber-500 rounded cursor-pointer"
                   />
-                  <label htmlFor="isPublished" className="text-xs text-stone-350 select-none cursor-pointer">Yayında Olsun</label>
+                  <label htmlFor="pressPublished" className="text-xs text-stone-300 select-none cursor-pointer">Yayında Olsun</label>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input 
+                    type="checkbox" 
+                    id="pressFeatured"
+                    checked={pressForm.featured}
+                    onChange={(e) => setPressForm({ ...pressForm, featured: e.target.checked })}
+                    className="w-4 h-4 bg-slate-950 border border-stone-850 text-amber-500 rounded cursor-pointer"
+                  />
+                  <label htmlFor="pressFeatured" className="text-xs text-stone-300 select-none cursor-pointer">Öne Çıkan Haber</label>
                 </div>
               </div>
 
               <div className="flex justify-end gap-3 mt-4 border-t border-stone-850 pt-4">
                 <button 
                   type="button" 
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-stone-400 hover:text-stone-200 text-xs tracking-wider uppercase font-serif cursor-pointer"
+                  onClick={() => setIsPressModalOpen(false)}
+                  className="px-5 py-3 text-stone-300 hover:text-stone-100 text-sm font-bold tracking-wider uppercase font-sans cursor-pointer rounded-lg hover:bg-slate-800 transition-colors"
                 >
                   İptal
                 </button>
                 <button 
                   type="submit" 
-                  className="px-6 py-2 bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-bold tracking-wider uppercase font-serif rounded-none cursor-pointer"
+                  className="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-stone-950 text-sm font-extrabold tracking-wider uppercase font-sans rounded-lg cursor-pointer shadow-md"
+                >
+                  Kaydet
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* C. ATÖLYE ÇALIŞMASI MODAL */}
+      {isWorkshopModalOpen && (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-stone-800 p-6 md:p-8 w-full max-w-xl shadow-2xl relative rounded-xl max-h-[90vh] overflow-y-auto">
+            <div className="absolute top-4 left-4 w-4 h-4 border-t border-l border-amber-500/20" />
+            <div className="absolute top-4 right-4 w-4 h-4 border-t border-r border-amber-500/20" />
+            
+            <h3 className="font-sans text-xl sm:text-2xl text-stone-100 font-extrabold tracking-wide mb-6 text-left border-b border-stone-850 pb-3">
+              {editingWorkshopId ? "Atölyeyi Düzenle" : "Yeni Atölye Ekle"}
+            </h3>
+
+            <form onSubmit={handleWorkshopSubmit} className="flex flex-col gap-4 text-left">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Kategori</label>
+                <input 
+                  type="text" 
+                  required
+                  value={workshopForm.category}
+                  onChange={(e) => setWorkshopForm({ ...workshopForm, category: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                  placeholder="örn. Uygulamalı Atölye"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Başlık</label>
+                <input 
+                  type="text" 
+                  required
+                  value={workshopForm.title}
+                  onChange={(e) => setWorkshopForm({ ...workshopForm, title: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                  placeholder="Başlık"
+                />
+              </div>
+
+              <ImagePicker 
+                label="Atölye Görseli"
+                value={workshopForm.imageUrl}
+                onChange={(url) => setWorkshopForm({ ...workshopForm, imageUrl: url })}
+              />
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Açıklama / Detaylar</label>
+                <textarea 
+                  required
+                  rows={4}
+                  value={workshopForm.description}
+                  onChange={(e) => setWorkshopForm({ ...workshopForm, description: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg resize-none font-sans font-medium"
+                  placeholder="Açıklama..."
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Sıralama (Order)</label>
+                  <input 
+                    type="number" 
+                    value={workshopForm.order}
+                    onChange={(e) => setWorkshopForm({ ...workshopForm, order: Number(e.target.value) })}
+                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 mt-6">
+                  <input 
+                    type="checkbox" 
+                    id="workshopPublished"
+                    checked={workshopForm.isPublished}
+                    onChange={(e) => setWorkshopForm({ ...workshopForm, isPublished: e.target.checked })}
+                    className="w-4 h-4 bg-slate-950 border border-stone-850 text-amber-500 rounded cursor-pointer"
+                  />
+                  <label htmlFor="workshopPublished" className="text-xs text-stone-300 select-none cursor-pointer">Yayında Olsun</label>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 mt-4 border-t border-stone-850 pt-4">
+                <button 
+                  type="button" 
+                  onClick={() => setIsWorkshopModalOpen(false)}
+                  className="px-5 py-3 text-stone-300 hover:text-stone-100 text-sm font-bold tracking-wider uppercase font-sans cursor-pointer rounded-lg hover:bg-slate-800 transition-colors"
+                >
+                  İptal
+                </button>
+                <button 
+                  type="submit" 
+                  className="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-stone-950 text-sm font-extrabold tracking-wider uppercase font-sans rounded-lg cursor-pointer shadow-md"
                 >
                   Kaydet
                 </button>

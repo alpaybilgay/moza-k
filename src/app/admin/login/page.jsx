@@ -70,7 +70,7 @@ export default function AdminLoginPage() {
                 required
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="örn. alpay@gmail.com"
+                placeholder="örn. *****@gmail.com"
                 className="w-full bg-slate-950 border border-stone-800 text-stone-200 p-3 text-xs outline-none focus:border-amber-500/50 transition-colors"
               />
             </div>
@@ -101,10 +101,7 @@ export default function AdminLoginPage() {
             </Button>
           </form>
 
-          <div className="text-center mt-6 text-[10px] text-stone-500 font-light font-sans leading-relaxed">
-            * Varsayılan giriş bilgileri:<br />
-            <strong>alpay@gmail.com</strong> / <strong>alpay123</strong>
-          </div>
+
         </div>
 
       </Container>

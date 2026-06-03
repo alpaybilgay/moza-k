@@ -9,7 +9,12 @@ import Container from "../common/Container";
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Hide Navbar for admin paths
   if (pathname?.startsWith("/admin")) {
@@ -68,7 +73,7 @@ export default function Navbar() {
             {/* Desktop Navigation Links - Bold, Sans-Serif and High Contrast */}
             <div className="hidden lg:flex items-center gap-7">
               {navLinks.map((link) => {
-                const isActive = pathname === link.href;
+                const isActive = mounted ? pathname === link.href : false;
                 const isRezervasyon = link.href === "/rezervasyon";
 
                 if (isRezervasyon) {
@@ -126,7 +131,7 @@ export default function Navbar() {
         >
           <div className="flex flex-col justify-center items-center gap-5 py-8 px-6">
             {navLinks.map((link) => {
-              const isActive = pathname === link.href;
+              const isActive = mounted ? pathname === link.href : false;
               const isRezervasyon = link.href === "/rezervasyon";
 
               if (isRezervasyon) {

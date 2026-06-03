@@ -10,6 +10,7 @@ export default function AtolyePage() {
   const [workshops, setWorkshops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   const fetchWorkshops = async () => {
     setLoading(true);
@@ -31,8 +32,29 @@ export default function AtolyePage() {
   };
 
   useEffect(() => {
+    setMounted(true);
     fetchWorkshops();
   }, []);
+
+  if (!mounted) {
+    return (
+      <div className="bg-[#231f21] text-[#F2EFE9] py-20 md:py-28 relative overflow-hidden min-h-screen">
+        <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
+        <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.06)_0%,transparent_70%)]" />
+        <Container className="relative z-10">
+          <SectionTitle 
+            title="Uygulamalı Mozaik Atölyeleri" 
+            subtitle="Kendi Ellerinizle Antik Bir Sanat Yaratın"
+            align="center"
+          />
+          <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
+            <div className="w-10 h-10 border-2 border-[#bb9743]/20 border-t-[#bb9743] rounded-full animate-spin" />
+            <p className="text-stone-400 text-sm font-light">Atölyeler yükleniyor...</p>
+          </div>
+        </Container>
+      </div>
+    );
+  }
 
   const handleJoinClick = (title) => {
     const message = encodeURIComponent(

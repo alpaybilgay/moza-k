@@ -8,6 +8,8 @@ const PressItemSchema = new mongoose.Schema(
     excerpt: { type: String, required: true },
     image: { type: String, required: true },
     url: { type: String, default: "#" },
+    isPublished: { type: Boolean, default: true },
+    featured: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

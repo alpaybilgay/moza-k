@@ -8,7 +8,10 @@ const TestimonialSchema = new mongoose.Schema(
     rating: { type: Number, default: 5 },
     date: { type: String, required: true },
     location: { type: String },
+    image: { type: String, default: "" },
     approved: { type: Boolean, default: false },
+    status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
+    featured: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
