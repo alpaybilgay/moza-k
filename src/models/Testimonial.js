@@ -2,9 +2,9 @@ import mongoose from "mongoose";
 
 const TestimonialSchema = new mongoose.Schema(
   {
-    author: { type: String, required: true },
+    author: { type: String, default: "Ziyaretçi" },
     role: { type: String, default: "Ziyaretçi" },
-    comment: { type: String, required: true },
+    comment: { type: String, default: "" },
     rating: { type: Number, default: null },
     date: { type: String, required: true },
     location: { type: String },
@@ -13,8 +13,19 @@ const TestimonialSchema = new mongoose.Schema(
     approved: { type: Boolean, default: false },
     status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
     featured: { type: Boolean, default: false },
+    replies: [
+      {
+        author: { type: String, required: true },
+        text: { type: String, required: true },
+        date: { type: String, required: true },
+      }
+    ],
   },
   { timestamps: true }
 );
 
-export default mongoose.models.Testimonial || mongoose.model("Testimonial", TestimonialSchema);
+if (mongoose.models && mongoose.models.Testimonial) {
+  delete mongoose.models.Testimonial;
+}
+
+export default mongoose.model("Testimonial", TestimonialSchema);

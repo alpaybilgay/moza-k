@@ -23,7 +23,9 @@ import {
   Filter,
   Star,
   FileText,
-  AlertTriangle
+  AlertTriangle,
+  ImagePlus,
+  Loader2
 } from "lucide-react";
 // Reusable image uploader + media gallery selector with canvas image compression
 const ImagePicker = ({ value, onChange, label }) => {
@@ -356,6 +358,105 @@ export default function AdminDashboardPage() {
   // ==========================================
   const [testimonials, setTestimonials] = useState([]);
   const [testimonialFilter, setTestimonialFilter] = useState("pending"); // pending, approved, rejected, featured
+  const [testimonialUploading, setTestimonialUploading] = useState(false);
+  const testimonialImageInputRef = React.useRef(null);
+
+  const handleTestimonialImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setTestimonialUploading(true);
+
+    try {
+      // Compress image client-side to max 1000px and 65% quality JPEG
+      const reader = new FileReader();
+      const dataUrl = await new Promise((resolve) => {
+        reader.onload = (ev) => resolve(ev.target.result);
+        reader.readAsDataURL(file);
+      });
+
+      const imageLoader = (src) => new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = (err) => reject(err);
+        img.src = src;
+      });
+
+      const img = await imageLoader(dataUrl);
+      const MAX_WIDTH = 1000;
+      const MAX_HEIGHT = 1000;
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height) {
+        if (width > MAX_WIDTH) {
+          height = Math.round((height * MAX_WIDTH) / width);
+          width = MAX_WIDTH;
+        }
+      } else {
+        if (height > MAX_HEIGHT) {
+          width = Math.round((width * MAX_HEIGHT) / height);
+          height = MAX_HEIGHT;
+        }
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const compressedBlob = await new Promise((resolve) => {
+        canvas.toBlob((blob) => resolve(blob), "image/jpeg", 0.65);
+      });
+
+      if (!compressedBlob) {
+        throw new Error("Görsel sıkıştırılamadı.");
+      }
+
+      const formData = new FormData();
+      formData.append("file", compressedBlob, file.name.replace(/\.[^/.]+$/, "") + ".jpg");
+
+      // 1. Upload to server
+      const uploadRes = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const uploadData = await uploadRes.json();
+      if (!uploadData.success || !uploadData.url) {
+        throw new Error(uploadData.error || "Görsel yüklenemedi.");
+      }
+
+      // 2. Save testimonial record directly
+      const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : null;
+      const res = await fetch("/api/admin/testimonials", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ image: uploadData.url })
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        alert("✓ Görsel yorum başarıyla yüklendi ve onaylandı.");
+        fetchTestimonials();
+      } else {
+        alert("Hata: " + (data.error || "Görsel yorum kaydedilemedi."));
+      }
+
+    } catch (err) {
+      console.error("Görsel yorum yükleme hatası:", err);
+      alert("Hata: " + err.message);
+    } finally {
+      setTestimonialUploading(false);
+      if (testimonialImageInputRef.current) {
+        testimonialImageInputRef.current.value = "";
+      }
+    }
+  };
 
   const fetchTestimonials = async () => {
     setLoading(true);
@@ -961,33 +1062,34 @@ export default function AdminDashboardPage() {
       {activeTab === "yorumlar" && (
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3 border-b border-stone-800 pb-4">
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center w-full">
               <h2 className="font-sans text-xl text-stone-150 tracking-wide">Ziyaretçi Defteri Moderasyonu</h2>
-              {/* One-time import button */}
-              <button
-                onClick={async () => {
-                  if (!confirm("Eski sitedeki 11 site-içi yorum import edilecek. Duplicate'ler atlanır. Devam edilsin mi?")) return;
-                  try {
-                    const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : null;
-                    const res = await fetch("/api/admin/import-old-site", {
-                      method: "POST",
-                      headers: { Authorization: `Bearer ${token}` }
-                    });
-                    const data = await res.json();
-                    if (data.success) {
-                      alert(`✓ Import tamamlandı.\nEklenen: ${data.added}\nAtlanan (duplicate): ${data.skipped}\nMod: ${data.mode}`);
-                      fetchTestimonials();
-                    } else {
-                      alert("Hata: " + data.error);
-                    }
-                  } catch (e) {
-                    alert("Bağlantı hatası: " + e.message);
-                  }
-                }}
-                className="px-4 py-2 border border-amber-500/30 text-amber-500 hover:bg-amber-500/10 text-xs uppercase font-bold tracking-wider rounded-lg cursor-pointer transition-colors flex items-center gap-1.5"
-              >
-                ↓ Eski Site Yorumlarını Import Et
-              </button>
+              <div>
+                <input
+                  type="file"
+                  ref={testimonialImageInputRef}
+                  className="hidden"
+                  accept="image/*"
+                  onChange={handleTestimonialImageUpload}
+                />
+                <button
+                  onClick={() => testimonialImageInputRef.current?.click()}
+                  disabled={testimonialUploading}
+                  className="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-orange-500 hover:to-amber-500 text-stone-950 text-xs uppercase font-bold tracking-wider rounded-lg cursor-pointer transition-all duration-300 flex items-center gap-1.5 shadow-[0_4px_15px_rgba(245,158,11,0.2)] disabled:opacity-50"
+                >
+                  {testimonialUploading ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Yükleniyor...
+                    </>
+                  ) : (
+                    <>
+                      <ImagePlus className="w-3.5 h-3.5" />
+                      Görsel Yorum Ekle
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             {/* Moderation Status Filters */}

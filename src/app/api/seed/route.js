@@ -1,5 +1,7 @@
 // Next.js App Router API Endpoint: api/seed
 import { NextResponse } from "next/server";
+import fs from "fs";
+import path from "path";
 import dbConnect from "../../../lib/db";
 import AdminUser from "../../../models/AdminUser";
 import Blog from "../../../models/Blog";
@@ -69,15 +71,62 @@ export async function GET() {
       pressCreated = true;
     }
 
-    // 5. Seed Testimonials
-    const testCount = await Testimonial.countDocuments();
-    let testCreated = false;
-    if (testCount === 0) {
-      // Mark mock testimonials as approved so they display publicly immediately
-      const approvedMockTestimonials = mockTestimonials.map(t => ({ ...t, approved: true }));
-      await Testimonial.insertMany(approvedMockTestimonials);
-      testCreated = true;
+    // 5. Seed Testimonials (Clear and seed all)
+    await Testimonial.deleteMany({});
+    
+    let oldSiteReviews = [];
+    try {
+      const filePath = path.join(process.cwd(), "scripts", "old_site_reviews_full.json");
+      if (fs.existsSync(filePath)) {
+        const fileContent = fs.readFileSync(filePath, "utf8");
+        oldSiteReviews = JSON.parse(fileContent);
+      }
+    } catch (err) {
+      console.error("Seed testimonial file read error:", err);
     }
+
+    const allReviews = [];
+    
+    // 5a. Add mock testimonials
+    mockTestimonials.forEach(t => {
+      allReviews.push({
+        author: t.author,
+        role: t.role || "Ziyaretçi",
+        comment: t.comment,
+        rating: Number(t.rating) || 5,
+        date: t.date || "Haziran 2026",
+        location: t.location || "",
+        image: t.image || "",
+        source: "site",
+        approved: true,
+        status: "approved",
+        featured: false,
+        replies: []
+      });
+    });
+
+    // 5b. Add old site reviews
+    oldSiteReviews.forEach(t => {
+      allReviews.push({
+        author: t.author,
+        role: "Ziyaretçi",
+        comment: t.comment,
+        rating: t.rating || null,
+        date: t.date,
+        location: t.location || "",
+        image: t.image || "",
+        source: "old_site",
+        approved: true,
+        status: "approved",
+        featured: t.featured || false,
+        replies: t.replies || []
+      });
+    });
+
+    if (allReviews.length > 0) {
+      await Testimonial.insertMany(allReviews);
+    }
+    const testCreated = true;
 
     return NextResponse.json({
       success: true,

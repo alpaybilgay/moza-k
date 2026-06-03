@@ -73,7 +73,7 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
     setIsReplying(false);
   };
 
-  const itemReplies = replies[item._id || item.id] || [];
+  const itemReplies = [...(item.replies || []), ...(replies[item._id || item.id] || [])];
 
   return (
     <div className="bg-[#1b191a]/80 border border-[#bb9743]/10 hover:border-[#bb9743]/25 p-7 shadow-xl rounded-2xl transition-colors duration-300 hover:bg-[#1b191a]/95 relative overflow-hidden text-left">
@@ -411,7 +411,7 @@ export default function YorumlarPage() {
       <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
       <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.06)_0%,transparent_70%)]" />
 
-      <Container className="relative z-10 max-w-5xl">
+      <Container className="relative z-10 max-w-6xl">
         <SectionTitle 
           title="Ziyaretçi Defteri & Yorumlar" 
           subtitle="Sanat Mabedimizde İz Bırakan Misafirlerimizin Kaleminden"
@@ -419,7 +419,7 @@ export default function YorumlarPage() {
         />
 
         {/* ── 1. VISITOR BOOK CAROUSEL ── */}
-        <div className="max-w-4xl mx-auto mt-12 mb-16 relative group">
+        <div className="max-w-5xl mx-auto mt-12 mb-16 relative group">
           <span className="text-[10px] tracking-[0.35em] uppercase text-[#bb9743] font-sans font-bold block text-center mb-5 flex items-center justify-center gap-1.5">
             <BookOpen className="w-4 h-4" /> ZİYARETÇİ DEFTERİNDEN SAYFALAR
           </span>
@@ -436,40 +436,57 @@ export default function YorumlarPage() {
             <>
               {/* Parchment card — image on left when available */}
               {currentPageData.image && !imageError ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch min-h-[300px]">
-                  {/* Image pane */}
-                  <div className="relative border border-[#bb9743]/20 rounded-2xl overflow-hidden shadow-2xl aspect-[4/3] md:aspect-auto h-52 sm:h-64 md:h-full min-h-[240px] bg-stone-900 flex items-center justify-center group-hover:border-[#bb9743]/40 transition-colors duration-350">
+                currentPageData.comment ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch min-h-[300px]">
+                    {/* Image pane */}
+                    <div className="relative border border-[#bb9743]/20 rounded-2xl overflow-hidden shadow-2xl aspect-[4/3] md:aspect-auto h-52 sm:h-64 md:h-full min-h-[240px] bg-stone-900 flex items-center justify-center group-hover:border-[#bb9743]/40 transition-colors duration-350">
+                      <img 
+                        src={currentPageData.image} 
+                        alt="Ziyaretçi Defteri"
+                        onError={() => setImageError(true)}
+                        className="w-full h-full object-cover transition-transform duration-[1.5s] group-hover:scale-103"
+                      />
+                      <div className="absolute inset-0 bg-black/15 pointer-events-none" />
+                      <div className="absolute bottom-3 left-3 bg-[#231f21]/90 border border-[#bb9743]/30 px-3 py-1.5 rounded-md text-[9px] text-[#bb9743] font-sans font-bold uppercase tracking-widest shadow-md select-none">
+                        Ziyaretçi Görseli
+                      </div>
+                    </div>
+
+                    {/* Text pane */}
+                    <div className="bg-gradient-to-br from-[#f8f5ee] via-[#f1ebd9] to-[#ebdcb9] text-[#2c2826] font-serif p-6 sm:p-8 md:p-10 shadow-2xl border-2 border-[#bb9743]/30 rounded-2xl relative flex flex-col justify-between">
+                      <div className="absolute inset-y-0 left-0 w-[8px] bg-gradient-to-r from-stone-900/12 to-transparent pointer-events-none" />
+                      <div className="absolute top-3 left-4 w-4 h-4 border-t border-l border-[#bb9743]/40 rounded-tl-md" />
+                      <div className="absolute top-3 right-4 w-4 h-4 border-t border-r border-[#bb9743]/40 rounded-tr-md" />
+                      <div className="absolute bottom-3 left-4 w-4 h-4 border-b border-l border-[#bb9743]/40 rounded-bl-md" />
+                      <div className="absolute bottom-3 right-4 w-4 h-4 border-b border-r border-[#bb9743]/40 rounded-br-md" />
+                      <div className="relative">
+                        <span className="font-serif text-5xl text-[#bb9743]/20 absolute -top-4 -left-3 select-none">"</span>
+                        <p className="font-serif text-[#2c2826] text-sm sm:text-base leading-relaxed pl-3 pr-2 font-normal text-left pt-1 select-none">
+                          {currentPageData.comment}
+                        </p>
+                      </div>
+                      <div className="border-t border-[#bb9743]/20 pt-3.5 mt-5 flex justify-between items-center text-xs font-sans font-semibold tracking-wide text-stone-700">
+                        <span className="font-serif italic text-stone-900 text-sm font-bold">{currentPageData.author}</span>
+                        <span className="text-[10px] uppercase tracking-widest text-[#8c6b24]">{currentPageData.date}</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  /* Full-width image card (visual comment only) */
+                  <div className="max-w-xl mx-auto relative border-2 border-[#bb9743]/30 rounded-2xl overflow-hidden shadow-2xl bg-stone-900 flex items-center justify-center group-hover:border-[#bb9743]/50 transition-all duration-350 min-h-[300px] aspect-[4/3] sm:aspect-video">
                     <img 
                       src={currentPageData.image} 
-                      alt="Ziyaretçi Defteri"
+                      alt="Ziyaretçi Defteri Görseli"
                       onError={() => setImageError(true)}
-                      className="w-full h-full object-cover transition-transform duration-[1.5s] group-hover:scale-103"
+                      className="w-full h-full object-cover transition-transform duration-[1.5s] group-hover:scale-102"
                     />
-                    <div className="absolute inset-0 bg-black/15 pointer-events-none" />
-                    <div className="absolute bottom-3 left-3 bg-[#231f21]/90 border border-[#bb9743]/30 px-3 py-1.5 rounded-md text-[9px] text-[#bb9743] font-sans font-bold uppercase tracking-widest shadow-md select-none">
-                      Ziyaretçi Görseli
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
+                    <div className="absolute bottom-4 left-4 right-4 flex justify-between items-center bg-[#231f21]/90 border border-[#bb9743]/30 px-4 py-2 rounded-xl shadow-lg select-none">
+                      <span className="font-sans text-xs text-[#bb9743] font-bold uppercase tracking-wider">{currentPageData.author}</span>
+                      <span className="text-[10px] text-stone-400 uppercase tracking-widest font-sans font-medium">{currentPageData.date}</span>
                     </div>
                   </div>
-
-                  {/* Text pane */}
-                  <div className="bg-gradient-to-br from-[#f8f5ee] via-[#f1ebd9] to-[#ebdcb9] text-[#2c2826] font-serif p-6 sm:p-8 md:p-10 shadow-2xl border-2 border-[#bb9743]/30 rounded-2xl relative flex flex-col justify-between">
-                    <div className="absolute inset-y-0 left-0 w-[8px] bg-gradient-to-r from-stone-900/12 to-transparent pointer-events-none" />
-                    <div className="absolute top-3 left-4 w-4 h-4 border-t border-l border-[#bb9743]/40 rounded-tl-md" />
-                    <div className="absolute top-3 right-4 w-4 h-4 border-t border-r border-[#bb9743]/40 rounded-tr-md" />
-                    <div className="absolute bottom-3 left-4 w-4 h-4 border-b border-l border-[#bb9743]/40 rounded-bl-md" />
-                    <div className="absolute bottom-3 right-4 w-4 h-4 border-b border-r border-[#bb9743]/40 rounded-br-md" />
-                    <div className="relative">
-                      <span className="font-serif text-5xl text-[#bb9743]/20 absolute -top-4 -left-3 select-none">"</span>
-                      <p className="font-serif text-[#2c2826] text-sm sm:text-base leading-relaxed pl-3 pr-2 font-normal text-left pt-1 select-none">
-                        {currentPageData.comment}
-                      </p>
-                    </div>
-                    <div className="border-t border-[#bb9743]/20 pt-3.5 mt-5 flex justify-between items-center text-xs font-sans font-semibold tracking-wide text-stone-700">
-                      <span className="font-serif italic text-stone-900 text-sm font-bold">{currentPageData.author}</span>
-                      <span className="text-[10px] uppercase tracking-widest text-[#8c6b24]">{currentPageData.date}</span>
-                    </div>
-                  </div>
-                </div>
+                )
               ) : (
                 /* Full-width text card */
                 <div className="max-w-xl mx-auto bg-gradient-to-br from-[#f8f5ee] via-[#f1ebd9] to-[#ebdcb9] text-[#2c2826] font-serif p-8 md:p-12 shadow-2xl border-2 border-[#bb9743]/30 rounded-2xl relative min-h-[260px] flex flex-col justify-between">
