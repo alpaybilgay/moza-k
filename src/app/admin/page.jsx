@@ -960,11 +960,38 @@ export default function AdminDashboardPage() {
       {/* 2. YORUMLAR VIEW */}
       {activeTab === "yorumlar" && (
         <div className="flex flex-col gap-6">
-          <div className="flex justify-between items-center border-b border-stone-800 pb-4">
-            <h2 className="font-sans text-xl text-stone-150 tracking-wide">Ziyaretçi Defteri Moderasyonu</h2>
-            
+          <div className="flex flex-col gap-3 border-b border-stone-800 pb-4">
+            <div className="flex justify-between items-center">
+              <h2 className="font-sans text-xl text-stone-150 tracking-wide">Ziyaretçi Defteri Moderasyonu</h2>
+              {/* One-time import button */}
+              <button
+                onClick={async () => {
+                  if (!confirm("Eski sitedeki 11 site-içi yorum import edilecek. Duplicate'ler atlanır. Devam edilsin mi?")) return;
+                  try {
+                    const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : null;
+                    const res = await fetch("/api/admin/import-old-site", {
+                      method: "POST",
+                      headers: { Authorization: `Bearer ${token}` }
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                      alert(`✓ Import tamamlandı.\nEklenen: ${data.added}\nAtlanan (duplicate): ${data.skipped}\nMod: ${data.mode}`);
+                      fetchTestimonials();
+                    } else {
+                      alert("Hata: " + data.error);
+                    }
+                  } catch (e) {
+                    alert("Bağlantı hatası: " + e.message);
+                  }
+                }}
+                className="px-4 py-2 border border-amber-500/30 text-amber-500 hover:bg-amber-500/10 text-xs uppercase font-bold tracking-wider rounded-lg cursor-pointer transition-colors flex items-center gap-1.5"
+              >
+                ↓ Eski Site Yorumlarını Import Et
+              </button>
+            </div>
+
             {/* Moderation Status Filters */}
-            <div className="flex gap-2 bg-slate-950 border border-stone-850 p-1 rounded-lg">
+            <div className="flex gap-2 bg-slate-950 border border-stone-850 p-1 rounded-lg self-start">
               <button 
                 onClick={() => setTestimonialFilter("pending")}
                 className={`px-3 py-1.5 text-sm tracking-wider uppercase font-extrabold rounded-md transition-all cursor-pointer ${testimonialFilter === "pending" ? "bg-[#bb9743] text-slate-950" : "text-stone-400 hover:text-stone-200"}`}
@@ -991,6 +1018,7 @@ export default function AdminDashboardPage() {
               </button>
             </div>
           </div>
+
 
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
