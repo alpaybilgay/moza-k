@@ -18,8 +18,7 @@ export default function HakkindaPage() {
 
       <Container className="max-w-6xl relative z-10">
         <SectionTitle 
-          title="Bir Sanat Mabedinin Hikayesi" 
-          subtitle="Rhapsodos Mozaik Hakkında"
+          title="Rhapsodos Mozaik Hakkında" 
           align="center"
         />
 
@@ -28,16 +27,6 @@ export default function HakkindaPage() {
           
           {/* Section 1: Adın Kökeni */}
           <div className="flex flex-col gap-4 text-left items-start">
-            <h3 className="font-serif text-3xl md:text-4xl text-[#bb9743] font-bold mt-2 uppercase select-none w-full text-center">
-              Adımızın Kökeni: Ozanların İzinde
-            </h3>
-            
-            <div className="flex items-center gap-3 justify-center my-1 w-full">
-              <span className="h-[1px] w-12 bg-gradient-to-r from-transparent to-[#bb9743]" />
-              <span className="text-[#bb9743] text-xs">✦</span>
-              <span className="h-[1px] w-12 bg-gradient-to-l from-transparent to-[#bb9743]" />
-            </div>
-
             <p className="gold-drop-cap text-left">
               Çanakkale'nin tarihi kent merkezinde, Aynalı Çarşı ve Saat Kulesi'nin yakınındaki tarihi <strong>Yeni Havra Sokak</strong>'ta yer alan <strong>Rhapsodos Mozaik</strong>, sıradan bir sanat atölyesinin çok ötesinde, binlerce yıllık efsanelerin taşlarla hayat bulduğu yaşayan bir mekandır.
             </p>
@@ -60,43 +49,6 @@ export default function HakkindaPage() {
             <blockquote className="font-serif text-xl sm:text-2xl lg:text-[26px] leading-relaxed italic text-[#F2EFE9] relative z-10 pl-2">
               "Kelimelerin bittiği yerde taşlar konuşmaya başlar. Her bir mermer kırığı, Troya ovasında dökülen gözyaşlarının, edilen yeminlerin ve yaşanan savaşların ebedi sessizliğidir."
             </blockquote>
-          </div>
-
-          {/* Section 2: Kurucu Biyografisi */}
-          <div className="flex flex-col gap-4 text-left items-start">
-            <h2 className="font-serif text-3xl md:text-4xl text-[#bb9743] font-bold mt-2 uppercase select-none w-full text-center">
-              Sanatçımız Emine Özkaya Daloğlu
-            </h2>
-            
-            <div className="flex items-center gap-3 justify-center my-1 w-full">
-              <span className="h-[1px] w-12 bg-gradient-to-r from-transparent to-[#bb9743]" />
-              <span className="text-[#bb9743] text-xs">✦</span>
-              <span className="h-[1px] w-12 bg-gradient-to-l from-transparent to-[#bb9743]" />
-            </div>
-
-            <p className="gold-drop-cap text-left">
-              Rhapsodos Mozaik'in kurucusu ve küratörü mozaik sanatçısı <strong>Emine Özkaya Daloğlu</strong>, uzun yıllardır kendini antik mozaik tekniklerine ve Troya arkeolojisine adamıştır. Kaz Dağları'nın derelerinden, Troya antik kentinin eteklerinden topladığı doğal taşları, Roma ve Bizans dönemi ustalarının kullandığı kadim çekiç (<strong>martellina</strong>) ve örs (<strong>tagliolo</strong>) yöntemleriyle şekillendirerek çağdaş mozaik tablolar üretmektedir.
-            </p>
-            <p className="text-left">
-              Emine Özkaya Daloğlu, sergi salonunda ziyaretçilerine her bir mozaik portrenin temsil ettiği karakterlerin mitolojik hikayelerini bizzat anlatmakta, ziyaretçileri İlyada destanının derinliklerine götüren eşsiz bir rehberlik sunmaktadır.
-            </p>
-          </div>
-
-          {/* Section 3: Malzemeler */}
-          <div className="flex flex-col gap-4 text-left items-start">
-            <h3 className="font-serif text-3xl md:text-4xl text-[#bb9743] font-bold mt-2 uppercase select-none w-full text-center">
-              Antik ve Geleneksel Malzemeler
-            </h3>
-            
-            <div className="flex items-center gap-3 justify-center my-1 w-full">
-              <span className="h-[1px] w-12 bg-gradient-to-r from-transparent to-[#bb9743]" />
-              <span className="text-[#bb9743] text-xs">✦</span>
-              <span className="h-[1px] w-12 bg-gradient-to-l from-transparent to-[#bb9743]" />
-            </div>
-
-            <p className="gold-drop-cap text-left">
-              Rhapsodos atölyesinde fabrikasyon veya yapay hiçbir malzeme kullanılmaz. Eserlerimizin tamamı doğanın kendi renklerini barındıran mermerler, nehir yataklarından toplanan doğal çakıllar ve Venedik'ten getirilen geleneksel el yapımı camlardan (<strong>smalti</strong>) oluşur. Kırılan her bir taş parçasının yüzey açısı ışığı farklı kırar, bu da mozaiklere yaşayan ve hareket eden bir ruh kazandırır.
-            </p>
           </div>
 
           {/* Action CTAs - Rounded-full */}
