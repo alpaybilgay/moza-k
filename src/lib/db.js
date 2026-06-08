@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { mockTestimonials } from "../data/mockTestimonials";
 import { mockBlogs } from "../data/mockBlogs";
 import { mockPress } from "../data/mockPress";
+import { mockExperiences } from "../data/mockExperiences";
 
 // Guarantee initialization of mock stores on application startup / dbConnect import
 if (typeof global !== "undefined") {
@@ -54,8 +55,27 @@ if (typeof global !== "undefined") {
       updatedAt: new Date().toISOString()
     }));
   }
-
-
+  if (!global.mockExperiencesStore) {
+    global.mockExperiencesStore = mockExperiences.map(e => ({
+      _id: e.id || `experience-${Date.now()}-${Math.random()}`,
+      title: e.title,
+      subtitle: e.subtitle,
+      description: e.description,
+      duration: e.duration,
+      capacity: e.capacity,
+      image: e.image,
+      images: e.images || [
+        "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&q=80&w=800",
+        "https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&q=80&w=800"
+      ],
+      tags: e.tags || [],
+      features: e.features || [],
+      price: e.price || "Fiyat Sorunuz",
+      order: e.order || 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    }));
+  }
 }
 
 const MONGODB_URI = process.env.MONGODB_URI;

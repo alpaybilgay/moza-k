@@ -1,17 +1,18 @@
-import React from "react";
 import { 
   LayoutDashboard, 
   BookOpenText, 
   Settings2, 
   MessageSquare, 
   LogOut,
-  Newspaper
+  Newspaper,
+  Calendar
 } from "lucide-react";
 
 export default function AdminSidebar({ activeTab, setActiveTab }) {
   const menuItems = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "yorumlar", label: "Yorumlar", icon: MessageSquare },
+    { id: "experiences", label: "Etkinlikler", icon: Calendar },
     { id: "bloglar", label: "Blog Yazıları", icon: BookOpenText },
     { id: "basinda", label: "Basında", icon: Newspaper },
     { id: "ayarlar", label: "Ayarlar", icon: Settings2 },

@@ -14,7 +14,7 @@ export default function IletisimPage() {
   });
   
   const [sent, setSent] = useState(false);
-  const [mapActive, setMapActive] = useState(false);
+
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -131,20 +131,9 @@ export default function IletisimPage() {
 
           {/* Interactive Google Map Section (cols-7) - Highlighted location */}
           <div 
-            onClick={() => setMapActive(true)}
-            onMouseLeave={() => setMapActive(false)}
-            className="lg:col-span-7 w-full h-[380px] sm:h-[450px] lg:h-[500px] rounded-[28px] border border-[#bb9743]/15 overflow-hidden shadow-2xl relative bg-stone-950 cursor-pointer"
+            className="lg:col-span-7 w-full h-[380px] sm:h-[450px] lg:h-[500px] rounded-[28px] border border-[#bb9743]/15 overflow-hidden shadow-2xl relative bg-stone-900"
           >
-            {/* Direct Interaction Overlay Indicator */}
-            {!mapActive && (
-              <div className="absolute inset-0 bg-[#231f21]/20 hover:bg-[#231f21]/10 flex items-center justify-center pointer-events-none transition-all duration-300 z-10">
-                <div className="bg-[#231f21]/90 border border-[#bb9743]/30 px-5 py-2.5 rounded-full text-xs text-[#bb9743] font-sans font-bold uppercase tracking-wider shadow-md backdrop-blur-sm">
-                  Etkileşim İçin Tıklayın
-                </div>
-              </div>
-            )}
-
-            {/* Real Interactive Google Maps Embed with premium grayscale dark overlay */}
+            {/* Real Interactive Google Maps Embed */}
             <iframe 
               src="https://maps.google.com/maps?q=Rhapsodos%20Mozaik%20%C3%87anakkale&t=&z=17&ie=UTF8&iwloc=&output=embed" 
               width="100%" 
@@ -153,7 +142,7 @@ export default function IletisimPage() {
               allowFullScreen="" 
               loading="lazy" 
               referrerPolicy="no-referrer-when-downgrade"
-              className={`w-full h-full transition-all duration-300 ${mapActive ? "pointer-events-auto" : "pointer-events-none"}`}
+              className="w-full h-full pointer-events-auto"
             />
             {/* Direct Directions Button Overlay */}
             <a 

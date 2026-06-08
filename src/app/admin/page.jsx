@@ -27,6 +27,56 @@ import {
   Loader2
 } from "lucide-react";
 // Reusable image uploader + media gallery selector with canvas image compression
+// Aggressive canvas resizing and Jpeg compression utility
+const compressImage = async (imgSource, filename) => {
+  const imageLoader = (src) => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = (err) => reject(err);
+    img.src = src;
+  });
+
+  const img = await imageLoader(imgSource);
+
+  // Target maximum dimension of 1000px for web display (well under 200KB)
+  const MAX_WIDTH = 1000;
+  const MAX_HEIGHT = 1000;
+  let width = img.width;
+  let height = img.height;
+
+  if (width > height) {
+    if (width > MAX_WIDTH) {
+      height = Math.round((height * MAX_WIDTH) / width);
+      width = MAX_WIDTH;
+    }
+  } else {
+    if (height > MAX_HEIGHT) {
+      width = Math.round((width * MAX_HEIGHT) / height);
+      height = MAX_HEIGHT;
+    }
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0, width, height);
+
+  // Compress to Jpeg quality 0.65 (guarantees size around 80KB - 130KB)
+  const compressedBlob = await new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), "image/jpeg", 0.65);
+  });
+
+  if (!compressedBlob) {
+    throw new Error("Görsel sıkıştırılamadı.");
+  }
+
+  const formData = new FormData();
+  formData.append("file", compressedBlob, filename.replace(/\.[^/.]+$/, "") + ".jpg");
+  return formData;
+};
+
+// Reusable image uploader + media gallery selector with canvas image compression
 const ImagePicker = ({ value, onChange, label }) => {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryImages, setGalleryImages] = useState([]);
@@ -50,55 +100,6 @@ const ImagePicker = ({ value, onChange, label }) => {
       fetchGallery();
     }
   }, [galleryOpen]);
-
-  // Aggressive canvas resizing and Jpeg compression utility
-  const compressImage = async (imgSource, filename) => {
-    const imageLoader = (src) => new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = (err) => reject(err);
-      img.src = src;
-    });
-
-    const img = await imageLoader(imgSource);
-
-    // Target maximum dimension of 1000px for web display (well under 200KB)
-    const MAX_WIDTH = 1000;
-    const MAX_HEIGHT = 1000;
-    let width = img.width;
-    let height = img.height;
-
-    if (width > height) {
-      if (width > MAX_WIDTH) {
-        height = Math.round((height * MAX_WIDTH) / width);
-        width = MAX_WIDTH;
-      }
-    } else {
-      if (height > MAX_HEIGHT) {
-        width = Math.round((width * MAX_HEIGHT) / height);
-        height = MAX_HEIGHT;
-      }
-    }
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0, width, height);
-
-    // Compress to Jpeg quality 0.65 (guarantees size around 80KB - 130KB)
-    const compressedBlob = await new Promise((resolve) => {
-      canvas.toBlob((blob) => resolve(blob), "image/jpeg", 0.65);
-    });
-
-    if (!compressedBlob) {
-      throw new Error("Görsel sıkıştırılamadı.");
-    }
-
-    const formData = new FormData();
-    formData.append("file", compressedBlob, filename.replace(/\.[^/.]+$/, "") + ".jpg");
-    return formData;
-  };
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -134,7 +135,6 @@ const ImagePicker = ({ value, onChange, label }) => {
     }
   };
 
-  // double-pass CORS-safe download & optimize function
   const handleOptimizeExternalUrl = async () => {
     if (!value || !value.startsWith("http")) {
       alert("Lütfen geçerli bir harici URL adresi girin.");
@@ -144,7 +144,6 @@ const ImagePicker = ({ value, onChange, label }) => {
     setOptimizing(true);
 
     try {
-      // Step 1: Download raw image server-side (bypass CORS)
       const resDownload = await fetch("/api/upload", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -155,10 +154,8 @@ const ImagePicker = ({ value, onChange, label }) => {
         throw new Error(dataDownload.error || "Görsel indirilemedi.");
       }
 
-      // Step 2: Compress locally downloaded file using canvas client-side (CORS-safe because same origin)
       const formData = await compressImage(dataDownload.url, `optimized-${Date.now()}.jpg`);
 
-      // Step 3: Upload the compressed version
       const resUpload = await fetch("/api/upload", {
         method: "POST",
         body: formData,
@@ -205,7 +202,7 @@ const ImagePicker = ({ value, onChange, label }) => {
             <img src={value} alt="Önizleme" className="w-full h-full object-cover" />
           </div>
         ) : (
-          <div className="w-24 h-24 rounded-lg border-2 border-dashed border-stone-800 shrink-0 bg-stone-950 flex items-center justify-center text-stone-500 text-xs font-bold font-sans">
+          <div className="w-24 h-24 rounded-lg border-2 border-dashed border-stone-800 shrink-0 bg-stone-950 flex items-center justify-center text-stone-550 text-xs font-bold font-sans">
             Görsel Yok
           </div>
         )}
@@ -214,9 +211,9 @@ const ImagePicker = ({ value, onChange, label }) => {
           <input
             type="text"
             value={value}
-            onChange={(e) => onChange(e.target.value)}
-            className="w-full bg-slate-950 border border-stone-800 text-stone-200 px-4 py-2.5 text-sm outline-none focus:border-amber-500/50 rounded-lg font-sans font-medium"
-            placeholder="Görsel URL veya aşağıdaki seçenekleri kullanın"
+            readOnly
+            className="w-full bg-slate-950/40 border border-stone-800/80 text-stone-400 px-4 py-2.5 text-sm outline-none rounded-lg font-sans font-medium cursor-not-allowed"
+            placeholder="Lütfen görsel yükleyin veya galeriden seçin"
           />
 
           <div className="flex flex-wrap gap-2.5">
@@ -295,6 +292,171 @@ const ImagePicker = ({ value, onChange, label }) => {
                   <img src={imgUrl} alt="Galeri resmi" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
                 </button>
               ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Reusable multi-image picker with media gallery selector and compression
+const MultiImagePicker = ({ values = [], onChange, label }) => {
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [uploading, setUploading] = useState(false);
+
+  const fetchGallery = async () => {
+    try {
+      const res = await fetch("/api/upload");
+      const data = await res.json();
+      if (data.success) {
+        setGalleryImages(data.images || []);
+      }
+    } catch (err) {
+      console.error("Gallery fetch failed:", err);
+    }
+  };
+
+  useEffect(() => {
+    if (galleryOpen) {
+      fetchGallery();
+    }
+  }, [galleryOpen]);
+
+  const handleFileChange = async (e) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setUploading(true);
+    const newUrls = [...values];
+
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const reader = new FileReader();
+        const dataUrl = await new Promise((resolve) => {
+          reader.onload = (ev) => resolve(ev.target.result);
+          reader.readAsDataURL(file);
+        });
+
+        const formData = await compressImage(dataUrl, file.name);
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          newUrls.push(data.url);
+        }
+      }
+      onChange(newUrls);
+    } catch (err) {
+      console.error("Multi upload error:", err);
+      alert("Görseller yüklenirken hata oluştu.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSelectFromGallery = (url) => {
+    if (values.includes(url)) {
+      onChange(values.filter(v => v !== url));
+    } else {
+      onChange([...values, url]);
+    }
+  };
+
+  const handleRemoveImage = (url) => {
+    onChange(values.filter(v => v !== url));
+  };
+
+  return (
+    <div className="flex flex-col gap-2.5 bg-slate-900/60 p-5 rounded-xl border border-stone-800 text-left font-sans">
+      <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">
+        {label}
+      </label>
+
+      {/* Selected Images Grid */}
+      <div className="grid grid-cols-4 sm:grid-cols-6 gap-3 mb-3">
+        {values.map((url, index) => (
+          <div key={index} className="relative aspect-square rounded-lg overflow-hidden border border-stone-850 bg-stone-900 group">
+            <img src={url} className="w-full h-full object-cover" />
+            <button
+              type="button"
+              onClick={() => handleRemoveImage(url)}
+              className="absolute top-1 right-1 bg-red-650 hover:bg-red-750 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ))}
+        <label className="aspect-square rounded-lg border-2 border-dashed border-stone-800 bg-stone-950 flex flex-col items-center justify-center text-stone-550 hover:text-stone-300 cursor-pointer transition-colors">
+          <Plus className="w-5 h-5 mb-1" />
+          <span className="text-[10px] uppercase font-bold">{uploading ? "..." : "Yükle"}</span>
+          <input
+            type="file"
+            multiple
+            accept="image/*"
+            onChange={handleFileChange}
+            className="hidden"
+            disabled={uploading}
+          />
+        </label>
+      </div>
+
+      <div className="flex gap-3">
+        <button
+          type="button"
+          onClick={() => setGalleryOpen(!galleryOpen)}
+          className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-stone-300 hover:text-stone-100 text-xs sm:text-sm font-bold uppercase tracking-wider rounded-lg cursor-pointer transition-all border border-stone-800 shadow-sm"
+        >
+          {galleryOpen ? "Galeriyi Kapat" : "Galeriden Seç"}
+        </button>
+      </div>
+
+      {galleryOpen && (
+        <div className="mt-3.5 bg-slate-950 p-4.5 rounded-xl border border-stone-850 flex flex-col gap-3.5 shadow-inner">
+          <div className="flex justify-between items-center border-b border-stone-800 pb-2">
+            <span className="text-xs sm:text-sm font-extrabold text-stone-300 tracking-wider font-sans uppercase">
+              Medya Galerisi (Kayıtlı Resimler)
+            </span>
+            <button
+              type="button"
+              onClick={fetchGallery}
+              className="text-xs font-bold text-amber-500 hover:underline uppercase font-sans cursor-pointer"
+            >
+              Yenile
+            </button>
+          </div>
+
+          {galleryImages.length === 0 ? (
+            <p className="text-stone-500 text-xs sm:text-sm italic font-sans py-3 text-center">
+              Galeride henüz yüklenmiş görsel yok. Bilgisayarınızdan ilk resmi yükleyebilirsiniz!
+            </p>
+          ) : (
+            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5 max-h-48 overflow-y-auto pr-1">
+              {galleryImages.map((img) => {
+                const isSelected = values.includes(img.url);
+                return (
+                  <button
+                    key={img.name}
+                    type="button"
+                    onClick={() => handleSelectFromGallery(img.url)}
+                    className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-all cursor-pointer bg-stone-900 group ${
+                      isSelected ? "border-amber-500 ring-2 ring-amber-500/20" : "border-transparent hover:border-stone-700"
+                    }`}
+                  >
+                    <img src={img.url} alt="Galeri resmi" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
+                    {isSelected && (
+                      <div className="absolute inset-0 bg-amber-500/20 flex items-center justify-center">
+                        <CheckCircle className="w-5 h-5 text-amber-500" />
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
@@ -759,6 +921,126 @@ export default function AdminDashboardPage() {
   };
 
   // ==========================================
+  // 5. ETKİNLİKLER (EXPERIENCES) CRUD STATE
+  // ==========================================
+  const [experiences, setExperiences] = useState([]);
+  const [experiencesLoading, setExperiencesLoading] = useState(false);
+  const [isExperienceModalOpen, setIsExperienceModalOpen] = useState(false);
+  const [editingExperienceId, setEditingExperienceId] = useState(null);
+  const [experienceForm, setExperienceForm] = useState({
+    title: "",
+    subtitle: "",
+    description: "",
+    duration: "",
+    capacity: "",
+    image: "",
+    images: [],
+    tags: "",
+    features: "",
+    price: "Fiyat Sorunuz",
+    order: 0
+  });
+
+  const fetchAdminExperiences = async () => {
+    setExperiencesLoading(true);
+    try {
+      const res = await fetch("/api/admin/experiences", { headers: getHeaders() });
+      const data = await res.json();
+      if (data.success) {
+        setExperiences(data.experiences || []);
+      }
+    } catch (err) {
+      console.error("Fetch experiences error:", err);
+    } finally {
+      setExperiencesLoading(false);
+    }
+  };
+
+  const handleOpenExperienceAdd = () => {
+    setExperienceForm({
+      title: "",
+      subtitle: "",
+      description: "",
+      duration: "",
+      capacity: "",
+      image: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&q=80&w=800",
+      images: [],
+      tags: "",
+      features: "",
+      price: "Fiyat Sorunuz",
+      order: experiences.length + 1
+    });
+    setEditingExperienceId(null);
+    setIsExperienceModalOpen(true);
+  };
+
+  const handleOpenExperienceEdit = (e) => {
+    setExperienceForm({
+      title: e.title,
+      subtitle: e.subtitle,
+      description: e.description,
+      duration: e.duration,
+      capacity: e.capacity,
+      image: e.image,
+      images: e.images || [],
+      tags: (e.tags || []).join(", "),
+      features: (e.features || []).join("\n"),
+      price: e.price || "Fiyat Sorunuz",
+      order: e.order || 0
+    });
+    setEditingExperienceId(e._id || e.id);
+    setIsExperienceModalOpen(true);
+  };
+
+  const handleExperienceSubmit = async (e) => {
+    e.preventDefault();
+    const url = editingExperienceId ? `/api/admin/experiences/${editingExperienceId}` : "/api/admin/experiences";
+    const method = editingExperienceId ? "PATCH" : "POST";
+
+    const payload = {
+      ...experienceForm,
+      tags: experienceForm.tags.split(",").map(t => t.trim()).filter(Boolean),
+      features: experienceForm.features.split("\n").map(f => f.trim()).filter(Boolean),
+      order: Number(experienceForm.order) || 0
+    };
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: getHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.success) {
+        setIsExperienceModalOpen(false);
+        fetchAdminExperiences();
+      } else {
+        alert(data.error || "Etkinlik kaydedilemedi.");
+      }
+    } catch (err) {
+      alert("Hata oluştu.");
+    }
+  };
+
+  const handleDeleteExperience = async (id) => {
+    if (!confirm("Bu etkinliği silmek istediğinizden emin misiniz?")) return;
+    try {
+      const res = await fetch(`/api/admin/experiences/${id}`, {
+        method: "DELETE",
+        headers: getHeaders()
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchAdminExperiences();
+      } else {
+        alert(data.error || "Silme işlemi başarısız.");
+      }
+    } catch (err) {
+      alert("Hata oluştu.");
+    }
+  };
+
+  // ==========================================
   // 6. AYARLAR STATE
   // ==========================================
   const [settings, setSettings] = useState({
@@ -818,6 +1100,7 @@ export default function AdminDashboardPage() {
     if (activeTab === "yorumlar") fetchTestimonials();
     if (activeTab === "bloglar") fetchBlogs();
     if (activeTab === "basinda") fetchPress();
+    if (activeTab === "experiences") fetchAdminExperiences();
     if (activeTab === "ayarlar") fetchSettings();
   }, [activeTab]);
 
@@ -1272,6 +1555,81 @@ export default function AdminDashboardPage() {
             </div>
           )}
         </div>
+      )}      {/* 5. ETKİNLİKLER VIEW */}
+      {activeTab === "experiences" && (
+        <div className="flex flex-col gap-6">
+          <div className="flex justify-between items-center border-b border-stone-800 pb-4">
+            <h2 className="font-sans text-xl text-stone-150 tracking-wide text-left">Deneyim & Etkinlik Yönetimi</h2>
+            <button 
+              onClick={handleOpenExperienceAdd}
+              className="py-3 px-5 text-sm font-bold tracking-wider flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-stone-950 rounded-lg cursor-pointer transition-colors shadow-sm"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Yeni Etkinlik Ekle
+            </button>
+          </div>
+
+          {experiencesLoading ? (
+            <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
+              <div className="w-8 h-8 border-2 border-amber-500/20 border-t-amber-500 rounded-full animate-spin" />
+              <p className="text-stone-500 text-xs font-light">Etkinlikler yükleniyor...</p>
+            </div>
+          ) : experiences.length === 0 ? (
+            <div className="bg-slate-900 border border-stone-800 p-12 text-center flex flex-col items-center gap-3 rounded-xl">
+              <Calendar className="w-8 h-8 text-stone-600" />
+              <h3 className="font-sans text-stone-300 text-sm font-semibold">Kayıtlı Etkinlik Bulunmuyor</h3>
+              <p className="text-stone-500 text-xs font-light max-w-sm">Henüz bir etkinlik programı eklememişsiniz. "Yeni Etkinlik Ekle" butonu ile ilk çalışmayı kaydedin.</p>
+            </div>
+          ) : (
+            <div className="bg-slate-900 border border-stone-800 p-6 shadow-md overflow-x-auto rounded-xl">
+              <table className="w-full text-left text-sm font-medium text-stone-200 min-w-[800px]">
+                <thead>
+                  <tr className="border-b border-stone-800 font-sans text-xs sm:text-sm tracking-wider uppercase text-stone-400 font-extrabold">
+                    <th className="py-3">Görsel</th>
+                    <th className="py-3">Alt Başlık</th>
+                    <th className="py-3">Başlık</th>
+                    <th className="py-3">Süre</th>
+                    <th className="py-3">Kapasite</th>
+                    <th className="py-3 text-center">Sıra</th>
+                    <th className="py-3 text-center">İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-850/30">
+                  {experiences.map((exp) => (
+                    <tr key={exp._id || exp.id} className="hover:bg-slate-950/20">
+                      <td className="py-3">
+                        <img src={exp.image} alt={exp.title} className="w-12 h-9 object-cover border border-stone-800 rounded" />
+                      </td>
+                      <td className="py-3 text-[#bb9743] font-bold text-xs uppercase max-w-xs truncate">{exp.subtitle}</td>
+                      <td className="py-3 font-semibold text-stone-200 max-w-xs truncate">{exp.title}</td>
+                      <td className="py-3 text-stone-400 text-xs">{exp.duration}</td>
+                      <td className="py-3 text-stone-400 text-xs">{exp.capacity}</td>
+                      <td className="py-3 text-center text-stone-300 text-xs">{exp.order}</td>
+                      <td className="py-3">
+                        <div className="flex items-center justify-center gap-2.5">
+                          <button 
+                            onClick={() => handleOpenExperienceEdit(exp)}
+                            className="p-1 hover:text-amber-500 text-stone-500 cursor-pointer" 
+                            title="Düzenle"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+                          <button 
+                            onClick={() => handleDeleteExperience(exp._id || exp.id)}
+                            className="p-1 hover:text-red-405 text-stone-500 cursor-pointer" 
+                            title="Sil"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       )}
 
 
@@ -1613,6 +1971,155 @@ export default function AdminDashboardPage() {
                 <button 
                   type="button" 
                   onClick={() => setIsPressModalOpen(false)}
+                  className="px-5 py-3 text-stone-300 hover:text-stone-100 text-sm font-bold tracking-wider uppercase font-sans cursor-pointer rounded-lg hover:bg-slate-800 transition-colors"
+                >
+                  İptal
+                </button>
+                <button 
+                  type="submit" 
+                  className="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-stone-950 text-sm font-extrabold tracking-wider uppercase font-sans rounded-lg cursor-pointer shadow-md"
+                >
+                  Kaydet
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}      {/* D. ETKİNLİK / DENEYİM MODAL */}
+      {isExperienceModalOpen && (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-stone-800 p-6 md:p-8 w-full max-w-xl shadow-2xl relative rounded-xl max-h-[90vh] overflow-y-auto">
+            <div className="absolute top-4 left-4 w-4 h-4 border-t border-l border-amber-500/20" />
+            <div className="absolute top-4 right-4 w-4 h-4 border-t border-r border-amber-500/20" />
+            
+            <h3 className="font-sans text-xl sm:text-2xl text-stone-100 font-extrabold tracking-wide mb-6 text-left border-b border-stone-850 pb-3">
+              {editingExperienceId ? "Etkinliği Düzenle" : "Yeni Etkinlik Ekle"}
+            </h3>
+
+            <form onSubmit={handleExperienceSubmit} className="flex flex-col gap-4 text-left">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Alt Başlık (Sarı Harfli Kategori)</label>
+                <input 
+                  type="text" 
+                  required
+                  value={experienceForm.subtitle}
+                  onChange={(e) => setExperienceForm({ ...experienceForm, subtitle: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                  placeholder="örn. Rehberli Mitolojik Sergi Deneyimi"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Etkinlik Adı (Başlık)</label>
+                <input 
+                  type="text" 
+                  required
+                  value={experienceForm.title}
+                  onChange={(e) => setExperienceForm({ ...experienceForm, title: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                  placeholder="örn. Troya'nın Fısıltıları"
+                />
+              </div>
+
+              <ImagePicker 
+                label="Ana Görsel"
+                value={experienceForm.image}
+                onChange={(url) => setExperienceForm({ ...experienceForm, image: url })}
+              />
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Açıklama</label>
+                <textarea 
+                  required
+                  rows={4}
+                  value={experienceForm.description}
+                  onChange={(e) => setExperienceForm({ ...experienceForm, description: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg resize-none font-sans font-medium"
+                  placeholder="Etkinlik açıklaması..."
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Süre</label>
+                  <input 
+                    type="text" 
+                    required
+                    value={experienceForm.duration}
+                    onChange={(e) => setExperienceForm({ ...experienceForm, duration: e.target.value })}
+                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                    placeholder="örn. 60 Dakika"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Kapasite</label>
+                  <input 
+                    type="text" 
+                    required
+                    value={experienceForm.capacity}
+                    onChange={(e) => setExperienceForm({ ...experienceForm, capacity: e.target.value })}
+                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                    placeholder="örn. En fazla 12 Kişi"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Fiyat Bilgisi</label>
+                  <input 
+                    type="text" 
+                    value={experienceForm.price}
+                    onChange={(e) => setExperienceForm({ ...experienceForm, price: e.target.value })}
+                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Sıralama (Order)</label>
+                  <input 
+                    type="number" 
+                    value={experienceForm.order}
+                    onChange={(e) => setExperienceForm({ ...experienceForm, order: Number(e.target.value) })}
+                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Etiketler (Virgülle ayırın)</label>
+                <input 
+                  type="text" 
+                  value={experienceForm.tags}
+                  onChange={(e) => setExperienceForm({ ...experienceForm, tags: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
+                  placeholder="örn. Mitoloji, Sergi Gezisi, Troya Destanı"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Dahil Olan Özellikler (Her satıra bir özellik)</label>
+                <textarea 
+                  rows={3}
+                  value={experienceForm.features}
+                  onChange={(e) => setExperienceForm({ ...experienceForm, features: e.target.value })}
+                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg resize-none font-sans font-medium"
+                  placeholder="örn. Küratör eşliğinde birebir rehberlik&#10;İlyada Destanı'nın anlatımı"
+                />
+              </div>
+
+              {/* MultiImagePicker for gallery images */}
+              <MultiImagePicker 
+                label="Detay Sayfası Galerisi (Ek Görseller)"
+                values={experienceForm.images}
+                onChange={(urls) => setExperienceForm({ ...experienceForm, images: urls })}
+              />
+
+              <div className="flex justify-end gap-3 mt-4 border-t border-stone-850 pt-4">
+                <button 
+                  type="button" 
+                  onClick={() => setIsExperienceModalOpen(false)}
                   className="px-5 py-3 text-stone-300 hover:text-stone-100 text-sm font-bold tracking-wider uppercase font-sans cursor-pointer rounded-lg hover:bg-slate-800 transition-colors"
                 >
                   İptal

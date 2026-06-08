@@ -8,6 +8,7 @@ const ExperienceSchema = new mongoose.Schema(
     duration: { type: String, required: true },
     capacity: { type: String, required: true },
     image: { type: String, required: true },
+    images: [{ type: String }], // additional gallery images
     tags: [{ type: String }],
     features: [{ type: String }],
     price: { type: String, default: "Fiyat Sorunuz" },
