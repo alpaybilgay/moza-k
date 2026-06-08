@@ -42,7 +42,6 @@ export default function Navbar() {
     { name: "Basında Rhapsodos", href: "/basinda" },
     { name: "Blog", href: "/blog" },
     { name: "İletişim", href: "/iletisim" },
-    { name: "Atölye", href: "/atolye" },
   ];
 
   return (
@@ -60,14 +59,9 @@ export default function Navbar() {
         <Container className="px-0 md:px-4">
           <div className="flex items-center justify-between">
             
-            {/* Logo - Serif and High Legibility */}
-            <Link href="/" className="flex flex-col group select-none">
-              <span className="font-serif text-2xl md:text-3xl tracking-[0.14em] text-[#bb9743] font-bold transition-all duration-300 group-hover:text-[#dcb35c]">
-                RHAPSODOS
-              </span>
-              <span className="text-[9px] tracking-[0.42em] text-[#F2EFE9]/80 -mt-0.5 uppercase font-medium">
-                Mozaik • Çanakkale
-              </span>
+            {/* Logo - Elegant Mosaic Tile Accent */}
+            <Link href="/" className="flex items-center justify-center group select-none" aria-label="Ana Sayfa">
+              <span className="w-3.5 h-3.5 rotate-45 bg-[#bb9743] group-hover:bg-[#dcb35c] transition-all duration-300 shadow-[0_0_8px_rgba(187,151,67,0.3)]" />
             </Link>
 
             {/* Desktop Navigation Links - Bold, Sans-Serif and High Contrast */}

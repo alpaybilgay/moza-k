@@ -1,12 +1,7 @@
 import React from "react";
 import Hero from "../components/home/Hero";
 import ExperiencePreview from "../components/home/ExperiencePreview";
-import AboutPreview from "../components/home/AboutPreview";
-import VenuePreview from "../components/home/VenuePreview";
-import TestimonialsPreview from "../components/home/TestimonialsPreview";
-import PressPreview from "../components/home/PressPreview";
-import BlogPreview from "../components/home/BlogPreview";
-import ReservationCTA from "../components/home/ReservationCTA";
+import HomeMap from "../components/home/HomeMap";
 
 export const metadata = {
   title: "Rhapsodos Mozaik | Çanakkale Troya Kültür & Sanat Deneyimi",
@@ -33,26 +28,11 @@ export default function Home() {
       {/* 1. Hero Section */}
       <Hero />
 
-      {/* 2. Deneyim Kısa Özeti */}
+      {/* 2. Deneyim Kısa Özeti (Etkinlikler) */}
       <ExperiencePreview />
 
-      {/* 3. Rhapsodos Hakkında Kısa Anlatı */}
-      <AboutPreview />
-
-      {/* 4. Mekanın Ruhu - Butik Sergi Evi & Atölye */}
-      <VenuePreview />
-
-      {/* 5. Öne Çıkan Yorumlar */}
-      <TestimonialsPreview />
-
-      {/* 6. Basında Rhapsodos */}
-      <PressPreview />
-
-      {/* 7. Blog Yazıları */}
-      <BlogPreview />
-
-      {/* 8. Rezervasyon CTA */}
-      <ReservationCTA />
+      {/* 3. Konum & Harita */}
+      <HomeMap />
     </div>
   );
 }

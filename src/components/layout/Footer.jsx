@@ -31,9 +31,6 @@ export default function Footer() {
               <span className="font-serif text-xl tracking-[0.2em] text-[#bb9743] font-bold">
                 RHAPSODOS
               </span>
-              <span className="text-[10px] tracking-[0.45em] text-[#F2EFE9]/90 -mt-1 uppercase">
-                Mozaik • Çanakkale
-              </span>
             </Link>
             <p className="text-[#b5ac98] text-sm leading-relaxed mt-2 font-light">
               Çanakkale’de Troya destanını ve antik mozaik sanatını; özgün sergi anlatıları, mitolojik portreler ve ellerinizi taşa değdireceğiniz butik atölyelerle yaşatıyoruz.

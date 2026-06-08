@@ -5,7 +5,7 @@ import Visit from "../../../models/Visit";
 // Generate dummy visits for analytics showcase in mock mode
 function generateDummyVisits() {
   const list = [];
-  const paths = ["/", "/hakkinda", "/atolye", "/rezervasyon", "/yorumlar", "/basinda", "/blog", "/iletisim"];
+  const paths = ["/", "/hakkinda", "/rezervasyon", "/yorumlar", "/basinda", "/blog", "/iletisim"];
   const browsers = ["Chrome", "Safari", "Firefox", "Edge", "Opera"];
   const devices = ["Mobil", "Desktop", "Tablet"];
   const referrers = ["https://google.com", "https://instagram.com", "", "https://facebook.com"];

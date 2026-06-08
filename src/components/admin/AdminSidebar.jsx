@@ -5,7 +5,6 @@ import {
   Settings2, 
   MessageSquare, 
   LogOut,
-  Hammer,
   Newspaper
 } from "lucide-react";
 
@@ -15,7 +14,6 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
     { id: "yorumlar", label: "Yorumlar", icon: MessageSquare },
     { id: "bloglar", label: "Blog Yazıları", icon: BookOpenText },
     { id: "basinda", label: "Basında", icon: Newspaper },
-    { id: "workshops", label: "Atölye", icon: Hammer },
     { id: "ayarlar", label: "Ayarlar", icon: Settings2 },
   ];
 

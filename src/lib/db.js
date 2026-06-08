@@ -2,7 +2,6 @@ import mongoose from "mongoose";
 import { mockTestimonials } from "../data/mockTestimonials";
 import { mockBlogs } from "../data/mockBlogs";
 import { mockPress } from "../data/mockPress";
-import { mockWorkshops } from "../data/mockWorkshops";
 
 // Guarantee initialization of mock stores on application startup / dbConnect import
 if (typeof global !== "undefined") {
@@ -56,9 +55,7 @@ if (typeof global !== "undefined") {
     }));
   }
 
-  if (!global.mockWorkshopsStore) {
-    global.mockWorkshopsStore = [...mockWorkshops];
-  }
+
 }
 
 const MONGODB_URI = process.env.MONGODB_URI;
