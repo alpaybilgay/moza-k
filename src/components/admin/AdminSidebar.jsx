@@ -1,7 +1,6 @@
 import { 
   LayoutDashboard, 
   BookOpenText, 
-  Settings2, 
   MessageSquare, 
   LogOut,
   Newspaper,
@@ -15,7 +14,6 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
     { id: "experiences", label: "Etkinlikler", icon: Calendar },
     { id: "bloglar", label: "Blog Yazıları", icon: BookOpenText },
     { id: "basinda", label: "Basında", icon: Newspaper },
-    { id: "ayarlar", label: "Ayarlar", icon: Settings2 },
   ];
 
   const handleLogout = () => {

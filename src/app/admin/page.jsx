@@ -12,11 +12,9 @@ import {
   Trash2, 
   Edit, 
   Eye, 
-  Save,
   Newspaper,
   MessageSquare,
   BookOpenText,
-  Settings2,
   TrendingUp,
   Search,
   Filter,
@@ -1041,52 +1039,6 @@ export default function AdminDashboardPage() {
   };
 
   // ==========================================
-  // 6. AYARLAR STATE
-  // ==========================================
-  const [settings, setSettings] = useState({
-    title: "Rhapsodos Mozaik | Çanakkale Antik Troya Mozaik Sanatı",
-    tel: "+90 532 000 00 00",
-    email: "info@rhapsodosmozaik.com",
-    address: "Kemalpaşa Mah. Fetvane Sokak No: 33/A, Çanakkale",
-    hours: "Salı - Pazar: 10:00 - 19:00",
-    whatsapp: "+905306010639",
-    instagram: "https://instagram.com/rhapsodosmozaik"
-  });
-  const [savedSettings, setSavedSettings] = useState(false);
-
-  const fetchSettings = async () => {
-    try {
-      const res = await fetch("/api/settings");
-      const data = await res.json();
-      if (data.success && data.settings) {
-        setSettings(data.settings);
-      }
-    } catch (err) {
-      console.error("Fetch settings error:", err);
-    }
-  };
-
-  const handleSaveSettings = async (e) => {
-    e.preventDefault();
-    try {
-      const res = await fetch("/api/settings", {
-        method: "POST",
-        headers: getHeaders(),
-        body: JSON.stringify(settings)
-      });
-      const data = await res.json();
-      if (data.success) {
-        setSavedSettings(true);
-        setTimeout(() => setSavedSettings(false), 3000);
-      } else {
-        alert("Ayarlar kaydedilemedi.");
-      }
-    } catch (err) {
-      alert("Bağlantı hatası.");
-    }
-  };
-
-  // ==========================================
   // TAB NAVIGATION TRIGGER
   // ==========================================
   useEffect(() => {
@@ -1101,7 +1053,6 @@ export default function AdminDashboardPage() {
     if (activeTab === "bloglar") fetchBlogs();
     if (activeTab === "basinda") fetchPress();
     if (activeTab === "experiences") fetchAdminExperiences();
-    if (activeTab === "ayarlar") fetchSettings();
   }, [activeTab]);
 
   return (
@@ -1634,108 +1585,7 @@ export default function AdminDashboardPage() {
 
 
 
-      {/* 6. AYARLAR VIEW */}
-      {activeTab === "ayarlar" && (
-        <div className="flex flex-col gap-6">
-          <div className="border-b border-stone-800 pb-4">
-            <h2 className="font-sans text-xl text-stone-150 tracking-wide text-left">Site Ayarları Yönetimi</h2>
-          </div>
 
-          <div className="bg-slate-900 border border-stone-800 p-6 md:p-8 max-w-2xl rounded-xl">
-            {savedSettings && (
-              <div className="bg-green-950/20 border border-green-750/30 text-green-450 p-4 text-xs font-light mb-6 text-left">
-                Müze site ayarları başarıyla veritabanına kaydedildi.
-              </div>
-            )}
-
-            <form onSubmit={handleSaveSettings} className="flex flex-col gap-5 text-left">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Site Başlığı (SEO)</label>
-                <input 
-                  type="text" 
-                  value={settings.title}
-                  onChange={(e) => setSettings({ ...settings, title: e.target.value })}
-                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Telefon</label>
-                  <input 
-                    type="text" 
-                    value={settings.tel}
-                    onChange={(e) => setSettings({ ...settings, tel: e.target.value })}
-                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">WhatsApp İletişim Numarası</label>
-                  <input 
-                    type="text" 
-                    value={settings.whatsapp || ""}
-                    onChange={(e) => setSettings({ ...settings, whatsapp: e.target.value })}
-                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
-                    placeholder="örn. +905306010639"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">E-Posta Adresi</label>
-                  <input 
-                    type="email" 
-                    value={settings.email}
-                    onChange={(e) => setSettings({ ...settings, email: e.target.value })}
-                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Instagram Sayfa Linki</label>
-                  <input 
-                    type="text" 
-                    value={settings.instagram || ""}
-                    onChange={(e) => setSettings({ ...settings, instagram: e.target.value })}
-                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
-                    placeholder="https://instagram.com/..."
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Fiziksel Adres</label>
-                <input 
-                  type="text" 
-                  value={settings.address}
-                  onChange={(e) => setSettings({ ...settings, address: e.target.value })}
-                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Ziyaret Saatleri</label>
-                <input 
-                  type="text" 
-                  value={settings.hours}
-                  onChange={(e) => setSettings({ ...settings, hours: e.target.value })}
-                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
-                />
-              </div>
-
-              <button 
-                type="submit" 
-                className="w-full sm:w-auto px-8 py-4 text-sm font-extrabold tracking-wider mt-2 self-start flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-stone-950 rounded-lg cursor-pointer transition-all shadow-md"
-              >
-                <Save className="w-4 h-4" />
-                Ayarları Kaydet
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* ==========================================
       MODALS SECTION FOR CRUD FORMS
