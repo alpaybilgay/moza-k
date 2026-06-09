@@ -11,7 +11,7 @@ export async function PATCH(req, { params }) {
 
     const { id } = await params;
     const body = await req.json();
-    const { status, featured } = body;
+    const { status } = body;
 
     const { mock } = await dbConnect();
 
@@ -26,7 +26,6 @@ export async function PATCH(req, { params }) {
         ...existing,
         status: status !== undefined ? status : existing.status,
         approved: status !== undefined ? status === "approved" : existing.approved,
-        featured: featured !== undefined ? featured : existing.featured,
         updatedAt: new Date().toISOString()
       };
 
@@ -42,9 +41,6 @@ export async function PATCH(req, { params }) {
     if (status !== undefined) {
       testimonial.status = status;
       testimonial.approved = status === "approved";
-    }
-    if (featured !== undefined) {
-      testimonial.featured = featured;
     }
 
     await testimonial.save();

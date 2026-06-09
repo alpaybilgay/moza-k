@@ -516,7 +516,7 @@ export default function AdminDashboardPage() {
   // 2. YORUMLAR (TESTIMONIALS) MODERATION STATE
   // ==========================================
   const [testimonials, setTestimonials] = useState([]);
-  const [testimonialFilter, setTestimonialFilter] = useState("pending"); // pending, approved, rejected, featured
+  const [testimonialFilter, setTestimonialFilter] = useState("pending"); // pending, approved, rejected
   const [testimonialUploading, setTestimonialUploading] = useState(false);
   const testimonialImageInputRef = React.useRef(null);
 
@@ -650,24 +650,6 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleTestimonialFeature = async (id, currentFeatured) => {
-    try {
-      const res = await fetch(`/api/admin/testimonials/${id}`, {
-        method: "PATCH",
-        headers: getHeaders(),
-        body: JSON.stringify({ featured: !currentFeatured })
-      });
-      const data = await res.json();
-      if (data.success) {
-        fetchTestimonials();
-      } else {
-        alert(data.error || "İşlem başarısız.");
-      }
-    } catch (err) {
-      alert("Hata oluştu.");
-    }
-  };
-
   const handleDeleteTestimonial = async (id) => {
     if (!confirm("Bu yorumu tamamen silmek istediğinizden emin misiniz?")) return;
     try {
@@ -690,7 +672,6 @@ export default function AdminDashboardPage() {
     if (testimonialFilter === "pending") return t.status === "pending" || (!t.approved && t.status !== "rejected");
     if (testimonialFilter === "approved") return t.status === "approved" || t.approved;
     if (testimonialFilter === "rejected") return t.status === "rejected";
-    if (testimonialFilter === "featured") return t.featured;
     return true;
   });
 
@@ -1230,12 +1211,6 @@ export default function AdminDashboardPage() {
               >
                 Reddedilenler
               </button>
-              <button 
-                onClick={() => setTestimonialFilter("featured")}
-                className={`px-3 py-1.5 text-sm tracking-wider uppercase font-extrabold rounded-md transition-all cursor-pointer ${testimonialFilter === "featured" ? "bg-[#bb9743] text-slate-950" : "text-stone-400 hover:text-stone-200"}`}
-              >
-                Öne Çıkanlar
-              </button>
             </div>
           </div>
 
@@ -1294,12 +1269,6 @@ export default function AdminDashboardPage() {
                           Reddet
                         </button>
                       )}
-                      <button 
-                        onClick={() => handleTestimonialFeature(t._id, t.featured)}
-                        className={`px-3 py-1.5 border text-[10px] uppercase font-bold tracking-wider rounded-lg cursor-pointer ${t.featured ? "bg-amber-500/10 border-amber-500/30 text-amber-500" : "border-stone-850 text-stone-400 hover:text-stone-300"}`}
-                      >
-                        {t.featured ? "Öne Çıkarıldı" : "Öne Çıkar"}
-                      </button>
                     </div>
                     <button 
                       onClick={() => handleDeleteTestimonial(t._id)}
