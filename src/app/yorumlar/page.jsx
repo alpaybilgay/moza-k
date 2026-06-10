@@ -355,29 +355,36 @@ export default function YorumlarPage() {
   };
 
   // ── Static review data (Google / TripAdvisor) ─────────────────────────────
-  const googleReviews = [
-    { id: "g1", author: "Burak Şen", role: "Yerel Rehber", comment: "Çanakkale'de gördüğüm en ilham verici sanat vahası. Emine Hanım'ın Homer'in İlyada'sından esinlenerek yaptığı doğal mermer mozaikler göz alıcı. Kendisinin her bir portreyi felsefi ve tarihi derinlikle anlatması deneyimi apayrı bir seviyeye taşıyor. Mutlaka rezervasyon yaptırıp uğrayın!", rating: 5, date: "Mayıs 2026", location: "Google Review" },
-    { id: "g2", author: "Ayşe T. Karaca", role: "Gezgin", comment: "Klasik bir müzenin çok ötesinde, yaşayan ve konuşan bir sanat sergisi. Taşların ve mermerlerin bu kadar canlı durması inanılmaz. Atölye çalışmasında antik çekiçle taş kırmayı deneyimlemek çok keyifliydi. Kesinlikle randevulu gelin.", rating: 5, date: "Nisan 2026", location: "Google Review" },
-    { id: "g3", author: "Dr. Thomas Mueller", role: "Art Historian", comment: "A hidden gem in the heart of Canakkale! We were fascinated by the passion of the artist Emine. She speaks wonderful English and explains the Trojan legends depicted in her masterfully crafted marble mosaics. Highly recommended!", rating: 5, date: "Mart 2026", location: "Google Review" },
-    { id: "g4", author: "Deniz Aksoy", role: "Kültür Sanat Sever", comment: "Troya anlatısı ve mozaik portrelerin sanatsal uyumu muazzam. Çanakkale seyahatimizde aklımızda kalan en derin izlerden biri burası oldu. Emine Hanım'ın misafirperverliği ve engin bilgisi için çok teşekkürler.", rating: 5, date: "Ocak 2026", location: "Google Review" },
-    { id: "g5", author: "Hakan Demir", role: "Tarih Sever", comment: "Mermer ve çakıl taşlarının Homer destanlarıyla buluşması tarifsiz bir his. Atölyenin her bir köşesi tarih kokuyor.", rating: 5, date: "Kasım 2025", location: "Google Review" },
-    { id: "g6", author: "Sofia Laurent", role: "Tourist", comment: "An absolute masterpiece. A very unique experience in Turkey. The details in the mosaics are breathtaking. Make sure to book in advance!", rating: 5, date: "Eylül 2025", location: "Google Review" }
+  const googleReviews = [];
+  const tripadvisorReviews = [];
+
+  const oldSiteReviews = [
+    { id: "g1", author: "Burak Şen", role: "Yerel Rehber", comment: "Çanakkale'de gördüğüm en ilham verici sanat vahası. Emine Hanım'ın Homer'in İlyada'sından esinlenerek yaptığı doğal mermer mozaikler göz alıcı. Kendisinin her bir portreyi felsefi ve tarihi derinlikle anlatması deneyimi apayrı bir seviyeye taşıyor. Mutlaka rezervasyon yaptırıp uğrayın!", rating: 5, date: "Mayıs 2026", location: "Ziyaretçi Defteri" },
+    { id: "g2", author: "Ayşe T. Karaca", role: "Gezgin", comment: "Klasik bir müzenin çok ötesinde, yaşayan ve konuşan bir sanat sergisi. Taşların ve mermerlerin bu kadar canlı durması inanılmaz. Atölye çalışmasında antik çekiçle taş kırmayı deneyimlemek çok keyifliydi. Kesinlikle randevulu gelin.", rating: 5, date: "Nisan 2026", location: "Ziyaretçi Defteri" },
+    { id: "g3", author: "Dr. Thomas Mueller", role: "Art Historian", comment: "A hidden gem in the heart of Canakkale! We were fascinated by the passion of the artist Emine. She speaks wonderful English and explains the Trojan legends depicted in her masterfully crafted marble mosaics. Highly recommended!", rating: 5, date: "Mart 2026", location: "Ziyaretçi Defteri" },
+    { id: "g4", author: "Deniz Aksoy", role: "Kültür Sanat Sever", comment: "Troya anlatısı ve mozaik portrelerin sanatsal uyumu muazzam. Çanakkale seyahatimizde aklımızda kalan en derin izlerden biri burası oldu. Emine Hanım'ın misafirperverliği ve engin bilgisi için çok teşekkürler.", rating: 5, date: "Ocak 2026", location: "Ziyaretçi Defteri" },
+    { id: "g5", author: "Hakan Demir", role: "Tarih Sever", comment: "Mermer ve çakıl taşlarının Homer destanlarıyla buluşması tarifsiz bir his. Atölyenin her bir köşesi tarih kokuyor.", rating: 5, date: "Kasım 2025", location: "Ziyaretçi Defteri" },
+    { id: "g6", author: "Sofia Laurent", role: "Tourist", comment: "An absolute masterpiece. A very unique experience in Turkey. The details in the mosaics are breathtaking. Make sure to book in advance!", rating: 5, date: "Eylül 2025", location: "Ziyaretçi Defteri" },
+    { id: "t1", author: "Zeynep B.", role: "Kültür Gezgini", comment: "Homeros'un izinde muhteşem bir anlatı. Çanakkale Aynalı Çarşı'yı gezdikten sonra bu butik sanat evine geldik. Tarih ve mozaik sanatının bu kadar sıcak bir ev ortamında buluşması çok etkileyiciydi.", rating: 5, date: "Mayıs 2026", location: "Ziyaretçi Defteri" },
+    { id: "t2", author: "Marcus & Sophie", role: "Travelers", comment: "We visited this wonderful mosaic studio during our trip to Troy. The mosaics of Trojan warriors are incredibly expressive. The curator's deep mythological knowledge made it an unforgettable afternoon. 5 stars!", rating: 5, date: "Nisan 2026", location: "Ziyaretçi Defteri" },
+    { id: "t3", author: "Caner Demir", role: "Tasarımcı", comment: "Mitolojiyi ve mozaik sanatını sevenlerin kaçırmaması gereken butik bir mücevher. Emine Hanım'ın Çanakkale çakıl taşlarıyla yaptığı portreler adeta konuşuyor. Atölye çalışması da ruhu dinlendiren cinsten.", rating: 5, date: "Şubat 2026", location: "Ziyaretçi Defteri" },
+    { id: "t4", author: "Elena Petrova", role: "Art Enthusiast", comment: "Incredible mosaic portraits! Each stone is carefully hand-cut and arranged to form masterfully detailed characters of the Trojan war. Absolute masterpiece of art.", rating: 5, date: "Aralık 2025", location: "Ziyaretçi Defteri" },
+    { id: "t5", author: "Pierre G.", role: "Visitor", comment: "Unique art studio, lovely owner and wonderful explanations of Trojan stories. The hand-on experience with marble stones was fantastic.", rating: 5, date: "Ekim 2025", location: "Ziyaretçi Defteri" },
+    { id: "t6", author: "Nazlı Şahin", role: "Kültür Gezgini", comment: "Mistik havası ve mozaik taşlarının asil dizilimi beni büyüledi. Sadece bir sergi değil, Çanakkale topraklarına yapılan felsefi bir yolculuk.", rating: 5, date: "Eylül 2025", location: "Ziyaretçi Defteri" }
   ];
 
-  const tripadvisorReviews = [
-    { id: "t1", author: "Zeynep B.", role: "Kültür Gezgini", comment: "Homeros'un izinde muhteşem bir anlatı. Çanakkale Aynalı Çarşı'yı gezdikten sonra bu butik sanat evine geldik. Tarih ve mozaik sanatının bu kadar sıcak bir ev ortamında buluşması çok etkileyiciydi.", rating: 5, date: "Mayıs 2026", location: "Tripadvisor" },
-    { id: "t2", author: "Marcus & Sophie", role: "Travelers", comment: "We visited this wonderful mosaic studio during our trip to Troy. The mosaics of Trojan warriors are incredibly expressive. The curator's deep mythological knowledge made it an unforgettable afternoon. 5 stars!", rating: 5, date: "Nisan 2026", location: "Tripadvisor" },
-    { id: "t3", author: "Caner Demir", role: "Tasarımcı", comment: "Mitolojiyi ve mozaik sanatını sevenlerin kaçırmaması gereken butik bir mücevher. Emine Hanım'ın Çanakkale çakıl taşlarıyla yaptığı portreler adeta konuşuyor. Atölye çalışması da ruhu dinlendiren cinsten.", rating: 5, date: "Şubat 2026", location: "Tripadvisor" },
-    { id: "t4", author: "Elena Petrova", role: "Art Enthusiast", comment: "Incredible mosaic portraits! Each stone is carefully hand-cut and arranged to form masterfully detailed characters of the Trojan war. Absolute masterpiece of art.", rating: 5, date: "Aralık 2025", location: "Tripadvisor" },
-    { id: "t5", author: "Pierre G.", role: "Visitor", comment: "Unique art studio, lovely owner and wonderful explanations of Trojan stories. The hand-on experience with marble stones was fantastic.", rating: 5, date: "Ekim 2025", location: "Tripadvisor" },
-    { id: "t6", author: "Nazlı Şahin", role: "Kültür Gezgini", comment: "Mistik havası ve mozaik taşlarının asil dizilimi beni büyüledi. Sadece bir sergi değil, Çanakkale topraklarına yapılan felsefi bir yolculuk.", rating: 5, date: "Eylül 2025", location: "Tripadvisor" }
-  ];
+  const getDefterReviews = () => {
+    const dbTextTestimonials = dbTestimonials.filter(
+      (t) => (!t.image || t.image.trim() === "") && (t.status === "approved" || t.approved)
+    );
+    return [...dbTextTestimonials, ...oldSiteReviews];
+  };
 
   const getActiveReviews = () => {
     switch (activeTab) {
       case "google": return googleReviews.slice(0, visibleCounts.google);
       case "tripadvisor": return tripadvisorReviews.slice(0, visibleCounts.tripadvisor);
-      default: return dbTestimonials.slice(0, visibleCounts.defter);
+      default: return getDefterReviews().slice(0, visibleCounts.defter);
     }
   };
 
@@ -390,7 +397,7 @@ export default function YorumlarPage() {
     switch (activeTab) {
       case "google": return googleReviews.length > len;
       case "tripadvisor": return tripadvisorReviews.length > len;
-      default: return dbTestimonials.length > len;
+      default: return getDefterReviews().length > len;
     }
   };
 
@@ -434,78 +441,27 @@ export default function YorumlarPage() {
             </div>
           ) : (
             <>
-              {/* Parchment card — image on left when available */}
-              {currentPageData.image && !imageError ? (
-                currentPageData.comment ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch min-h-[300px]">
-                    {/* Image pane */}
-                    <div className="relative border border-[#bb9743]/20 rounded-2xl overflow-hidden shadow-2xl aspect-[4/3] md:aspect-auto h-52 sm:h-64 md:h-full min-h-[240px] bg-stone-900 flex items-center justify-center group-hover:border-[#bb9743]/40 transition-colors duration-350">
-                      <img 
-                        src={currentPageData.image} 
-                        alt="Ziyaretçi Defteri"
-                        onError={() => setImageError(true)}
-                        className="w-full h-full object-cover transition-transform duration-[1.5s] group-hover:scale-103"
-                      />
-                      <div className="absolute inset-0 bg-black/15 pointer-events-none" />
-                      <div className="absolute bottom-3 left-3 bg-[#231f21]/90 border border-[#bb9743]/30 px-3 py-1.5 rounded-md text-[9px] text-[#bb9743] font-sans font-bold uppercase tracking-widest shadow-md select-none">
-                        Ziyaretçi Görseli
-                      </div>
-                    </div>
-
-                    {/* Text pane */}
-                    <div className="bg-gradient-to-br from-[#f8f5ee] via-[#f1ebd9] to-[#ebdcb9] text-[#2c2826] font-serif p-6 sm:p-8 md:p-10 shadow-2xl border-2 border-[#bb9743]/30 rounded-2xl relative flex flex-col justify-between">
-                      <div className="absolute inset-y-0 left-0 w-[8px] bg-gradient-to-r from-stone-900/12 to-transparent pointer-events-none" />
-                      <div className="absolute top-3 left-4 w-4 h-4 border-t border-l border-[#bb9743]/40 rounded-tl-md" />
-                      <div className="absolute top-3 right-4 w-4 h-4 border-t border-r border-[#bb9743]/40 rounded-tr-md" />
-                      <div className="absolute bottom-3 left-4 w-4 h-4 border-b border-l border-[#bb9743]/40 rounded-bl-md" />
-                      <div className="absolute bottom-3 right-4 w-4 h-4 border-b border-r border-[#bb9743]/40 rounded-br-md" />
-                      <div className="relative">
-                        <span className="font-serif text-5xl text-[#bb9743]/20 absolute -top-4 -left-3 select-none">"</span>
-                        <p className="font-serif text-[#2c2826] text-sm sm:text-base leading-relaxed pl-3 pr-2 font-normal text-left pt-1 select-none">
-                          {currentPageData.comment}
-                        </p>
-                      </div>
-                      <div className="border-t border-[#bb9743]/20 pt-3.5 mt-5 flex justify-between items-center text-xs font-sans font-semibold tracking-wide text-stone-700">
-                        <span className="font-serif italic text-stone-900 text-sm font-bold">{currentPageData.author}</span>
-                        <span className="text-[10px] uppercase tracking-widest text-[#8c6b24]">{currentPageData.date}</span>
-                      </div>
-                    </div>
-                  </div>
+              {/* Render visual only - no text comment next to it */}
+              <div className="max-w-xl mx-auto relative border-2 border-[#bb9743]/30 rounded-2xl overflow-hidden shadow-2xl bg-stone-900 flex items-center justify-center group-hover:border-[#bb9743]/50 transition-all duration-350 min-h-[300px] aspect-[4/3] sm:aspect-video">
+                {!imageError ? (
+                  <img 
+                    src={currentPageData.image} 
+                    alt="Ziyaretçi Defteri Görseli"
+                    onError={() => setImageError(true)}
+                    className="w-full h-full object-cover transition-transform duration-[1.5s] group-hover:scale-102"
+                  />
                 ) : (
-                  /* Full-width image card (visual comment only) */
-                  <div className="max-w-xl mx-auto relative border-2 border-[#bb9743]/30 rounded-2xl overflow-hidden shadow-2xl bg-stone-900 flex items-center justify-center group-hover:border-[#bb9743]/50 transition-all duration-350 min-h-[300px] aspect-[4/3] sm:aspect-video">
-                    <img 
-                      src={currentPageData.image} 
-                      alt="Ziyaretçi Defteri Görseli"
-                      onError={() => setImageError(true)}
-                      className="w-full h-full object-cover transition-transform duration-[1.5s] group-hover:scale-102"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-                    <div className="absolute bottom-4 left-4 right-4 flex justify-between items-center bg-[#231f21]/90 border border-[#bb9743]/30 px-4 py-2 rounded-xl shadow-lg select-none">
-                      <span className="font-sans text-xs text-[#bb9743] font-bold uppercase tracking-wider">{currentPageData.author}</span>
-                      <span className="text-[10px] text-stone-400 uppercase tracking-widest font-sans font-medium">{currentPageData.date}</span>
-                    </div>
+                  <div className="flex flex-col items-center justify-center p-8 text-center text-stone-600 gap-2">
+                    <BookOpen className="w-8 h-8 opacity-45" />
+                    <span className="text-xs font-sans">Görsel yüklenemedi</span>
                   </div>
-                )
-              ) : (
-                /* Full-width text card */
-                <div className="max-w-xl mx-auto bg-gradient-to-br from-[#f8f5ee] via-[#f1ebd9] to-[#ebdcb9] text-[#2c2826] font-serif p-8 md:p-12 shadow-2xl border-2 border-[#bb9743]/30 rounded-2xl relative min-h-[260px] flex flex-col justify-between">
-                  <div className="absolute top-3 left-4 w-4 h-4 border-t border-l border-[#bb9743]/40 rounded-tl-md" />
-                  <div className="absolute top-3 right-4 w-4 h-4 border-t border-r border-[#bb9743]/40 rounded-tr-md" />
-                  <div className="absolute bottom-3 left-4 w-4 h-4 border-b border-l border-[#bb9743]/40 rounded-bl-md" />
-                  <div className="absolute bottom-3 right-4 w-4 h-4 border-b border-r border-[#bb9743]/40 rounded-br-md" />
-                  <div className="relative">
-                    <span className="font-serif text-5xl text-[#bb9743]/20 absolute -top-4 -left-3 select-none">"</span>
-                    <p className="font-serif text-[#2c2826] text-[15px] sm:text-base leading-relaxed pl-3 pr-2 font-normal text-left pt-1 select-none">
-                      {currentPageData.comment}
-                    </p>
-                  </div>
-                  <div className="border-t border-[#bb9743]/20 pt-4 mt-6 flex justify-between items-center text-xs font-sans font-semibold tracking-wide text-stone-700">
-                    <span className="font-serif italic text-stone-900 text-sm font-bold">{currentPageData.author}</span>
-                    <span className="text-[10px] uppercase tracking-widest text-[#8c6b24]">{currentPageData.date}</span>
-                  </div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
+                <div className="absolute bottom-4 left-4 right-4 flex justify-between items-center bg-[#231f21]/90 border border-[#bb9743]/30 px-4 py-2 rounded-xl shadow-lg select-none">
+                  <span className="font-sans text-xs text-[#bb9743] font-bold uppercase tracking-wider">{currentPageData.author}</span>
+                  <span className="text-[10px] text-stone-400 uppercase tracking-widest font-sans font-medium">{currentPageData.date}</span>
                 </div>
-              )}
+              </div>
 
               {/* Navigation arrows */}
               {guestBookPages.length > 1 && (
@@ -592,14 +548,25 @@ export default function YorumlarPage() {
           </h3>
 
           <div className="grid grid-cols-1 gap-6">
-            {getActiveReviews().map((item) => (
-              <ReviewCard
-                key={item.id || item._id}
-                item={item}
-                replies={replies}
-                onAddReply={handleAddReply}
-              />
-            ))}
+            {getActiveReviews().length === 0 ? (
+              <div className="bg-[#1b191a]/40 border border-[#bb9743]/10 rounded-2xl p-10 text-center flex flex-col items-center gap-3">
+                <MessageSquare className="w-8 h-8 text-[#bb9743]/30" />
+                <p className="text-stone-500 text-sm font-sans font-light">
+                  {activeTab === "google" 
+                    ? "Doğrulanmış Google yorumu bulunmamaktadır. API entegrasyonu hazırlandığında burası güncellenecektir." 
+                    : "Seyahat platformu incelemesi bulunmamaktadır. API entegrasyonu hazırlandığında burası güncellenecektir."}
+                </p>
+              </div>
+            ) : (
+              getActiveReviews().map((item) => (
+                <ReviewCard
+                  key={item.id || item._id}
+                  item={item}
+                  replies={replies}
+                  onAddReply={handleAddReply}
+                />
+              ))
+            )}
           </div>
 
           {hasMore() ? (

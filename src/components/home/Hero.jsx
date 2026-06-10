@@ -3,10 +3,12 @@ import Button from "../common/Button";
 import HeroMosaicVisual from "./HeroMosaicVisual";
 
 export default function Hero() {
+  const imageUrl = "https://www.rhapsodosmozaik.com/wp-content/uploads/2018/03/rhapsodos_.jpg";
+
   return (
-    <section className="relative min-h-[95vh] flex items-center justify-start bg-[#231f21] text-[#F2EFE9] pt-20 overflow-hidden">
+    <section className="relative min-h-[95vh] flex items-start md:items-center justify-start bg-[#231f21] text-[#F2EFE9] pt-24 md:pt-20 overflow-hidden">
       
-      <HeroMosaicVisual imageUrl="https://www.rhapsodosmozaik.com/wp-content/uploads/2018/03/rhapsodos_.jpg" />
+      <HeroMosaicVisual imageUrl={imageUrl} />
 
       {/* Dark Vignette and Gradient Overlays for smooth edge fading */}
       <div className="absolute inset-0 z-0 bg-gradient-to-b from-[#231f21]/20 via-[#231f21]/75 to-[#231f21] pointer-events-none" />
@@ -16,11 +18,33 @@ export default function Hero() {
       <div className="absolute top-1/3 left-1/4 w-[450px] h-[450px] rounded-full pointer-events-none z-0 bg-[radial-gradient(circle,rgba(187,151,67,0.14)_0%,transparent_70%)] animate-pulse-glow" />
       <div className="absolute bottom-1/3 right-1/4 w-[350px] h-[350px] rounded-full pointer-events-none z-0 bg-[radial-gradient(circle,rgba(140,107,36,0.12)_0%,transparent_70%)] animate-pulse-glow" style={{ animationDelay: '3.5s' }} />
 
-      <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8 relative z-10 pt-8 sm:pt-12 md:pt-16 pb-20 sm:pb-24 md:pb-28 pointer-events-none">
+      <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8 relative z-10 pt-0 sm:pt-12 md:pt-16 pb-20 sm:pb-24 md:pb-28 pointer-events-none">
         <div className="w-full max-w-4xl mx-auto md:mx-0 flex flex-col items-center md:items-start text-center md:text-left md:max-w-[60%] lg:max-w-[55%] xl:max-w-[50%] pointer-events-auto">
           
-          {/* Subtle Tagline */}
-          <div className="flex flex-col items-center md:items-start gap-2 mb-4 md:mb-5">
+          {/* Mobile-only Centered Logo Image (Direct cropped medallion to remove outer square frame) */}
+          <div className="md:hidden w-48 h-48 sm:w-56 sm:h-56 rounded-full overflow-hidden mt-0 mb-5 flex-shrink-0 relative">
+            <img 
+              src={imageUrl} 
+              alt="Rhapsodos Mozaik Logo" 
+              className="w-full h-full object-cover scale-[1.5]" 
+            />
+          </div>
+          
+          {/* Mobile Tagline */}
+          <div className="md:hidden flex flex-col items-center gap-2 mb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="h-[1px] w-4 bg-[#bb9743]/50" />
+              <span className="w-1 h-1 rotate-45 bg-[#bb9743]" />
+              <span className="font-sans text-[9px] sm:text-xs tracking-[0.14em] text-[#bb9743] font-bold uppercase text-center px-1">
+                Çanakkale Troya Esintili Mozaik Müzesi
+              </span>
+              <span className="w-1 h-1 rotate-45 bg-[#bb9743]" />
+              <span className="h-[1px] w-4 bg-[#bb9743]/50" />
+            </div>
+          </div>
+
+          {/* Desktop Tagline */}
+          <div className="hidden md:flex flex-col items-center md:items-start gap-2 mb-4 md:mb-5">
             <div className="flex items-center gap-3">
               <span className="h-[1px] w-6 sm:w-10 bg-[#bb9743]/50" />
               <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
@@ -36,12 +60,12 @@ export default function Hero() {
           </div>
 
           {/* Grand Title: RHAPSODOS */}
-          <h1 className="font-serif text-4xl sm:text-5xl md:text-7xl lg:text-[92px] font-bold tracking-[0.08em] sm:tracking-[0.12em] text-[#bb9743] leading-none mb-4 md:mb-5 uppercase filter drop-shadow-[0_6px_12px_rgba(0,0,0,0.6)] select-none">
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-7xl lg:text-[92px] font-bold tracking-[0.06em] sm:tracking-[0.12em] text-[#bb9743] leading-none mb-4 md:mb-5 uppercase filter drop-shadow-[0_6px_12px_rgba(0,0,0,0.6)] select-none">
             RHAPSODOS
           </h1>
 
-          {/* Subtitles: Mozaik Portrelerde 'Bir Troya Masalı' */}
-          <div className="flex flex-col gap-2 mb-6 md:mb-8">
+          {/* Subtitles: Mozaik Portrelerde 'Bir Troya Masalı' - Hidden on Mobile */}
+          <div className="hidden md:flex flex-col gap-2 mb-6 md:mb-8">
             <h2 className="font-sans text-stone-200 text-[13px] sm:text-base md:text-xl lg:text-2xl tracking-[0.18em] sm:tracking-[0.28em] uppercase font-light">
               Mozaik Portrelerde
             </h2>
@@ -50,8 +74,8 @@ export default function Hero() {
             </h3>
           </div>
 
-          {/* Elegant Narrative Paragraph */}
-          <p className="font-sans text-[#b5ac98] text-sm sm:text-base md:text-lg lg:text-xl font-light leading-relaxed max-w-3xl mb-8 md:mb-10">
+          {/* Elegant Narrative Paragraph - Hidden on Mobile */}
+          <p className="hidden md:block font-sans text-[#b5ac98] text-sm sm:text-base md:text-lg lg:text-xl font-light leading-relaxed max-w-3xl mb-8 md:mb-10">
             Troya efsanelerinin destanlar ve tragedyaların izinde, doğal mermerler ve çakıl taşlarından oluşan <strong>mozaik portreler</strong>le anlatıldığı eşsiz bir sanat mabedi ve sergi evidir.
           </p>
 

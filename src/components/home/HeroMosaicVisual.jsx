@@ -78,13 +78,7 @@ export default function HeroMosaicVisual({ imageUrl }) {
 
   return (
     <>
-      {/* 📱 Mobile view: full screen background image, no hover animation, meets layout specs */}
-      <div 
-        className="md:hidden absolute inset-0 z-0 bg-no-repeat opacity-60 bg-[size:106%] sm:bg-[size:92%] bg-[position:center_-2%] hero-radial-mask pointer-events-none"
-        style={{
-          backgroundImage: `url('${imageUrl}')`
-        }}
-      />
+
 
       {/* 💻 Desktop view: right-aligned circular box with grid hover animation */}
       <div 
