@@ -97,10 +97,10 @@ if (typeof global !== "undefined") {
   }
 }
 
-const MONGODB_URI = process.env.MONGODB_URI;
+const MONGODB_URI = process.env.MONGODB_URI || process.env.MONGO_URI;
 
 if (!MONGODB_URI) {
-  console.log("Uyarı: MONGODB_URI tanımlanmamış. Veritabanı işlemleri şimdilik mock olarak çalışacaktır.");
+  console.log("Uyarı: MONGODB_URI/MONGO_URI tanımlanmamış. Veritabanı işlemleri şimdilik mock olarak çalışacaktır.");
 }
 
 let cached = global.mongoose;

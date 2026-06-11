@@ -88,8 +88,8 @@ export async function POST(req) {
         date: dateStr,
         location: location || "",
         image: image || "",
-        approved: false,
-        status: "pending",
+        approved: true,
+        status: "approved",
         featured: false,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
@@ -106,8 +106,8 @@ export async function POST(req) {
       date: dateStr,
       location: location || "",
       image: image || "",
-      approved: false,
-      status: "pending",
+      approved: true,
+      status: "approved",
       featured: false
     });
 

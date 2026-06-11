@@ -1,10 +1,18 @@
 import { NextResponse } from "next/server";
 import path from "path";
 import fs from "fs/promises";
+import { uploadToR2, listFromR2 } from "../../../lib/r2";
 
 // GET handler to list uploaded images (for the Media Gallery feature)
 export async function GET() {
   try {
+    // If Cloudflare R2 is configured, fetch gallery list from R2 bucket
+    if (process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY) {
+      const images = await listFromR2("uploads");
+      return NextResponse.json({ success: true, images });
+    }
+
+    // Fallback: list from local public/uploads directory
     const uploadDir = path.join(process.cwd(), "public", "uploads");
     await fs.mkdir(uploadDir, { recursive: true });
     
@@ -43,6 +51,14 @@ export async function POST(req) {
       const buffer = Buffer.from(bytes);
 
       const filename = `url-${Date.now()}-${Math.random().toString(36).substring(2, 8)}.jpg`;
+
+      // Upload to R2 if configured
+      if (process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY) {
+        const r2Url = await uploadToR2(buffer, filename, "image/jpeg", "uploads");
+        return NextResponse.json({ success: true, url: r2Url });
+      }
+
+      // Fallback: save to local disk
       const uploadDir = path.join(process.cwd(), "public", "uploads");
       await fs.mkdir(uploadDir, { recursive: true });
 
@@ -67,15 +83,22 @@ export async function POST(req) {
     const ext = path.extname(file.name) || ".jpg";
     const filename = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}${ext}`;
     
+    // Upload to R2 if configured
+    if (process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY) {
+      const r2Url = await uploadToR2(buffer, file.name || filename, file.type || "image/jpeg", "uploads");
+      console.log("Dosya R2'ye başarıyla yüklendi:", r2Url);
+      return NextResponse.json({ success: true, url: r2Url });
+    }
+
+    // Fallback: save to local disk
     const uploadDir = path.join(process.cwd(), "public", "uploads");
-    // Ensure uploads directory exists
     await fs.mkdir(uploadDir, { recursive: true });
     
     const filePath = path.join(uploadDir, filename);
     await fs.writeFile(filePath, buffer);
 
     const fileUrl = `/uploads/${filename}`;
-    console.log("Dosya başarıyla yüklendi ve kaydedildi:", fileUrl, "Boyut:", buffer.length);
+    console.log("Dosya yerel diske başarıyla kaydedildi (Fallback):", fileUrl, "Boyut:", buffer.length);
 
     return NextResponse.json({ 
       success: true, 

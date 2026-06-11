@@ -79,17 +79,27 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
   const shouldTruncate = commentText.length > 220;
 
   return (
-    <div className="bg-[#1b191a]/80 border border-[#bb9743]/10 hover:border-[#bb9743]/25 p-5 md:p-7 shadow-xl rounded-2xl transition-colors duration-300 hover:bg-[#1b191a]/95 relative overflow-hidden text-left">
+    <div className="bg-[#1b191a]/80 border border-[#bb9743]/10 hover:border-[#bb9743]/25 p-5 md:p-7 shadow-xl rounded-2xl transition-colors duration-300 hover:bg-[#1b191a]/95 relative overflow-hidden text-left font-sans">
       {item.status === "pending" && (
         <div className="absolute top-0 right-0 bg-[#bb9743]/10 border-b border-l border-[#bb9743]/20 px-3 py-1.5 text-[#bb9743] text-[9px] uppercase font-sans tracking-widest font-extrabold rounded-bl-xl z-20">
           Onay Bekliyor
         </div>
       )}
       <div className="flex items-center justify-between border-b border-[#121011]/60 pb-2.5 mb-3 relative z-10">
-        <div className="bg-[#bb9743]/8 border border-[#bb9743]/20 px-3 py-1 rounded-full flex items-center gap-1 shrink-0">
-          {[...Array(Math.max(0, Math.min(5, Math.round(item.rating || 5))))].map((_, i) => (
-            <Star key={i} className="w-3.5 h-3.5 fill-[#bb9743] text-[#bb9743]" />
-          ))}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="bg-[#bb9743]/8 border border-[#bb9743]/20 px-3 py-1 rounded-full flex items-center gap-1">
+            {[...Array(Math.max(0, Math.min(5, Math.round(item.rating || 5))))].map((_, i) => (
+              <Star key={i} className="w-3.5 h-3.5 fill-[#bb9743] text-[#bb9743]" />
+            ))}
+          </div>
+          {item.location === "Google" && (
+            <span className="text-[#bb9743] bg-[#bb9743]/10 border border-[#bb9743]/20 px-2.5 py-1 rounded-full text-[9px] uppercase font-sans tracking-wider font-extrabold flex items-center gap-1.5 shadow-[0_2px_8px_rgba(187,151,67,0.05)] select-none">
+              <svg className="w-2.5 h-2.5 fill-[#bb9743]" viewBox="0 0 24 24">
+                <path d="M12.24 10.285V13.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.866-3.577-7.866-8s3.536-8 7.866-8c2.46 0 4.105 1.025 5.047 1.926l2.427-2.334C17.955 2.192 15.34 1 12.24 1 6.033 1 1 6.033 1 12.24s5.033 11.24 11.24 11.24c6.478 0 10.793-4.537 10.793-10.986 0-.746-.08-1.32-.176-1.886H12.24z"/>
+              </svg>
+              Google
+            </span>
+          )}
         </div>
         <span className="text-[11px] text-[#b5ac98] font-sans tracking-widest uppercase font-bold mr-20">
           {item.date}
@@ -110,13 +120,26 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
 
       {/* Review Footer Section */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-t border-[#121011]/40 pt-3 relative z-10">
-        <div className="flex flex-col">
-          <span className="font-serif text-sm text-[#bb9743] font-bold uppercase tracking-wider">
-            {item.author}
-          </span>
-          <span className="text-xs text-stone-400 font-normal font-sans mt-0.5">
-            {item.role} {item.location ? `— ${item.location}` : ""}
-          </span>
+        <div className="flex items-center gap-3">
+          {item.avatar ? (
+            <img src={item.avatar} alt={item.author} className="w-9 h-9 rounded-full border border-[#bb9743]/20 object-cover shrink-0" />
+          ) : (
+            item.location === "Google" && (
+              <div className="w-9 h-9 rounded-full border border-[#bb9743]/20 bg-[#bb9743]/10 flex items-center justify-center shrink-0">
+                <svg className="w-4.5 h-4.5 fill-[#bb9743]" viewBox="0 0 24 24">
+                  <path d="M12.24 10.285V13.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.866-3.577-7.866-8s3.536-8 7.866-8c2.46 0 4.105 1.025 5.047 1.926l2.427-2.334C17.955 2.192 15.34 1 12.24 1 6.033 1 1 6.033 1 12.24s5.033 11.24 11.24 11.24c6.478 0 10.793-4.537 10.793-10.986 0-.746-.08-1.32-.176-1.886H12.24z"/>
+                </svg>
+              </div>
+            )
+          )}
+          <div className="flex flex-col">
+            <span className="font-serif text-sm text-[#bb9743] font-bold uppercase tracking-wider">
+              {item.author}
+            </span>
+            <span className="text-xs text-stone-400 font-normal font-sans mt-0.5">
+              {item.role} {item.location ? `— ${item.location}` : ""}
+            </span>
+          </div>
         </div>
 
         {/* Reply Button */}
@@ -199,11 +222,9 @@ ReviewCard.displayName = "ReviewCard";
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function YorumlarPage() {
-  const [activeTab, setActiveTab] = useState("defter");
   const [visibleCounts, setVisibleCounts] = useState({
     defter: 3,
-    google: 3,
-    tripadvisor: 3
+    google: 3
   });
 
   const [formData, setFormData] = useState({
@@ -220,6 +241,8 @@ export default function YorumlarPage() {
   const [success, setSuccess] = useState(false);
   const [dbTestimonials, setDbTestimonials] = useState([]);
   const [dbLoading, setDbLoading] = useState(true);
+  const [googleReviews, setGoogleReviews] = useState([]);
+  const [googleLoading, setGoogleLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [localPendingReviews, setLocalPendingReviews] = useState([]);
 
@@ -268,9 +291,25 @@ export default function YorumlarPage() {
     }
   };
 
+  const fetchGoogleReviews = async () => {
+    setGoogleLoading(true);
+    try {
+      const res = await fetch("/api/google-reviews");
+      const data = await res.json();
+      if (data.success) {
+        setGoogleReviews(data.reviews || []);
+      }
+    } catch (err) {
+      console.error("Google reviews fetch error:", err);
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
   useEffect(() => {
     setMounted(true);
     fetchDbTestimonials();
+    fetchGoogleReviews();
     try {
       const pending = JSON.parse(localStorage.getItem("my_pending_reviews") || "[]");
       setLocalPendingReviews(pending);
@@ -349,19 +388,10 @@ export default function YorumlarPage() {
       const data = await res.json();
       if (data.success) {
         setSuccess(true);
-        if (data.testimonial) {
-          try {
-            const pendingList = JSON.parse(localStorage.getItem("my_pending_reviews") || "[]");
-            pendingList.unshift(data.testimonial); // add to top
-            localStorage.setItem("my_pending_reviews", JSON.stringify(pendingList));
-            setLocalPendingReviews(pendingList);
-          } catch (e) {
-            console.error("Local storage save error:", e);
-          }
-        }
         setFormData({ author: "", role: "", comment: "", rating: 5, location: "" });
         setFormImage("");
         setFormImagePreview("");
+        fetchDbTestimonials(); // Immediate refresh to display the newly added approved comment
         setTimeout(() => setSuccess(false), 5000);
       } else {
         alert(data.error || "Yorum kaydedilemedi.");
@@ -408,10 +438,7 @@ export default function YorumlarPage() {
     setCurrentBookPage((prev) => (prev - 1 + guestBookPages.length) % guestBookPages.length);
   };
 
-  // ── Static review data (Google / TripAdvisor) ─────────────────────────────
-  const googleReviews = [];
-  const tripadvisorReviews = [];
-
+  // ── Static review data (imported from old site) ─────────────────────────────
   const oldSiteReviews = [
     { id: "g1", author: "Burak Şen", role: "Yerel Rehber", comment: "Çanakkale'de gördüğüm en ilham verici sanat vahası. Emine Hanım'ın Homer'in İlyada'sından esinlenerek yaptığı doğal mermer mozaikler göz alıcı. Kendisinin her bir portreyi felsefi ve tarihi derinlikle anlatması deneyimi apayrı bir seviyeye taşıyor. Mutlaka rezervasyon yaptırıp uğrayın!", rating: 5, date: "Mayıs 2026", location: "Ziyaretçi Defteri" },
     { id: "g2", author: "Ayşe T. Karaca", role: "Gezgin", comment: "Klasik bir müzenin çok ötesinde, yaşayan ve konuşan bir sanat sergisi. Taşların ve mermerlerin bu kadar canlı durması inanılmaz. Atölye çalışmasında antik çekiçle taş kırmayı deneyimlemek çok keyifliydi. Kesinlikle randevulu gelin.", rating: 5, date: "Nisan 2026", location: "Ziyaretçi Defteri" },
@@ -423,7 +450,7 @@ export default function YorumlarPage() {
     { id: "t2", author: "Marcus & Sophie", role: "Travelers", comment: "We visited this wonderful mosaic studio during our trip to Troy. The mosaics of Trojan warriors are incredibly expressive. The curator's deep mythological knowledge made it an unforgettable afternoon. 5 stars!", rating: 5, date: "Nisan 2026", location: "Ziyaretçi Defteri" },
     { id: "t3", author: "Caner Demir", role: "Tasarımcı", comment: "Mitolojiyi ve mozaik sanatını sevenlerin kaçırmaması gereken butik bir mücevher. Emine Hanım'ın Çanakkale çakıl taşlarıyla yaptığı portreler adeta konuşuyor. Atölye çalışması da ruhu dinlendiren cinsten.", rating: 5, date: "Şubat 2026", location: "Ziyaretçi Defteri" },
     { id: "t4", author: "Elena Petrova", role: "Art Enthusiast", comment: "Incredible mosaic portraits! Each stone is carefully hand-cut and arranged to form masterfully detailed characters of the Trojan war. Absolute masterpiece of art.", rating: 5, date: "Aralık 2025", location: "Ziyaretçi Defteri" },
-    { id: "t5", author: "Pierre G.", role: "Visitor", comment: "Unique art studio, lovely owner and wonderful explanations of Trojan stories. The hand-on experience with marble stones was fantastic.", rating: 5, date: "Ekim 2025", location: "Ziyaretçi Defteri" },
+    { id: "t5", author: "Pierre G.", role: "Visitor", comment: "Unique art studio, lovely owner and wonderful explanations of Trojan stories. The hands-on experience with marble stones was fantastic.", rating: 5, date: "Ekim 2025", location: "Ziyaretçi Defteri" },
     { id: "t6", author: "Nazlı Şahin", role: "Kültür Gezgini", comment: "Mistik havası ve mozaik taşlarının asil dizilimi beni büyüledi. Sadece bir sergi değil, Çanakkale topraklarına yapılan felsefi bir yolculuk.", rating: 5, date: "Eylül 2025", location: "Ziyaretçi Defteri" }
   ];
 
@@ -435,27 +462,6 @@ export default function YorumlarPage() {
       (t) => !t.image || t.image.trim() === ""
     );
     return [...pendingTextReviews, ...dbTextTestimonials, ...oldSiteReviews];
-  };
-
-  const getActiveReviews = () => {
-    switch (activeTab) {
-      case "google": return googleReviews.slice(0, visibleCounts.google);
-      case "tripadvisor": return tripadvisorReviews.slice(0, visibleCounts.tripadvisor);
-      default: return getDefterReviews().slice(0, visibleCounts.defter);
-    }
-  };
-
-  const handleShowMore = () => {
-    setVisibleCounts((prev) => ({ ...prev, [activeTab]: prev[activeTab] + 3 }));
-  };
-
-  const hasMore = () => {
-    const len = getActiveReviews().length;
-    switch (activeTab) {
-      case "google": return googleReviews.length > len;
-      case "tripadvisor": return tripadvisorReviews.length > len;
-      default: return getDefterReviews().length > len;
-    }
   };
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -556,66 +562,68 @@ export default function YorumlarPage() {
           )}
         </div>
 
-        {/* ── 2. REVIEW SOURCE TABS ── */}
-        <div className="flex flex-wrap items-center justify-center gap-3 border-b border-stone-850 pb-5 mb-10 max-w-2xl mx-auto">
-          <button 
-            onClick={() => setActiveTab("defter")}
-            className={`px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider font-sans border transition-all duration-300 flex items-center gap-2 cursor-pointer ${
-              activeTab === "defter" 
-                ? "bg-[#bb9743] border-transparent text-stone-950 shadow-[0_4px_15px_rgba(187,151,67,0.25)]" 
-                : "bg-[#1b191a]/45 border-[#bb9743]/20 text-[#b5ac98] hover:text-[#F2EFE9] hover:bg-[#1b191a]/80"
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            Ziyaretçi Defteri
-          </button>
-
-          <button 
-            onClick={() => setActiveTab("google")}
-            className={`px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider font-sans border transition-all duration-300 flex items-center gap-2 cursor-pointer ${
-              activeTab === "google" 
-                ? "bg-[#bb9743] border-transparent text-stone-950 shadow-[0_4px_15px_rgba(187,151,67,0.25)]" 
-                : "bg-[#1b191a]/45 border-[#bb9743]/20 text-[#b5ac98] hover:text-[#F2EFE9] hover:bg-[#1b191a]/80"
-            }`}
-          >
-            <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+        {/* ── 2. GOOGLE REVIEWS SECTION ── */}
+        <div className="max-w-4xl mx-auto mb-16 flex flex-col gap-6">
+          <h3 className="font-serif text-xl sm:text-2xl text-[#bb9743] tracking-wider mb-2 flex items-center gap-2.5 font-bold border-b border-[#bb9743]/20 pb-3">
+            <svg className="w-5.5 h-5.5 fill-[#bb9743]" viewBox="0 0 24 24">
               <path d="M12.24 10.285V13.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.866-3.577-7.866-8s3.536-8 7.866-8c2.46 0 4.105 1.025 5.047 1.926l2.427-2.334C17.955 2.192 15.34 1 12.24 1 6.033 1 1 6.033 1 12.24s5.033 11.24 11.24 11.24c6.478 0 10.793-4.537 10.793-10.986 0-.746-.08-1.32-.176-1.886H12.24z"/>
             </svg>
-            Google Yorumları (4.9★)
-          </button>
-
-          <button 
-            onClick={() => setActiveTab("tripadvisor")}
-            className={`px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider font-sans border transition-all duration-300 flex items-center gap-2 cursor-pointer ${
-              activeTab === "tripadvisor" 
-                ? "bg-[#bb9743] border-transparent text-stone-950 shadow-[0_4px_15px_rgba(187,151,67,0.25)]" 
-                : "bg-[#1b191a]/45 border-[#bb9743]/20 text-[#b5ac98] hover:text-[#F2EFE9] hover:bg-[#1b191a]/80"
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Tripadvisor & Trivago
-          </button>
-        </div>
-
-        {/* ── 3. COMMENTS LIST ── */}
-        <div className="max-w-3xl mx-auto flex flex-col gap-6">
-          <h3 className="font-serif text-xl sm:text-2xl text-stone-100 tracking-wider mb-2 flex items-center gap-2.5 font-bold border-b border-stone-850 pb-3">
-            <Award className="w-5.5 h-5.5 text-[#bb9743]" />
-            {activeTab === "defter" ? "Defterden Süzülen Satırlar" : activeTab === "google" ? "Doğrulanmış Google Yorumları" : "Seyahat Platformu İncelemeleri"}
+            Doğrulanmış Google Yorumları (4.9★)
           </h3>
 
           <div className="grid grid-cols-1 gap-6">
-            {getActiveReviews().length === 0 ? (
+            {googleLoading ? (
+              <div className="flex flex-col items-center justify-center py-10 gap-2">
+                <Loader2 className="w-6 h-6 animate-spin text-[#bb9743]" />
+                <span className="text-xs text-stone-500">Google yorumları yükleniyor...</span>
+              </div>
+            ) : googleReviews.length === 0 ? (
+              <p className="text-stone-500 text-xs text-center font-sans">Google yorumu bulunmamaktadır.</p>
+            ) : (
+              googleReviews.slice(0, visibleCounts.google).map((item) => (
+                <ReviewCard
+                  key={item.id}
+                  item={item}
+                  replies={replies}
+                  onAddReply={handleAddReply}
+                />
+              ))
+            )}
+          </div>
+
+          {!googleLoading && googleReviews.length > visibleCounts.google && (
+            <div className="flex justify-center mt-4">
+              <Button 
+                onClick={() => setVisibleCounts(prev => ({ ...prev, google: prev.google + 3 }))}
+                variant="outline"
+                className="px-8 py-3 text-[11px] font-bold tracking-[0.15em] border border-[#bb9743]/40 text-[#bb9743] hover:text-[#dcb35c] hover:border-[#bb9743] rounded-full transition-all duration-300 cursor-pointer"
+              >
+                Daha Fazla Google Yorumu Göster
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* ── 3. VISITOR BOOK SECTION ── */}
+        <div className="max-w-4xl mx-auto flex flex-col gap-6">
+          <h3 className="font-serif text-xl sm:text-2xl text-[#bb9743] tracking-wider mb-2 flex items-center gap-2.5 font-bold border-b border-[#bb9743]/20 pb-3">
+            <Award className="w-5.5 h-5.5 text-[#bb9743]" />
+            Ziyaretçi Defterinden Süzülen Satırlar
+          </h3>
+
+          <div className="grid grid-cols-1 gap-6">
+            {dbLoading ? (
+              <div className="flex flex-col items-center justify-center py-10 gap-2">
+                <Loader2 className="w-6 h-6 animate-spin text-[#bb9743]" />
+                <span className="text-xs text-stone-500">Ziyaretçi defteri yükleniyor...</span>
+              </div>
+            ) : getDefterReviews().length === 0 ? (
               <div className="bg-[#1b191a]/40 border border-[#bb9743]/10 rounded-2xl p-10 text-center flex flex-col items-center gap-3">
                 <MessageSquare className="w-8 h-8 text-[#bb9743]/30" />
-                <p className="text-stone-500 text-sm font-sans font-light">
-                  {activeTab === "google" 
-                    ? "Doğrulanmış Google yorumu bulunmamaktadır. API entegrasyonu hazırlandığında burası güncellenecektir." 
-                    : "Seyahat platformu incelemesi bulunmamaktadır. API entegrasyonu hazırlandığında burası güncellenecektir."}
-                </p>
+                <p className="text-stone-500 text-sm font-sans font-light">Ziyaretçi defteri henüz boş.</p>
               </div>
             ) : (
-              getActiveReviews().map((item) => (
+              getDefterReviews().slice(0, visibleCounts.defter).map((item) => (
                 <ReviewCard
                   key={item.id || item._id}
                   item={item}
@@ -626,20 +634,16 @@ export default function YorumlarPage() {
             )}
           </div>
 
-          {hasMore() ? (
-            <div className="flex justify-center mt-8">
+          {!dbLoading && getDefterReviews().length > visibleCounts.defter && (
+            <div className="flex justify-center mt-6">
               <Button 
-                onClick={handleShowMore}
+                onClick={() => setVisibleCounts(prev => ({ ...prev, defter: prev.defter + 3 }))}
                 variant="outline"
                 className="px-10 py-4 text-xs font-bold tracking-[0.2em] border-2 border-[#bb9743]/60 text-[#bb9743] hover:text-[#dcb35c] hover:border-[#bb9743] rounded-full transition-all duration-300 shadow-md cursor-pointer"
               >
-                Daha Fazla Göster
+                Daha Fazla Ziyaretçi Yorumu Göster
               </Button>
             </div>
-          ) : (
-            <p className="text-stone-500 text-xs text-center font-sans tracking-wider mt-4">
-              ✦ Bu kategorideki tüm yorumlar yüklenmiştir.
-            </p>
           )}
         </div>
 
@@ -660,15 +664,15 @@ export default function YorumlarPage() {
           </h3>
           
           <p className="text-sm md:text-base text-stone-300 font-sans leading-relaxed font-normal mb-8 relative z-10">
-            Sergi veya atölye deneyiminiz hakkındaki değerli düşüncelerinizi bizimle paylaşın. İsterseniz bir fotoğraf da ekleyebilirsiniz. Gönderilen yorumlar moderasyon onayından sonra defterimizdeki yerini alacaktır.
+            Sergi veya atölye deneyiminiz hakkındaki değerli düşüncelerinizi bizimle paylaşın. İsterseniz bir fotoğraf da ekleyebilirsiniz. Gönderilen yorumlar anında defterimizdeki yerini alacaktır.
           </p>
 
           {success && (
             <div className="bg-[#bb9743]/5 border border-[#bb9743]/20 p-5 text-stone-200 text-xs font-normal leading-relaxed mb-8 rounded-xl flex items-start gap-2.5 relative z-10">
               <ShieldCheck className="w-5.5 h-5.5 text-[#bb9743] shrink-0 mt-0.5" />
               <div>
-                <span className="text-[#bb9743] font-serif font-bold text-sm block mb-1">Düşünceleriniz Kaydedildi!</span>
-                Değerli yorumunuz başarıyla alındı. Sanatçı onayından sonra ziyaretçi defterimizde yerini alacaktır.
+                <span className="text-[#bb9743] font-serif font-bold text-sm block mb-1">Yorumunuz Eklendi!</span>
+                Değerli yorumunuz başarıyla kaydedildi ve ziyaretçi defterimize eklendi.
               </div>
             </div>
           )}

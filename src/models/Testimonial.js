@@ -10,8 +10,8 @@ const TestimonialSchema = new mongoose.Schema(
     location: { type: String },
     image: { type: String, default: "" },
     source: { type: String, default: "site", enum: ["site", "old_site", "admin"] },
-    approved: { type: Boolean, default: false },
-    status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
+    approved: { type: Boolean, default: true },
+    status: { type: String, enum: ["pending", "approved", "rejected"], default: "approved" },
     featured: { type: Boolean, default: false },
     replies: [
       {

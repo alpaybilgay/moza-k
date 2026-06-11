@@ -668,12 +668,7 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const filteredTestimonials = testimonials.filter(t => {
-    if (testimonialFilter === "pending") return t.status === "pending" || (!t.approved && t.status !== "rejected");
-    if (testimonialFilter === "approved") return t.status === "approved" || t.approved;
-    if (testimonialFilter === "rejected") return t.status === "rejected";
-    return true;
-  });
+  const filteredTestimonials = testimonials;
 
   // ==========================================
   // 3. BLOGS CRUD STATE
@@ -1190,28 +1185,6 @@ export default function AdminDashboardPage() {
                 </button>
               </div>
             </div>
-
-            {/* Moderation Status Filters */}
-            <div className="flex gap-2 bg-slate-950 border border-stone-850 p-1 rounded-lg self-start">
-              <button 
-                onClick={() => setTestimonialFilter("pending")}
-                className={`px-3 py-1.5 text-sm tracking-wider uppercase font-extrabold rounded-md transition-all cursor-pointer ${testimonialFilter === "pending" ? "bg-[#bb9743] text-slate-950" : "text-stone-400 hover:text-stone-200"}`}
-              >
-                Bekleyenler
-              </button>
-              <button 
-                onClick={() => setTestimonialFilter("approved")}
-                className={`px-3 py-1.5 text-sm tracking-wider uppercase font-extrabold rounded-md transition-all cursor-pointer ${testimonialFilter === "approved" ? "bg-[#bb9743] text-slate-950" : "text-stone-400 hover:text-stone-200"}`}
-              >
-                Onaylananlar
-              </button>
-              <button 
-                onClick={() => setTestimonialFilter("rejected")}
-                className={`px-3 py-1.5 text-sm tracking-wider uppercase font-extrabold rounded-md transition-all cursor-pointer ${testimonialFilter === "rejected" ? "bg-[#bb9743] text-slate-950" : "text-stone-400 hover:text-stone-200"}`}
-              >
-                Reddedilenler
-              </button>
-            </div>
           </div>
 
 
@@ -1224,7 +1197,7 @@ export default function AdminDashboardPage() {
             <div className="bg-slate-900 border border-stone-800 p-12 text-center flex flex-col items-center gap-3 rounded-xl">
               <MessageSquare className="w-8 h-8 text-stone-600" />
               <h3 className="font-sans text-stone-300 text-sm font-semibold">Gösterilecek Yorum Bulunmuyor</h3>
-              <p className="text-stone-500 text-xs font-light max-w-sm">Bu filtre kategorisine ait herhangi bir ziyaretçi yorumu kaydı bulunmamaktadır.</p>
+              <p className="text-stone-500 text-xs font-light max-w-sm">Sistemde kayıtlı herhangi bir ziyaretçi yorumu bulunmamaktadır.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4">
@@ -1252,27 +1225,9 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div className="flex sm:flex-col items-end gap-2 shrink-0 justify-center">
-                    <div className="flex gap-2">
-                      {t.status !== "approved" && (
-                        <button 
-                          onClick={() => handleTestimonialStatus(t._id, "approved")}
-                          className="px-3 py-1.5 border border-green-500/20 text-green-450 hover:bg-green-500/10 text-[10px] uppercase font-bold tracking-wider rounded-lg cursor-pointer bg-green-950/20"
-                        >
-                          Onayla
-                        </button>
-                      )}
-                      {t.status !== "rejected" && (
-                        <button 
-                          onClick={() => handleTestimonialStatus(t._id, "rejected")}
-                          className="px-3 py-1.5 border border-red-500/20 text-red-400 hover:bg-red-500/10 text-[10px] uppercase font-bold tracking-wider rounded-lg cursor-pointer bg-red-950/20"
-                        >
-                          Reddet
-                        </button>
-                      )}
-                    </div>
                     <button 
                       onClick={() => handleDeleteTestimonial(t._id)}
-                      className="text-stone-400 hover:text-red-400 text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer font-sans font-bold p-1 mt-1"
+                      className="text-stone-400 hover:text-red-400 text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer font-sans font-bold p-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" /> Yorumu Sil
                     </button>
