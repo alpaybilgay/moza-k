@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import dbConnect from "../../../../lib/db";
+import dbConnect, { handleApiError } from "../../../../lib/db";
 import PressItem from "../../../../models/PressItem";
 import { verifyAdmin } from "../../../../lib/auth";
 
@@ -20,8 +19,7 @@ export async function GET(req) {
     const press = await PressItem.find({}).sort({ date: -1 });
     return NextResponse.json({ success: true, press });
   } catch (error) {
-    console.error("GET /api/admin/press error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "GET /api/admin/press");
   }
 }
 
@@ -74,7 +72,6 @@ export async function POST(req) {
 
     return NextResponse.json({ success: true, pressItem });
   } catch (error) {
-    console.error("POST /api/admin/press error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "POST /api/admin/press");
   }
 }

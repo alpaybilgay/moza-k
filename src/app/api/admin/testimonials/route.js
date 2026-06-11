@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import dbConnect from "../../../../lib/db";
+import dbConnect, { handleApiError } from "../../../../lib/db";
 import Testimonial from "../../../../models/Testimonial";
 import { verifyAdmin } from "../../../../lib/auth";
 
@@ -20,8 +19,7 @@ export async function GET(req) {
     const testimonials = await Testimonial.find({}).sort({ createdAt: -1 });
     return NextResponse.json({ success: true, testimonials });
   } catch (error) {
-    console.error("GET /api/admin/testimonials error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "GET /api/admin/testimonials");
   }
 }
 
@@ -78,7 +76,6 @@ export async function POST(req) {
 
     return NextResponse.json({ success: true, testimonial });
   } catch (error) {
-    console.error("POST /api/admin/testimonials error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "POST /api/admin/testimonials");
   }
 }

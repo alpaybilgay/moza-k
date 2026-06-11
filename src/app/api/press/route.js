@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import dbConnect from "../../../lib/db";
+import dbConnect, { handleApiError } from "../../../lib/db";
 import PressItem from "../../../models/PressItem";
 import { mockPress } from "../../../data/mockPress";
 
@@ -35,7 +34,6 @@ export async function GET() {
     const press = await PressItem.find({ isPublished: { $ne: false } }).sort({ date: -1 });
     return NextResponse.json({ success: true, press });
   } catch (error) {
-    console.error("GET /api/press error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "GET /api/press");
   }
 }

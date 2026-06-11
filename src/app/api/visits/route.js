@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import dbConnect from "../../../lib/db";
+import dbConnect, { handleApiError } from "../../../lib/db";
 import Visit from "../../../models/Visit";
 
 // Generate dummy visits for analytics showcase in mock mode
@@ -159,7 +158,6 @@ export async function POST(req) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("POST /api/visits error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "POST /api/visits");
   }
 }

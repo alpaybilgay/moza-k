@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import dbConnect from "../../../../../lib/db";
+import dbConnect, { handleApiError } from "../../../../../lib/db";
 import Experience from "../../../../../models/Experience";
 import { verifyAdmin } from "../../../../../lib/auth";
 
@@ -40,8 +39,7 @@ export async function PATCH(req, { params }) {
 
     return NextResponse.json({ success: true, experience });
   } catch (error) {
-    console.error("PATCH /api/admin/experiences/[id] error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "PATCH /api/admin/experiences/[id]");
   }
 }
 
@@ -70,7 +68,6 @@ export async function DELETE(req, { params }) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("DELETE /api/admin/experiences/[id] error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "DELETE /api/admin/experiences/[id]");
   }
 }

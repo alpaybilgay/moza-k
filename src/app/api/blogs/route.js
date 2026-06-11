@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import dbConnect from "../../../lib/db";
+import dbConnect, { handleApiError } from "../../../lib/db";
 import Blog from "../../../models/Blog";
 import { mockBlogs } from "../../../data/mockBlogs";
 
@@ -36,7 +35,6 @@ export async function GET() {
     const blogs = await Blog.find({ published: true }).sort({ date: -1 });
     return NextResponse.json({ success: true, blogs });
   } catch (error) {
-    console.error("GET /api/blogs error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "GET /api/blogs");
   }
 }

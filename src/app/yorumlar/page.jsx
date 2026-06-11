@@ -14,7 +14,8 @@ import {
   CornerDownRight,
   ImagePlus,
   X,
-  Loader2
+  Loader2,
+  AlertTriangle
 } from "lucide-react";
 import Container from "../../components/common/Container";
 import SectionTitle from "../../components/common/SectionTitle";
@@ -241,6 +242,7 @@ export default function YorumlarPage() {
   const [success, setSuccess] = useState(false);
   const [dbTestimonials, setDbTestimonials] = useState([]);
   const [dbLoading, setDbLoading] = useState(true);
+  const [dbError, setDbError] = useState(false);
   const [googleReviews, setGoogleReviews] = useState([]);
   const [googleLoading, setGoogleLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -263,10 +265,11 @@ export default function YorumlarPage() {
   // ── Fetch ──────────────────────────────────────────────────────────────────
   const fetchDbTestimonials = async () => {
     setDbLoading(true);
+    setDbError(false);
     try {
       const res = await fetch("/api/testimonials");
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         const remoteTestimonials = data.testimonials || [];
         setDbTestimonials(remoteTestimonials);
 
@@ -283,9 +286,12 @@ export default function YorumlarPage() {
         } catch (e) {
           console.error("Local storage sync error:", e);
         }
+      } else {
+        setDbError(true);
       }
     } catch (err) {
       console.error("Testimonials fetch error:", err);
+      setDbError(true);
     } finally {
       setDbLoading(false);
     }
@@ -616,6 +622,18 @@ export default function YorumlarPage() {
               <div className="flex flex-col items-center justify-center py-10 gap-2">
                 <Loader2 className="w-6 h-6 animate-spin text-[#bb9743]" />
                 <span className="text-xs text-stone-500">Ziyaretçi defteri yükleniyor...</span>
+              </div>
+            ) : dbError ? (
+              <div className="max-w-md mx-auto bg-[#1b191a]/85 border border-red-500/20 p-8 rounded-2xl text-center flex flex-col items-center gap-4 shadow-2xl mt-6 w-full">
+                <AlertTriangle className="w-10 h-10 text-red-400" />
+                <h3 className="font-serif text-[#F2EFE9] text-base font-bold">Yorumlar Yüklenemedi</h3>
+                <p className="text-stone-400 text-xs font-light leading-relaxed">Bağlantı sorunu nedeniyle ziyaretçi defteri yüklenemedi. Lütfen tekrar deneyin.</p>
+                <button 
+                  onClick={fetchDbTestimonials} 
+                  className="px-6 py-2 border border-[#bb9743]/40 text-[#bb9743] hover:bg-[#bb9743]/20 text-xs font-bold tracking-wider rounded-full transition-colors cursor-pointer"
+                >
+                  Yeniden Dene
+                </button>
               </div>
             ) : getDefterReviews().length === 0 ? (
               <div className="bg-[#1b191a]/40 border border-[#bb9743]/10 rounded-2xl p-10 text-center flex flex-col items-center gap-3">

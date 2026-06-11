@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import dbConnect from "../../../../lib/db";
+import dbConnect, { handleApiError } from "../../../../lib/db";
 import Experience from "../../../../models/Experience";
 
 export async function GET(req, { params }) {
@@ -21,7 +21,6 @@ export async function GET(req, { params }) {
     }
     return NextResponse.json({ success: true, experience });
   } catch (error) {
-    console.error("GET /api/experiences/[id] hatası:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "GET /api/experiences/[id]");
   }
 }

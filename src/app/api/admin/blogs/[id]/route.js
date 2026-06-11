@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import dbConnect from "../../../../../lib/db";
+import dbConnect, { handleApiError } from "../../../../../lib/db";
 import Blog from "../../../../../models/Blog";
 import { verifyAdmin } from "../../../../../lib/auth";
 
@@ -75,8 +74,7 @@ export async function PATCH(req, { params }) {
     await blog.save();
     return NextResponse.json({ success: true, blog });
   } catch (error) {
-    console.error("PATCH /api/admin/blogs/:id error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "PATCH /api/admin/blogs/[id]");
   }
 }
 
@@ -105,7 +103,6 @@ export async function DELETE(req, { params }) {
 
     return NextResponse.json({ success: true, message: "Yazı silindi." });
   } catch (error) {
-    console.error("DELETE /api/admin/blogs/:id error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "DELETE /api/admin/blogs/[id]");
   }
 }

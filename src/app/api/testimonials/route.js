@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import dbConnect from "../../../lib/db";
+import dbConnect, { handleApiError } from "../../../lib/db";
 import Testimonial from "../../../models/Testimonial";
 import { mockTestimonials } from "../../../data/mockTestimonials";
 
@@ -59,8 +58,7 @@ export async function GET() {
 
     return NextResponse.json({ success: true, testimonials });
   } catch (error) {
-    console.error("GET /api/testimonials error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "GET /api/testimonials");
   }
 }
 
@@ -113,7 +111,6 @@ export async function POST(req) {
 
     return NextResponse.json({ success: true, testimonial });
   } catch (error) {
-    console.error("POST /api/testimonials error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "POST /api/testimonials");
   }
 }

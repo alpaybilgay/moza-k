@@ -22,7 +22,8 @@ import {
   FileText,
   AlertTriangle,
   ImagePlus,
-  Loader2
+  Loader2,
+  X
 } from "lucide-react";
 // Reusable image uploader + media gallery selector with canvas image compression
 // Aggressive canvas resizing and Jpeg compression utility
@@ -501,14 +502,18 @@ export default function AdminDashboardPage() {
   });
 
   const fetchSummary = async () => {
+    setErrorMsg("");
     try {
       const res = await fetch("/api/admin/visits/summary", { headers: getHeaders() });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setSummary(data.summary);
+      } else {
+        setErrorMsg(data.error || "İstatistik verileri yüklenemedi. Veritabanı bağlantısını kontrol edin.");
       }
     } catch (err) {
       console.error("Fetch summary error:", err);
+      setErrorMsg("İstatistik verileri yüklenirken bağlantı sorunu oluştu.");
     }
   };
 
@@ -619,14 +624,18 @@ export default function AdminDashboardPage() {
 
   const fetchTestimonials = async () => {
     setLoading(true);
+    setErrorMsg("");
     try {
       const res = await fetch("/api/admin/testimonials", { headers: getHeaders() });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setTestimonials(data.testimonials || []);
+      } else {
+        setErrorMsg(data.error || "Yorumlar yüklenemedi. Veritabanı bağlantısını kontrol edin.");
       }
     } catch (err) {
       console.error("Fetch testimonials error:", err);
+      setErrorMsg("Yorumlar yüklenirken bağlantı sorunu oluştu.");
     } finally {
       setLoading(false);
     }
@@ -691,14 +700,18 @@ export default function AdminDashboardPage() {
 
   const fetchBlogs = async () => {
     setLoading(true);
+    setErrorMsg("");
     try {
       const res = await fetch("/api/admin/blogs", { headers: getHeaders() });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setBlogs(data.blogs || []);
+      } else {
+        setErrorMsg(data.error || "Yazılar yüklenemedi. Veritabanı bağlantısını kontrol edin.");
       }
     } catch (err) {
       console.error("Fetch blogs error:", err);
+      setErrorMsg("Yazılar yüklenirken bağlantı sorunu oluştu.");
     } finally {
       setLoading(false);
     }
@@ -806,14 +819,18 @@ export default function AdminDashboardPage() {
 
   const fetchPress = async () => {
     setLoading(true);
+    setErrorMsg("");
     try {
       const res = await fetch("/api/admin/press", { headers: getHeaders() });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setPress(data.press || []);
+      } else {
+        setErrorMsg(data.error || "Haberler yüklenemedi. Veritabanı bağlantısını kontrol edin.");
       }
     } catch (err) {
       console.error("Fetch press error:", err);
+      setErrorMsg("Haberler yüklenirken bağlantı sorunu oluştu.");
     } finally {
       setLoading(false);
     }
@@ -917,14 +934,18 @@ export default function AdminDashboardPage() {
 
   const fetchAdminExperiences = async () => {
     setExperiencesLoading(true);
+    setErrorMsg("");
     try {
       const res = await fetch("/api/admin/experiences", { headers: getHeaders() });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setExperiences(data.experiences || []);
+      } else {
+        setErrorMsg(data.error || "Etkinlikler yüklenemedi. Veritabanı bağlantısını kontrol edin.");
       }
     } catch (err) {
       console.error("Fetch experiences error:", err);
+      setErrorMsg("Etkinlikler yüklenirken bağlantı sorunu oluştu.");
     } finally {
       setExperiencesLoading(false);
     }
@@ -1034,6 +1055,22 @@ export default function AdminDashboardPage() {
   return (
     <AdminLayout activeTab={activeTab} setActiveTab={setActiveTab}>
       
+      {errorMsg && (
+        <div className="bg-red-950/80 border border-red-500/30 text-red-200 text-xs py-3.5 px-4 rounded-xl flex items-center justify-between mb-6 text-left shadow-lg">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 animate-pulse" />
+            <span className="font-sans font-medium">{errorMsg}</span>
+          </div>
+          <button 
+            onClick={() => setErrorMsg("")} 
+            className="text-red-400 hover:text-red-300 cursor-pointer p-0.5 rounded hover:bg-red-900/30 transition-colors"
+            aria-label="Kapat"
+          >
+            <X className="w-4 h-4 shrink-0" />
+          </button>
+        </div>
+      )}
+
       {/* 1. DASHBOARD VIEW */}
       {activeTab === "dashboard" && (
         <div className="flex flex-col gap-8">

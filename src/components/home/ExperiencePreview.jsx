@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Clock, Users, ArrowRight } from "lucide-react";
+import { Clock, Users, ArrowRight, AlertTriangle } from "lucide-react";
 import Container from "../common/Container";
 import SectionTitle from "../common/SectionTitle";
 import Button from "../common/Button";
@@ -9,22 +9,29 @@ import Button from "../common/Button";
 export default function ExperiencePreview() {
   const [experiences, setExperiences] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
 
-  useEffect(() => {
-    const fetchExperiences = async () => {
-      try {
-        const res = await fetch("/api/experiences");
-        const data = await res.json();
-        if (data.success) {
-          setExperiences(data.experiences || []);
-        }
-      } catch (err) {
-        console.error("Fetch experiences error:", err);
-      } finally {
-        setLoading(false);
+  const fetchExperiences = async () => {
+    setLoading(true);
+    setError(false);
+    try {
+      const res = await fetch("/api/experiences");
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setExperiences(data.experiences || []);
+      } else {
+        setError(true);
       }
-    };
+    } catch (err) {
+      console.error("Fetch experiences error:", err);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchExperiences();
   }, []);
 
@@ -57,6 +64,18 @@ export default function ExperiencePreview() {
           <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
             <div className="w-8 h-8 border-2 border-amber-500/20 border-t-amber-500 rounded-full animate-spin" />
             <p className="text-stone-500 text-xs font-light">Etkinlikler yükleniyor...</p>
+          </div>
+        ) : error ? (
+          <div className="max-w-md mx-auto bg-[#1b191a]/85 border border-red-500/20 p-8 rounded-2xl text-center flex flex-col items-center gap-5 shadow-2xl mt-10">
+            <AlertTriangle className="w-10 h-10 text-red-400" />
+            <h3 className="font-serif text-[#F2EFE9] text-lg font-bold">Etkinlikler Yüklenemedi</h3>
+            <p className="text-stone-400 text-xs font-light leading-relaxed">İçerikler alınırken bir bağlantı sorunu oluştu. Lütfen bağlantınızı kontrol edip tekrar deneyin.</p>
+            <button 
+              onClick={fetchExperiences} 
+              className="px-6 py-2 border border-[#bb9743]/40 text-[#bb9743] hover:bg-[#bb9743]/20 text-xs font-bold tracking-wider rounded-full transition-colors cursor-pointer"
+            >
+              Yeniden Dene
+            </button>
           </div>
         ) : experiences.length === 0 ? (
           <p className="text-stone-500 text-xs sm:text-sm italic font-sans py-12 text-center">Kayıtlı etkinlik bulunmuyor.</p>

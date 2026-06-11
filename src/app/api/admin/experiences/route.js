@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import dbConnect from "../../../../lib/db";
+import dbConnect, { handleApiError } from "../../../../lib/db";
 import Experience from "../../../../models/Experience";
 import { verifyAdmin } from "../../../../lib/auth";
 
@@ -20,8 +19,7 @@ export async function GET(req) {
     const experiences = await Experience.find({}).sort({ order: 1 });
     return NextResponse.json({ success: true, experiences });
   } catch (error) {
-    console.error("GET /api/admin/experiences error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "GET /api/admin/experiences");
   }
 }
 
@@ -77,7 +75,6 @@ export async function POST(req) {
 
     return NextResponse.json({ success: true, experience });
   } catch (error) {
-    console.error("POST /api/admin/experiences error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "POST /api/admin/experiences");
   }
 }

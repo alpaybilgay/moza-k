@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import dbConnect from "../../../../../lib/db";
+import dbConnect, { handleApiError } from "../../../../../lib/db";
 import Visit from "../../../../../models/Visit";
 import { verifyAdmin } from "../../../../../lib/auth";
 
@@ -85,7 +84,7 @@ export async function GET(req) {
       { $limit: 10 }
     ]);
 
-    // Build last 7 days date list
+    // Daily stats query
     const dailyStatsData = await Visit.aggregate([
       { $match: { visitedAt: { $gte: sevenDaysAgo } } },
       {
@@ -102,8 +101,7 @@ export async function GET(req) {
     const dailyStats = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
-      // Format as YYYY-MM-DD in local time
-      const offset = 3 * 60 * 60 * 1000; // Local timezone offset +03:00
+      const offset = 3 * 60 * 60 * 1000;
       const localD = new Date(d.getTime() + offset);
       const dayStr = localD.toISOString().split("T")[0];
       dailyStats.push({
@@ -125,7 +123,6 @@ export async function GET(req) {
       }
     });
   } catch (error) {
-    console.error("GET /api/admin/visits/summary error:", error);
-    return NextResponse.json({ success: false, error: "Sunucu hatası." }, { status: 500 });
+    return handleApiError(error, "GET /api/admin/visits/summary");
   }
 }
