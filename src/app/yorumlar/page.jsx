@@ -80,13 +80,18 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
 
   return (
     <div className="bg-[#1b191a]/80 border border-[#bb9743]/10 hover:border-[#bb9743]/25 p-5 md:p-7 shadow-xl rounded-2xl transition-colors duration-300 hover:bg-[#1b191a]/95 relative overflow-hidden text-left">
+      {item.status === "pending" && (
+        <div className="absolute top-0 right-0 bg-[#bb9743]/10 border-b border-l border-[#bb9743]/20 px-3 py-1.5 text-[#bb9743] text-[9px] uppercase font-sans tracking-widest font-extrabold rounded-bl-xl z-20">
+          Onay Bekliyor
+        </div>
+      )}
       <div className="flex items-center justify-between border-b border-[#121011]/60 pb-2.5 mb-3 relative z-10">
         <div className="bg-[#bb9743]/8 border border-[#bb9743]/20 px-3 py-1 rounded-full flex items-center gap-1 shrink-0">
           {[...Array(Math.max(0, Math.min(5, Math.round(item.rating || 5))))].map((_, i) => (
             <Star key={i} className="w-3.5 h-3.5 fill-[#bb9743] text-[#bb9743]" />
           ))}
         </div>
-        <span className="text-[11px] text-[#b5ac98] font-sans tracking-widest uppercase font-bold">
+        <span className="text-[11px] text-[#b5ac98] font-sans tracking-widest uppercase font-bold mr-20">
           {item.date}
         </span>
       </div>
@@ -216,6 +221,7 @@ export default function YorumlarPage() {
   const [dbTestimonials, setDbTestimonials] = useState([]);
   const [dbLoading, setDbLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
+  const [localPendingReviews, setLocalPendingReviews] = useState([]);
 
   const [replies, setReplies] = useState({
     "testimonial-1": [
@@ -238,7 +244,22 @@ export default function YorumlarPage() {
       const res = await fetch("/api/testimonials");
       const data = await res.json();
       if (data.success) {
-        setDbTestimonials(data.testimonials || []);
+        const remoteTestimonials = data.testimonials || [];
+        setDbTestimonials(remoteTestimonials);
+
+        // Sync and clean up localStorage pending reviews if they are now approved and present in dbTestimonials
+        try {
+          const pending = JSON.parse(localStorage.getItem("my_pending_reviews") || "[]");
+          const cleaned = pending.filter(p => 
+            !remoteTestimonials.some(r => r._id === p._id || (r.author === p.author && r.comment === p.comment))
+          );
+          if (cleaned.length !== pending.length) {
+            localStorage.setItem("my_pending_reviews", JSON.stringify(cleaned));
+            setLocalPendingReviews(cleaned);
+          }
+        } catch (e) {
+          console.error("Local storage sync error:", e);
+        }
       }
     } catch (err) {
       console.error("Testimonials fetch error:", err);
@@ -250,6 +271,12 @@ export default function YorumlarPage() {
   useEffect(() => {
     setMounted(true);
     fetchDbTestimonials();
+    try {
+      const pending = JSON.parse(localStorage.getItem("my_pending_reviews") || "[]");
+      setLocalPendingReviews(pending);
+    } catch (e) {
+      console.error("Local storage load error:", e);
+    }
   }, []);
 
   useEffect(() => {
@@ -322,6 +349,16 @@ export default function YorumlarPage() {
       const data = await res.json();
       if (data.success) {
         setSuccess(true);
+        if (data.testimonial) {
+          try {
+            const pendingList = JSON.parse(localStorage.getItem("my_pending_reviews") || "[]");
+            pendingList.unshift(data.testimonial); // add to top
+            localStorage.setItem("my_pending_reviews", JSON.stringify(pendingList));
+            setLocalPendingReviews(pendingList);
+          } catch (e) {
+            console.error("Local storage save error:", e);
+          }
+        }
         setFormData({ author: "", role: "", comment: "", rating: 5, location: "" });
         setFormImage("");
         setFormImagePreview("");
@@ -351,10 +388,16 @@ export default function YorumlarPage() {
     }));
   };
 
-  // ── Guest book carousel: approved testimonials WITH an image ──────────────
-  const guestBookPages = dbTestimonials.filter(
-    (t) => t.image && t.image.trim() !== "" && (t.status === "approved" || t.approved)
+  // ── Guest book carousel: approved & pending testimonials WITH an image ──────
+  const pendingImageReviews = localPendingReviews.filter(
+    (t) => t.image && t.image.trim() !== ""
   );
+  const guestBookPages = [
+    ...pendingImageReviews,
+    ...dbTestimonials.filter(
+      (t) => t.image && t.image.trim() !== "" && (t.status === "approved" || t.approved)
+    )
+  ];
   const hasGuestBookPages = guestBookPages.length > 0;
   const currentPageData = hasGuestBookPages ? guestBookPages[currentBookPage % guestBookPages.length] : null;
 
@@ -388,7 +431,10 @@ export default function YorumlarPage() {
     const dbTextTestimonials = dbTestimonials.filter(
       (t) => (!t.image || t.image.trim() === "") && (t.status === "approved" || t.approved)
     );
-    return [...dbTextTestimonials, ...oldSiteReviews];
+    const pendingTextReviews = localPendingReviews.filter(
+      (t) => !t.image || t.image.trim() === ""
+    );
+    return [...pendingTextReviews, ...dbTextTestimonials, ...oldSiteReviews];
   };
 
   const getActiveReviews = () => {

@@ -23,7 +23,7 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
 
   return (
     <aside className="w-64 bg-slate-900 border-r border-stone-800 flex flex-col justify-between shrink-0 h-screen sticky top-0">
-      <div className="flex flex-col flex-1">
+      <div className="flex flex-col flex-1 min-h-0">
         {/* Brand header */}
         <div className="p-6 border-b border-stone-850 flex flex-col select-none">
           <span className="font-sans text-xl font-extrabold tracking-[0.15em] text-stone-100">
@@ -35,7 +35,7 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
         </div>
 
         {/* Menu Navigation */}
-        <nav className="p-4 flex flex-col gap-2 flex-1">
+        <nav className="p-4 flex flex-col gap-2 flex-1 overflow-y-auto">
           {menuItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -58,7 +58,7 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
       </div>
 
       {/* Logout button */}
-      <div className="p-4 border-t border-stone-850">
+      <div className="p-4 border-t border-stone-850 shrink-0">
         <button 
           onClick={handleLogout}
           className="w-full flex items-center gap-3 px-4 py-3 text-sm tracking-wider uppercase font-sans font-bold text-stone-400 hover:text-red-400 transition-colors rounded-lg text-left cursor-pointer"
