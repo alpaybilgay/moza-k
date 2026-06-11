@@ -1,2 +1,2 @@
 @AGENTS.md
-deploy trigger
+deploy trigger 2
