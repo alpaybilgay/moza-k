@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import dbConnect, { handleApiError } from "../../../../../lib/db";
 import Testimonial from "../../../../../models/Testimonial";
 import { verifyAdmin } from "../../../../../lib/auth";

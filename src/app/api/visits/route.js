@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import dbConnect, { handleApiError } from "../../../lib/db";
 import Visit from "../../../models/Visit";
 
