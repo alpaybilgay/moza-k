@@ -3,7 +3,7 @@ import Button from "../common/Button";
 import HeroMosaicVisual from "./HeroMosaicVisual";
 
 export default function Hero() {
-  const imageUrl = "/rhapsodos-logo.webp";
+  const imageUrl = "/rhapsodos_original.jpg";
 
   return (
     <section className="relative min-h-[95vh] flex items-start md:items-center justify-start bg-[#231f21] text-[#F2EFE9] pt-24 md:pt-20 overflow-hidden">
