@@ -89,6 +89,21 @@ export async function GET() {
     
     // 5a. Add mock testimonials
     mockTestimonials.forEach(t => {
+      let replies = [];
+      if (t.id === "1") {
+        replies.push({
+          author: "Emine Özkaya",
+          text: "Değerli yorumunuz için çok teşekkür ederim Elif Hanım. Sergi evimizdeki mitolojik anlatıyı hissetmeniz benim için çok kıymetli.",
+          date: "Mayıs 2026"
+        });
+      } else if (t.id === "2") {
+        replies.push({
+          author: "Emine Özkaya",
+          text: "Harika yorumunuz için teşekkürler Burak Bey! Sizleri atölyemizde ağırlamak ve geleneksel yöntemleri paylaşmak çok güzeldi.",
+          date: "Mayıs 2026"
+        });
+      }
+
       allReviews.push({
         author: t.author,
         role: t.role || "Ziyaretçi",
@@ -101,7 +116,7 @@ export async function GET() {
         approved: true,
         status: "approved",
         featured: false,
-        replies: []
+        replies: replies
       });
     });
 

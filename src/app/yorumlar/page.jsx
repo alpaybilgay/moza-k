@@ -64,6 +64,7 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
   const [isReplying, setIsReplying] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [replyAuthor, setReplyAuthor] = useState("");
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const handleSend = () => {
     if (!replyText.trim()) return;
@@ -74,10 +75,12 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
   };
 
   const itemReplies = [...(item.replies || []), ...(replies[item._id || item.id] || [])];
+  const commentText = item.comment || "";
+  const shouldTruncate = commentText.length > 220;
 
   return (
-    <div className="bg-[#1b191a]/80 border border-[#bb9743]/10 hover:border-[#bb9743]/25 p-7 shadow-xl rounded-2xl transition-colors duration-300 hover:bg-[#1b191a]/95 relative overflow-hidden text-left">
-      <div className="flex items-center justify-between border-b border-[#121011]/60 pb-3.5 mb-4 relative z-10">
+    <div className="bg-[#1b191a]/80 border border-[#bb9743]/10 hover:border-[#bb9743]/25 p-5 md:p-7 shadow-xl rounded-2xl transition-colors duration-300 hover:bg-[#1b191a]/95 relative overflow-hidden text-left">
+      <div className="flex items-center justify-between border-b border-[#121011]/60 pb-2.5 mb-3 relative z-10">
         <div className="bg-[#bb9743]/8 border border-[#bb9743]/20 px-3 py-1 rounded-full flex items-center gap-1 shrink-0">
           {[...Array(Math.max(0, Math.min(5, Math.round(item.rating || 5))))].map((_, i) => (
             <Star key={i} className="w-3.5 h-3.5 fill-[#bb9743] text-[#bb9743]" />
@@ -88,12 +91,20 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
         </span>
       </div>
 
-      <p className="font-sans text-stone-100 text-[15px] sm:text-base leading-relaxed mb-5 font-normal pl-2 relative z-10">
-        "{item.comment}"
+      <p className="font-sans text-stone-100 text-[15px] sm:text-base leading-relaxed mb-3.5 font-normal pl-2 relative z-10">
+        "{shouldTruncate && !isExpanded ? `${commentText.substring(0, 220)}...` : commentText}"
+        {shouldTruncate && (
+          <button 
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="text-[#bb9743] hover:text-[#dcb35c] text-xs font-bold font-sans ml-2 uppercase tracking-wider cursor-pointer inline-block"
+          >
+            {isExpanded ? "Daha Az Göster" : "Daha Fazla Oku"}
+          </button>
+        )}
       </p>
 
       {/* Review Footer Section */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-t border-[#121011]/40 pt-3.5 relative z-10">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-t border-[#121011]/40 pt-3 relative z-10">
         <div className="flex flex-col">
           <span className="font-serif text-sm text-[#bb9743] font-bold uppercase tracking-wider">
             {item.author}
@@ -117,7 +128,7 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
       {itemReplies.length > 0 && (
         <div className="flex flex-col gap-4 border-l-2 border-[#bb9743]/20 pl-5 ml-2 mt-4.5">
           {itemReplies.map((reply) => {
-            const isArtist = reply.author.includes("Sanatçı");
+            const isArtist = reply.author.includes("Sanatçı") || reply.author.includes("Emine Özkaya");
             return (
               <div key={reply.id} className="text-left bg-[#121011]/45 p-4 rounded-xl border border-stone-850/40 relative">
                 <div className="flex items-center justify-between mb-2">
@@ -208,10 +219,10 @@ export default function YorumlarPage() {
 
   const [replies, setReplies] = useState({
     "testimonial-1": [
-      { id: "r1", author: "Emine Özkaya Daloğlu (Sanatçı)", date: "Mayıs 2026", text: "Değerli yorumunuz için çok teşekkür ederim Elif Hanım. Sergi evimizdeki mitolojik anlatıyı hissetmeniz benim için çok kıymetli." }
+      { id: "r1", author: "Emine Özkaya", date: "Mayıs 2026", text: "Değerli yorumunuz için çok teşekkür ederim Elif Hanım. Sergi evimizdeki mitolojik anlatıyı hissetmeniz benim için çok kıymetli." }
     ],
     "testimonial-2": [
-      { id: "r2", author: "Emine Özkaya Daloğlu (Sanatçı)", date: "Mayıs 2026", text: "Harika yorumunuz için teşekkürler Burak Bey! Sizleri atölyemizde ağırlamak ve geleneksel yöntemleri paylaşmak çok güzeldi." }
+      { id: "r2", author: "Emine Özkaya", date: "Mayıs 2026", text: "Harika yorumunuz için teşekkürler Burak Bey! Sizleri atölyemizde ağırlamak ve geleneksel yöntemleri paylaşmak çok güzeldi." }
     ]
   });
 
@@ -637,7 +648,7 @@ export default function YorumlarPage() {
                 <label className="text-[11px] tracking-widest text-[#bb9743] uppercase font-sans font-bold">Mesleğiniz / Unvanınız</label>
                 <input 
                   type="text" 
-                  placeholder="örn. Sanat Tarihçisi, Mimar"
+                  placeholder="İsteğe bağlı"
                   value={formData.role}
                   onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                   className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm outline-none rounded-xl focus:border-[#bb9743]/50 focus:ring-1 focus:ring-[#bb9743]/20 transition-all placeholder-stone-600 font-sans"
@@ -647,7 +658,7 @@ export default function YorumlarPage() {
                 <label className="text-[11px] tracking-widest text-[#bb9743] uppercase font-sans font-bold">Şehir / Ülke</label>
                 <input 
                   type="text" 
-                  placeholder="örn. İstanbul, Paris"
+                  placeholder="İsteğe bağlı"
                   value={formData.location}
                   onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                   className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm outline-none rounded-xl focus:border-[#bb9743]/50 focus:ring-1 focus:ring-[#bb9743]/20 transition-all placeholder-stone-600 font-sans"
@@ -683,55 +694,6 @@ export default function YorumlarPage() {
                 onChange={(e) => setFormData({ ...formData, comment: e.target.value })}
                 className="w-full bg-[#231f21] border border-stone-850 text-stone-200 p-4 text-sm outline-none rounded-xl focus:border-[#bb9743]/50 focus:ring-1 focus:ring-[#bb9743]/20 transition-all resize-none placeholder-stone-600 font-sans"
               />
-            </div>
-
-            {/* ── Image upload ── */}
-            <div className="flex flex-col gap-2">
-              <label className="text-[11px] tracking-widest text-[#bb9743] uppercase font-sans font-bold flex items-center gap-1.5">
-                <ImagePlus className="w-3.5 h-3.5" />
-                Fotoğraf Ekle (İsteğe Bağlı)
-              </label>
-
-              {formImagePreview ? (
-                <div className="relative w-full aspect-video max-h-52 rounded-xl overflow-hidden border border-[#bb9743]/20 bg-stone-900">
-                  <img src={formImagePreview} alt="Önizleme" className="w-full h-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={handleRemoveImage}
-                    className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1 transition-colors cursor-pointer"
-                    aria-label="Görseli kaldır"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                  <span className="absolute bottom-2 left-2 bg-black/60 text-[#bb9743] text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded-md font-sans">
-                    ✓ Optimize edildi
-                  </span>
-                </div>
-              ) : (
-                <label className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed border-stone-800 hover:border-[#bb9743]/40 rounded-xl p-6 cursor-pointer transition-colors ${imageUploading ? "opacity-60 pointer-events-none" : ""}`}>
-                  {imageUploading ? (
-                    <>
-                      <Loader2 className="w-6 h-6 text-[#bb9743] animate-spin" />
-                      <span className="text-xs text-stone-400 font-sans">Görsel yükleniyor...</span>
-                    </>
-                  ) : (
-                    <>
-                      <ImagePlus className="w-6 h-6 text-stone-600" />
-                      <span className="text-xs text-stone-400 font-sans text-center">
-                        Bilgisayarınızdan bir fotoğraf seçin<br />
-                        <span className="text-stone-600">JPG, PNG — otomatik optimize edilir</span>
-                      </span>
-                    </>
-                  )}
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleImageFileChange}
-                  />
-                </label>
-              )}
             </div>
 
             <Button 

@@ -161,7 +161,7 @@ for c in parser.comments:
             continue
         r['date'] = format_date(r['datetime'], r['date'])
         
-        author_name = "Emine Özkaya Daloğlu (Sanatçı)" if r['author'].lower() == "rhapsodos" else r['author']
+        author_name = "Emine Özkaya" if r['author'].lower() == "rhapsodos" else r['author']
         # Clean reply (remove fields not needed or simplify)
         clean_r = {
             'author': author_name,

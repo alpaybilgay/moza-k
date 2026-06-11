@@ -4,20 +4,39 @@ import Testimonial from "../../../models/Testimonial";
 import { mockTestimonials } from "../../../data/mockTestimonials";
 
 // Convert mock data to full schema
-const initialMockTestimonials = mockTestimonials.map(t => ({
-  _id: `testimonial-${t.id}`,
-  author: t.author,
-  role: t.role || "Ziyaretçi",
-  comment: t.comment,
-  rating: Number(t.rating) || 5,
-  date: t.date || "Haziran 2026",
-  location: t.location || "",
-  approved: true,
-  status: "approved",
-  featured: false,
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString()
-}));
+const initialMockTestimonials = mockTestimonials.map(t => {
+  let replies = [];
+  if (t.id === "1") {
+    replies.push({
+      id: "r1",
+      author: "Emine Özkaya",
+      text: "Değerli yorumunuz için çok teşekkür ederim Elif Hanım. Sergi evimizdeki mitolojik anlatıyı hissetmeniz benim için çok kıymetli.",
+      date: "Mayıs 2026"
+    });
+  } else if (t.id === "2") {
+    replies.push({
+      id: "r2",
+      author: "Emine Özkaya",
+      text: "Harika yorumunuz için teşekkürler Burak Bey! Sizleri atölyemizde ağırlamak ve geleneksel yöntemleri paylaşmak çok güzeldi.",
+      date: "Mayıs 2026"
+    });
+  }
+  return {
+    _id: `testimonial-${t.id}`,
+    author: t.author,
+    role: t.role || "Ziyaretçi",
+    comment: t.comment,
+    rating: Number(t.rating) || 5,
+    date: t.date || "Haziran 2026",
+    location: t.location || "",
+    approved: true,
+    status: "approved",
+    featured: false,
+    replies,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+});
 
 if (!global.mockTestimonialsStore) {
   global.mockTestimonialsStore = [...initialMockTestimonials];
