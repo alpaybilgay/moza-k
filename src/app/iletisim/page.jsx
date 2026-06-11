@@ -14,6 +14,7 @@ export default function IletisimPage() {
   });
   
   const [sent, setSent] = useState(false);
+  const [isMapActive, setIsMapActive] = useState(false);
 
 
   const handleSubmit = (e) => {
@@ -132,6 +133,7 @@ export default function IletisimPage() {
           {/* Interactive Google Map Section (cols-7) - Highlighted location */}
           <div 
             className="lg:col-span-7 w-full h-[380px] sm:h-[450px] lg:h-[500px] rounded-[28px] border border-[#bb9743]/15 overflow-hidden shadow-2xl relative bg-stone-900"
+            onMouseLeave={() => setIsMapActive(false)}
           >
             {/* Real Interactive Google Maps Embed */}
             <iframe 
@@ -142,8 +144,20 @@ export default function IletisimPage() {
               allowFullScreen="" 
               loading="lazy" 
               referrerPolicy="no-referrer-when-downgrade"
-              className="w-full h-full pointer-events-auto"
+              className={`w-full h-full transition-all duration-300 ${isMapActive ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-80"}`}
             />
+            {/* Interactive Map Overlay to prevent scroll trapping */}
+            {!isMapActive && (
+              <div 
+                onClick={() => setIsMapActive(true)}
+                className="absolute inset-0 bg-[#121011]/60 backdrop-blur-[2px] hover:bg-[#121011]/50 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all duration-300 z-10"
+              >
+                <div className="bg-[#bb9743] hover:bg-[#dcb35c] text-stone-950 px-6 py-3 rounded-full text-xs font-bold font-sans uppercase tracking-[0.15em] transition-all duration-300 shadow-lg">
+                  Haritada Keşfet
+                </div>
+                <p className="text-[11px] text-stone-400 font-sans tracking-wide">Gezinmek ve yakınlaştırmak için dokunun / tıklayın</p>
+              </div>
+            )}
             {/* Direct Directions Button Overlay */}
             <a 
               href="https://maps.google.com/?q=Rhapsodos%20Mozaik%20%C3%87anakkale" 

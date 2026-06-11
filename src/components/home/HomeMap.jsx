@@ -6,6 +6,7 @@ import SectionTitle from "../common/SectionTitle";
 
 export default function HomeMap() {
   const [isInView, setIsInView] = useState(false);
+  const [isMapActive, setIsMapActive] = useState(false);
   const containerRef = useRef(null);
 
   useEffect(() => {
@@ -51,6 +52,7 @@ export default function HomeMap() {
         <div 
           ref={containerRef}
           className="w-full max-w-4xl mx-auto h-[380px] sm:h-[450px] lg:h-[500px] rounded-[28px] border border-[#bb9743]/15 overflow-hidden shadow-2xl relative bg-[#1b191a] mt-14"
+          onMouseLeave={() => setIsMapActive(false)}
         >
           {isInView ? (
             /* Real Interactive Google Maps Embed */
@@ -62,11 +64,24 @@ export default function HomeMap() {
               allowFullScreen="" 
               loading="lazy" 
               referrerPolicy="no-referrer-when-downgrade"
-              className="w-full h-full pointer-events-auto"
+              className={`w-full h-full transition-all duration-300 ${isMapActive ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-80"}`}
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-stone-500 font-sans font-light">
               Harita yükleniyor...
+            </div>
+          )}
+
+          {/* Interactive Map Overlay to prevent scroll trapping */}
+          {!isMapActive && isInView && (
+            <div 
+              onClick={() => setIsMapActive(true)}
+              className="absolute inset-0 bg-[#121011]/60 backdrop-blur-[2px] hover:bg-[#121011]/50 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all duration-300 z-10"
+            >
+              <div className="bg-[#bb9743] hover:bg-[#dcb35c] text-stone-950 px-6 py-3 rounded-full text-xs font-bold font-sans uppercase tracking-[0.15em] transition-all duration-300 shadow-lg">
+                Haritada Keşfet
+              </div>
+              <p className="text-[11px] text-stone-400 font-sans tracking-wide">Gezinmek ve yakınlaştırmak için dokunun / tıklayın</p>
             </div>
           )}
 

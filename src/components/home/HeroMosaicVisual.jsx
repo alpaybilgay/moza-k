@@ -4,6 +4,11 @@ import React, { useState, useMemo } from "react";
 
 export default function HeroMosaicVisual({ imageUrl }) {
   const [isHovered, setIsHovered] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Generate deterministic tile layout parameters for the dense 18x18 mosaic grid (324 tiles)
   const tiles = useMemo(() => {
@@ -107,42 +112,44 @@ export default function HeroMosaicVisual({ imageUrl }) {
             }}
           />
 
-          {/* 18x18 Grid of Mosaic Tiles - Assembles on hover */}
-          <div 
-            className="absolute inset-0 grid pointer-events-none z-10"
-            style={{
-              gridTemplateColumns: "repeat(18, minmax(0, 1fr))",
-              gridTemplateRows: "repeat(18, minmax(0, 1fr))",
-            }}
-          >
-            {tiles.map((tile) => {
-              const style = {
-                backgroundImage: `url('${imageUrl}')`,
-                backgroundSize: "1800% 1800%", // 18x18 tiles grid size mapping
-                backgroundPosition: `${(tile.col * 100) / 17}% ${(tile.row * 100) / 17}%`,
-                transitionProperty: "transform, opacity",
-                transitionDuration: "450ms", // crisp, tactile assembly transition
-                transitionTimingFunction: "cubic-bezier(0.34, 1.56, 0.64, 1)", // easeOutBack snap feel
-                transitionDelay: isHovered ? `${tile.delay}ms` : "0ms", // asymmetric delays (instant disassemble)
-                willChange: isHovered ? "transform, opacity" : "auto",
-                
-                // Scatter outside hover, assemble cleanly inside hover
-                transform: isHovered 
-                  ? "translate3d(0, 0, 0) rotate(0deg) scale(1)" 
-                  : `translate3d(${tile.randomX}, ${tile.randomY}, 0) rotate(${tile.randomRotate}) scale(${tile.randomScale})`,
-                
-                opacity: isHovered ? 0.95 : 0,
-              };
+          {/* 18x18 Grid of Mosaic Tiles - Assembles on hover (only rendered after client-side mount) */}
+          {mounted && (
+            <div 
+              className="absolute inset-0 grid pointer-events-none z-10"
+              style={{
+                gridTemplateColumns: "repeat(18, minmax(0, 1fr))",
+                gridTemplateRows: "repeat(18, minmax(0, 1fr))",
+              }}
+            >
+              {tiles.map((tile) => {
+                const style = {
+                  backgroundImage: `url('${imageUrl}')`,
+                  backgroundSize: "1800% 1800%", // 18x18 tiles grid size mapping
+                  backgroundPosition: `${(tile.col * 100) / 17}% ${(tile.row * 100) / 17}%`,
+                  transitionProperty: "transform, opacity",
+                  transitionDuration: "450ms", // crisp, tactile assembly transition
+                  transitionTimingFunction: "cubic-bezier(0.34, 1.56, 0.64, 1)", // easeOutBack snap feel
+                  transitionDelay: isHovered ? `${tile.delay}ms` : "0ms", // asymmetric delays (instant disassemble)
+                  willChange: isHovered ? "transform, opacity" : "auto",
+                  
+                  // Scatter outside hover, assemble cleanly inside hover
+                  transform: isHovered 
+                    ? "translate3d(0, 0, 0) rotate(0deg) scale(1)" 
+                    : `translate3d(${tile.randomX}, ${tile.randomY}, 0) rotate(${tile.randomRotate}) scale(${tile.randomScale})`,
+                  
+                  opacity: isHovered ? 0.95 : 0,
+                };
 
-              return (
-                <div 
-                  key={tile.id} 
-                  className="w-full h-full border-[0.5px] border-[#bb9743]/15 transition-all duration-300"
-                  style={style}
-                />
-              );
-            })}
-          </div>
+                return (
+                  <div 
+                    key={tile.id} 
+                    className="w-full h-full border-[0.5px] border-[#bb9743]/15 transition-all duration-300"
+                    style={style}
+                  />
+                );
+              })}
+            </div>
+          )}
 
         </div>
       </div>
