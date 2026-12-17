@@ -46,3 +46,11 @@ next-env.d.ts
 # raw logo source files
 /logo-kare.png
 /rhapsodos_.jpg
+
+/.open-next/
+/.wrangler/
+/.dev.vars*
+!/.dev.vars.example
+/visual/
+/private-data/
+/wrangler.production.jsonc
