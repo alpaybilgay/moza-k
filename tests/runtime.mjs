@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { derive } from "../src/lib/password.mjs";
-const base = process.env.ISOLATED_TEST === "1" ? "http://127.0.0.1:8791" : "http://127.0.0.1:8787";
+const base =
+  process.env.ISOLATED_TEST === "1"
+    ? "http://127.0.0.1:8791"
+    : "http://127.0.0.1:4173";
 const { email, password } = JSON.parse(
   fs.readFileSync("private-data/test.json"),
 );
@@ -104,7 +107,13 @@ for (const [key, name, fields, patch] of [
     const res = await fetch(base + url),
       html = await res.text();
     assert.equal(res.status, 200);
-    assert.ok(html.includes(title));
+    assert.ok(html.includes("<title>" + title));
+    assert.ok(html.includes('rel="canonical" href="' + base + url + '"'));
+    assert.match(html, /<h1[^>]*>[^<]*Test /);
+    if (key === "blogs")
+      assert.ok(
+        html.includes("application/ld+json") && html.includes("BlogPosting"),
+      );
     assert.ok(!html.includes("<script>bad()"));
     assert.ok(
       (await (await fetch(base + "/sitemap.xml")).text()).includes(url),

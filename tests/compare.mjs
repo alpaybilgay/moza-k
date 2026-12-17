@@ -2,10 +2,10 @@ import fs from "node:fs";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
 const report = [];
-const source = fs.existsSync("visual/before") ? "visual/before" : "tests/baseline";
-for (const name of fs
-  .readdirSync(source)
-  .filter((n) => n.endsWith(".png"))) {
+const source = fs.existsSync("visual/opennext-845f74c")
+  ? "visual/opennext-845f74c"
+  : "tests/baseline";
+for (const name of fs.readdirSync(source).filter((n) => n.endsWith(".png"))) {
   const [a, b] = [source, "visual/after"].map((dir) =>
     PNG.sync.read(fs.readFileSync(dir + "/" + name)),
   );

@@ -8,13 +8,15 @@
     "start": "npm run preview",
     "lint": "eslint",
     "preview": "vite preview",
-    "migrate": "wrangler d1 migrations apply DB --local",
-    "dry-run": "wrangler deploy --dry-run --no-experimental-provision --no-experimental-auto-create --outdir .wrangler/dry",
+    "migrate": "wrangler d1 migrations apply DB --local --config wrangler.jsonc",
+    "dry-run": "wrangler deploy --dry-run --config dist/rhapsodos_local/wrangler.json --no-experimental-provision --no-experimental-auto-create --outdir .wrangler/dry",
     "test": "node tests/runtime.mjs",
     "deploy": "node scripts/release.mjs deploy",
     "test:browser": "node tests/browser.mjs",
     "test:transfer": "node tests/transfer.mjs",
-    "test:setup": "node tests/setup.mjs"
+    "test:setup": "node tests/setup.mjs",
+    "test:native": "node tests/native.mjs",
+    "test:visual": "node tests/capture.cjs after http://127.0.0.1:4173 && node tests/compare.mjs"
   },
   "dependencies": {
     "hono": "^5.0.3",

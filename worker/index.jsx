@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { StaticRouter } from "react-router";
 import { renderToString, renderToStaticMarkup } from "react-dom/server.browser";
-import { App, resolvePage, pageMeta } from "../src/routes";
+import { App, resolvePage, pageMeta, openGraphTags } from "../src/routes";
 import { api } from "./api.mjs";
 import { content } from "./content-detail.mjs";
 import sitemap from "./sitemap.mjs";
@@ -59,16 +59,7 @@ function Head({ meta }) {
       />
       <link rel="canonical" href={meta.canonical} />
       {og &&
-        Object.entries({
-          title: og.title,
-          description: og.description,
-          locale: og.locale,
-          type: og.type,
-          image: og.images[0].url,
-          "image:width": og.images[0].width,
-          "image:height": og.images[0].height,
-          "image:alt": og.images[0].alt,
-        }).map(([key, val]) => (
+        Object.entries(openGraphTags(og)).map(([key, val]) => (
           <meta key={key} property={"og:" + key} content={val} />
         ))}
     </>
@@ -79,6 +70,23 @@ app.get("*", async (c) => {
   const env = c.get("bindings"),
     path = c.req.path;
   const { route, params } = resolvePage(path);
+  // Cache only public page shells. Private sessions and D1 details never enter this cache.
+  const cacheable =
+    env.LOCAL !== "1" &&
+    c.req.method === "GET" &&
+    !route.kind &&
+    route.path !== "*" &&
+    !route.metadata?.robots &&
+    path === route.path;
+  const cacheKey = cacheable
+    ? new Request(
+        env.SITE_URL + path + "?shell=" + import.meta.env.VITE_BUILD_ID,
+      )
+    : null;
+  if (cacheKey) {
+    const hit = await caches.default.match(cacheKey);
+    if (hit) return hit;
+  }
   const [template, item] = await Promise.all([
     env.ASSETS.fetch(new URL("/index.html", c.req.url)).then((r) => r.text()),
     route.kind ? content(env, route.kind, params.slug || params.id) : null,
@@ -95,7 +103,12 @@ app.get("*", async (c) => {
       <App {...state} />
     </StaticRouter>,
   );
-  return c.html(
+  if (
+    !template.includes("<!--page-body-->") ||
+    !template.includes("<!--page-head-->")
+  )
+    return c.body(null, 503);
+  const response = c.html(
     template
       .replace("<!--page-head-->", () => head)
       .replace("<!--page-body-->", () => body),
@@ -103,8 +116,13 @@ app.get("*", async (c) => {
     {
       "Cache-Control": meta.hidden
         ? "private,no-store"
-        : "public,max-age=0,s-maxage=30",
+        : cacheable
+          ? "public,max-age=0,s-maxage=300"
+          : "no-cache",
     },
   );
+  if (cacheKey)
+    c.executionCtx.waitUntil(caches.default.put(cacheKey, response.clone()));
+  return response;
 });
 export default app;

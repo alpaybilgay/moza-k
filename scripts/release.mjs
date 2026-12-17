@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
+if (fs.existsSync(".env.release")) process.loadEnvFile(".env.release");
 const {
   CLOUDFLARE_ACCOUNT_ID: account_id,
   WORKER_NAME: name,

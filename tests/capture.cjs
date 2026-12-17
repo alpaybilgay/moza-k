@@ -37,8 +37,6 @@ const { chromium } = require("playwright"),
           locale: "tr-TR",
         });
         await page.addInitScript(() => {
-          if (location.port === "3472")
-            localStorage.setItem("adminToken", "visual-fixture");
           Math.random = () => 0.42;
         });
         await page.route("**/*", (r) => {
@@ -55,10 +53,7 @@ const { chromium } = require("playwright"),
               press: [],
               blogs: [],
               reviews: [],
-              testimonials:
-                stage === "after" && u.pathname === "/api/testimonials"
-                  ? reviews
-                  : [],
+              testimonials: u.pathname === "/api/testimonials" ? reviews : [],
               summary: {
                 todayCount: 0,
                 last7DaysCount: 0,

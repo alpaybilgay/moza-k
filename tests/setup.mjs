@@ -19,6 +19,14 @@ fs.writeFileSync(
 );
 execFileSync(
   "node_modules/.bin/wrangler",
-  ["d1", "execute", "DB", "--local", "--file=private-data/test.sql"],
+  [
+    "d1",
+    "execute",
+    "DB",
+    "--local",
+    "--config",
+    "wrangler.jsonc",
+    "--file=private-data/test.sql",
+  ],
   { stdio: "inherit" },
 );

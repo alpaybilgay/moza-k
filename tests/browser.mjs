@@ -2,7 +2,10 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 const creds = JSON.parse(fs.readFileSync("private-data/test.json"));
-const base = process.env.ISOLATED_TEST === "1" ? "http://127.0.0.1:8791" : "http://127.0.0.1:8787";
+const base =
+  process.env.ISOLATED_TEST === "1"
+    ? "http://127.0.0.1:8791"
+    : "http://127.0.0.1:4173";
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
 });

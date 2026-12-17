@@ -34,6 +34,20 @@ function Missing() {
   return <h1>404</h1>;
 }
 export const resolvePage = (path) => matchRoutes(pages, path).at(-1);
+export function openGraphTags(og) {
+  if (!og) return {};
+  const image = og.images[0];
+  return {
+    title: og.title,
+    description: og.description,
+    locale: og.locale,
+    type: og.type,
+    image: image.url,
+    "image:width": image.width,
+    "image:height": image.height,
+    "image:alt": image.alt,
+  };
+}
 export function pageMeta(path, item, site) {
   const { route } = resolvePage(path);
   let meta = route.metadata || base;
@@ -49,7 +63,7 @@ export function pageMeta(path, item, site) {
   return {
     ...meta,
     missing,
-    canonical: new URL(path, site).href,
+    canonical: site + path,
     hidden: !!meta.robots || missing,
   };
 }
@@ -69,12 +83,24 @@ export function App({ item, site }) {
     document.querySelector("meta[name=robots]").content = meta.hidden
       ? "noindex, nofollow"
       : "index, follow";
-    if (pathname !== "/")
-      document
-        .querySelectorAll('meta[property^="og:"]')
-        .forEach((node) => node.remove());
+    document
+      .querySelectorAll('meta[property^="og:"]')
+      .forEach((node) => node.remove());
+    for (const [key, value] of Object.entries(openGraphTags(meta.openGraph))) {
+      const node = document.createElement("meta");
+      node.setAttribute("property", "og:" + key);
+      node.content = value;
+      document.head.append(node);
+    }
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [pathname, meta.title, meta.description, meta.canonical, meta.hidden]);
+  }, [
+    pathname,
+    meta.title,
+    meta.description,
+    meta.canonical,
+    meta.hidden,
+    meta.openGraph,
+  ]);
   return (
     <RootLayout>
       {pathname.startsWith("/admin") ? <AdminLayout>{page}</AdminLayout> : page}
