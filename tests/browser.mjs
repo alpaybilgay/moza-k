@@ -65,6 +65,21 @@ try {
     };
     const data = await save("POST");
     const row = page.locator("tr").filter({ hasText: title });
+    if (kind === "blogs") {
+      const search = page.getByPlaceholder(
+        "Başlığa veya kategoriye göre ara...",
+      );
+      await search.fill("no-match-" + crypto.randomUUID());
+      await row.waitFor({ state: "detached" });
+      await search.fill(title);
+      await row.waitFor();
+      await page.locator("select").selectOption("draft");
+      await row.waitFor({ state: "detached" });
+      await page.locator("select").selectOption("published");
+      await row.waitFor();
+      await search.fill("");
+      console.log("PASS blog search and publication filter");
+    }
     await row.getByTitle("Düzenle").click();
     await page
       .getByPlaceholder(placeholder, { exact: true })
@@ -106,15 +121,28 @@ try {
     await row.waitFor({ state: "detached" });
     console.log("PASS browser CRUD", kind);
   }
-  const create = await page.request.post(base + "/api/testimonials", {
-    headers: { origin: base },
-    data: { author: "Test", comment: "Browser moderation" },
+  const review = "Browser moderation " + crypto.randomUUID();
+  const guest = await browser.newPage({
+    viewport: { width: 390, height: 844 },
   });
-  assert.equal(create.status(), 200);
+  await guest.route("**/*", (r) =>
+    new URL(r.request().url()).origin === base ? r.continue() : r.abort(),
+  );
+  await guest.goto(base + "/yorumlar");
+  await guest.getByPlaceholder("örn. Elif Yılmaz").fill("Test");
+  await guest.locator("form textarea").fill(review);
+  const created = guest.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/testimonials") && r.request().method() === "POST",
+  );
+  await guest.locator('form button[type="submit"]').click();
+  assert.equal((await (await created).json()).testimonial.status, "pending");
+  await guest.close();
+  console.log("PASS mobile review submission");
   await click("Yorumlar");
   const card = page
     .locator("div")
-    .filter({ has: page.getByText('"Browser moderation"', { exact: true }) })
+    .filter({ has: page.getByText(JSON.stringify(review), { exact: true }) })
     .filter({ has: button("Yorumu Sil") })
     .last();
   await card.getByText("Onayla").click();
@@ -123,15 +151,22 @@ try {
   await card.getByText("Onayla").waitFor();
   await card.getByText("Yorumu Sil").click();
   await card.waitFor({ state: "detached" });
+  const uploaded = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/admin/testimonials") &&
+      r.request().method() === "POST",
+  );
   await page
     .locator("input[type=file]")
     .setInputFiles("public/rhapsodos-logo.webp");
-  await page.getByText("Ziyaretçi Görseli", { exact: true }).first().waitFor();
-  await button("Yorumu Sil").first().click();
-  await page
-    .getByText("Ziyaretçi Görseli", { exact: true })
-    .first()
-    .waitFor({ state: "detached" });
+  const { testimonial } = await (await uploaded).json();
+  const photo = page
+    .locator("div")
+    .filter({ has: page.locator('img[src="' + testimonial.image + '"]') })
+    .filter({ has: button("Yorumu Sil") })
+    .last();
+  await photo.getByText("Yorumu Sil").click();
+  await photo.waitFor({ state: "detached" });
   await click("Siteden Çıkış");
   await page.waitForURL(base + "/");
   assert.equal((await page.request.get(base + "/api/auth")).status(), 401);
