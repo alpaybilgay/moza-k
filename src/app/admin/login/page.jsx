@@ -1,14 +1,12 @@
-"use client";
-
 import { derive } from "../../../lib/password.mjs";
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Key, Lock, Mail, ChevronRight } from "lucide-react";
+import { useNavigate } from "react-router";
+import { Lock, Mail, ChevronRight } from "lucide-react";
 import Container from "../../../components/common/Container";
 import Button from "../../../components/common/Button";
 
 export default function AdminLoginPage() {
-  const router = useRouter();
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
 
@@ -23,11 +21,11 @@ export default function AdminLoginPage() {
       });
       const data = await res.json();
       if (data.success) {
-        router.push("/admin");
+        navigate("/admin");
       } else {
         setError(data.error || "Hatalı e-posta adresi veya şifre girdiniz.");
       }
-    } catch (err) {
+    } catch {
       setError("Sunucuyla bağlantı kurulamadı.");
     }
   };

@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 
 export default function Button({
   children,
@@ -24,7 +24,7 @@ export default function Button({
 
   if (href) {
     return (
-      <Link href={href} className={combinedStyles} {...props}>
+      <Link to={href} reloadDocument={/^\/(blog|deneyim)\//.test(href)} className={combinedStyles} {...props}>
         {children}
       </Link>
     );

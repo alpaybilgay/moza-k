@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useState, useEffect } from "react";
 import AdminLayout from "../../components/admin/AdminLayout";
 import { 
@@ -7,11 +5,9 @@ import {
   Calendar, 
   Clock, 
   CheckCircle, 
-  XCircle, 
   Plus, 
   Trash2, 
   Edit, 
-  Eye, 
   Newspaper,
   MessageSquare,
   BookOpenText,
@@ -513,7 +509,6 @@ export default function AdminDashboardPage() {
   // 2. YORUMLAR (TESTIMONIALS) MODERATION STATE
   // ==========================================
   const [testimonials, setTestimonials] = useState([]);
-  const [testimonialFilter, setTestimonialFilter] = useState("pending"); // pending, approved, rejected
   const [testimonialUploading, setTestimonialUploading] = useState(false);
   const testimonialImageInputRef = React.useRef(null);
 
@@ -641,7 +636,7 @@ export default function AdminDashboardPage() {
       } else {
         alert(data.error || "İşlem başarısız.");
       }
-    } catch (err) {
+    } catch {
       alert("Hata oluştu.");
     }
   };
@@ -659,7 +654,7 @@ export default function AdminDashboardPage() {
       } else {
         alert(data.error || "Silme işlemi başarısız.");
       }
-    } catch (err) {
+    } catch {
       alert("Hata oluştu.");
     }
   };
@@ -756,7 +751,7 @@ export default function AdminDashboardPage() {
       } else {
         alert(data.error || "Blog yazısı kaydedilemedi.");
       }
-    } catch (err) {
+    } catch {
       alert("Hata oluştu.");
     }
   };
@@ -774,7 +769,7 @@ export default function AdminDashboardPage() {
       } else {
         alert(data.error || "Silme işlemi başarısız.");
       }
-    } catch (err) {
+    } catch {
       alert("Hata oluştu.");
     }
   };
@@ -875,7 +870,7 @@ export default function AdminDashboardPage() {
       } else {
         alert(data.error || "Basın haberi kaydedilemedi.");
       }
-    } catch (err) {
+    } catch {
       alert("Hata oluştu.");
     }
   };
@@ -893,7 +888,7 @@ export default function AdminDashboardPage() {
       } else {
         alert(data.error || "Silme işlemi başarısız.");
       }
-    } catch (err) {
+    } catch {
       alert("Hata oluştu.");
     }
   };
@@ -999,7 +994,7 @@ export default function AdminDashboardPage() {
       } else {
         alert(data.error || "Etkinlik kaydedilemedi.");
       }
-    } catch (err) {
+    } catch {
       alert("Hata oluştu.");
     }
   };
@@ -1017,7 +1012,7 @@ export default function AdminDashboardPage() {
       } else {
         alert(data.error || "Silme işlemi başarısız.");
       }
-    } catch (err) {
+    } catch {
       alert("Hata oluştu.");
     }
   };
@@ -1025,7 +1020,7 @@ export default function AdminDashboardPage() {
   // ==========================================
   // TAB NAVIGATION TRIGGER
   // ==========================================
-  useEffect(() => {
+  const loadTab = React.useEffectEvent(() => {
     fetch("/api/auth").then(res => {
       if (!res.ok) return window.location.replace("/admin/login");
       if (activeTab === "dashboard") fetchSummary();
@@ -1034,7 +1029,8 @@ export default function AdminDashboardPage() {
       if (activeTab === "basinda") fetchPress();
       if (activeTab === "experiences") fetchAdminExperiences();
     });
-  }, [activeTab]);
+  });
+  useEffect(() => { loadTab(); }, [activeTab]);
 
   return (
     <AdminLayout activeTab={activeTab} setActiveTab={setActiveTab}>

@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useState, useEffect } from "react";
 import { Clock, Users, ArrowRight, AlertTriangle } from "lucide-react";
 import Container from "../common/Container";

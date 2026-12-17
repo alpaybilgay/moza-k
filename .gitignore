@@ -13,7 +13,7 @@
 # testing
 /coverage
 
-# next.js
+# Previous build outputs
 /.next/
 /out/
 
@@ -38,7 +38,6 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 # local uploads
 /public/uploads

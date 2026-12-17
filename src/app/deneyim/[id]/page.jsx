@@ -1,19 +1,10 @@
-import Link from "next/link";
-import { content } from "../../../lib/content";
-export const dynamic = "force-dynamic";
+import { Link } from "react-router";
 import { Clock, Users, Tag, CheckCircle, ArrowLeft, Calendar, HelpCircle } from "lucide-react";
 import Container from "../../../components/common/Container";
 import SectionTitle from "../../../components/common/SectionTitle";
 import Button from "../../../components/common/Button";
 
-export async function generateMetadata({params}) {
-  const {id} = await params;
-  const item = await content("experiences",id);
-  return {title:item.title,description:item.subtitle,alternates:{canonical:"/deneyim/"+id}};
-}
-export default async function ExperienceDetailPage({ params }) {
-  const experience = await content("experiences",(await params).id);
-
+export default function ExperienceDetailPage({ item: experience }) {
   return (
     <div className="bg-[#231f21] text-[#F2EFE9] py-20 md:py-28 relative overflow-hidden min-h-screen">
       
@@ -26,7 +17,7 @@ export default async function ExperienceDetailPage({ params }) {
         {/* Back Link */}
         <div className="mb-10 text-left">
           <Link
-            href="/deneyim" 
+            to="/deneyim"
             className="inline-flex items-center gap-2 text-xs font-sans tracking-widest font-bold uppercase text-stone-400 hover:text-[#bb9743] transition-colors group cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />

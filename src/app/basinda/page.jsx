@@ -1,7 +1,5 @@
-"use client";
-
 import React, { useState, useEffect } from "react";
-import { ExternalLink, AlertTriangle, CalendarX } from "lucide-react";
+import { AlertTriangle, CalendarX } from "lucide-react";
 import Container from "../../components/common/Container";
 import SectionTitle from "../../components/common/SectionTitle";
 

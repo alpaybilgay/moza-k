@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useState, useEffect } from "react";
 import { Clock, Users, CheckCircle, AlertTriangle, CalendarX } from "lucide-react";
 import Container from "../../components/common/Container";

@@ -1,10 +1,8 @@
-"use client";
-
 import React from "react";
-import { usePathname } from "next/navigation";
+import { useLocation } from "react-router";
 
 export default function WhatsAppButton() {
-  const pathname = usePathname();
+  const { pathname } = useLocation();
 
   // Hide WhatsApp button on admin routes
   if (pathname?.startsWith("/admin")) {

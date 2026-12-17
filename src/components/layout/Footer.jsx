@@ -1,13 +1,11 @@
-"use client";
-
 import React from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "react-router";
+import { useLocation } from "react-router";
 import { Mail, Phone, MapPin } from "lucide-react";
 import Container from "../common/Container";
 
 export default function Footer() {
-  const pathname = usePathname();
+  const { pathname } = useLocation();
   const currentYear = new Date().getFullYear();
 
   // Hide footer on admin routes
@@ -27,7 +25,7 @@ export default function Footer() {
           
           {/* Brand Info */}
           <div className="flex flex-col gap-4">
-            <Link href="/" className="flex flex-col select-none">
+            <Link to="/" className="flex flex-col select-none">
               <span className="font-serif text-xl tracking-[0.2em] text-[#bb9743] font-bold">
                 RHAPSODOS
               </span>
@@ -48,32 +46,32 @@ export default function Footer() {
             </h3>
             <ul className="flex flex-col gap-2.5 text-sm font-light text-[#b5ac98]">
               <li>
-                <Link href="/hakkinda" className="hover:text-[#bb9743] transition-colors">
+                <Link to="/hakkinda" className="hover:text-[#bb9743] transition-colors">
                   Atölye Hakkında
                 </Link>
               </li>
               <li>
-                <Link href="/rezervasyon" className="hover:text-[#bb9743] transition-colors">
+                <Link to="/rezervasyon" className="hover:text-[#bb9743] transition-colors">
                   Sergi & Atölye Kayıt
                 </Link>
               </li>
               <li>
-                <Link href="/yorumlar" className="hover:text-[#bb9743] transition-colors">
+                <Link to="/yorumlar" className="hover:text-[#bb9743] transition-colors">
                   Ziyaretçi Yorumları
                 </Link>
               </li>
               <li>
-                <Link href="/basinda" className="hover:text-[#bb9743] transition-colors">
+                <Link to="/basinda" className="hover:text-[#bb9743] transition-colors">
                   Basında Rhapsodos
                 </Link>
               </li>
               <li>
-                <Link href="/blog" className="hover:text-[#bb9743] transition-colors">
+                <Link to="/blog" className="hover:text-[#bb9743] transition-colors">
                   Mitoloji & Sanat Blogu
                 </Link>
               </li>
               <li>
-                <Link href="/admin/login" className="text-stone-700 hover:text-[#bb9743]/40 text-xs transition-colors">
+                <Link to="/admin/login" className="text-stone-700 hover:text-[#bb9743]/40 text-xs transition-colors">
                   Yönetici Girişi
                 </Link>
               </li>

@@ -1,0 +1,83 @@
+import { useEffect } from "react";
+import { matchRoutes, useLocation, useRoutes } from "react-router";
+import RootLayout, { metadata as base } from "./app/layout";
+import Home, { metadata as home } from "./app/page";
+import About, { metadata as about } from "./app/hakkinda/page";
+import Blog from "./app/blog/page";
+import Article from "./app/blog/[slug]/page";
+import Experiences from "./app/deneyim/page";
+import Experience from "./app/deneyim/[id]/page";
+import Press from "./app/basinda/page";
+import Contact from "./app/iletisim/page";
+import Reviews from "./app/yorumlar/page";
+import Reservation from "./app/rezervasyon/page";
+import AdminLayout, { metadata as admin } from "./app/admin/layout";
+import Login from "./app/admin/login/page";
+import Dashboard from "./app/admin/page";
+
+const pages = [
+  { path: "/", Component: Home, metadata: home },
+  { path: "/hakkinda", Component: About, metadata: about },
+  { path: "/blog", Component: Blog },
+  { path: "/blog/:slug", Component: Article, kind: "blogs" },
+  { path: "/deneyim", Component: Experiences },
+  { path: "/deneyim/:id", Component: Experience, kind: "experiences" },
+  { path: "/basinda", Component: Press },
+  { path: "/iletisim", Component: Contact },
+  { path: "/rezervasyon", Component: Reservation },
+  { path: "/yorumlar", Component: Reviews },
+  { path: "/admin/login", Component: Login, metadata: admin },
+  { path: "/admin", Component: Dashboard, metadata: admin },
+  { path: "*", Component: Missing },
+];
+function Missing() {
+  return <h1>404</h1>;
+}
+export const resolvePage = (path) => matchRoutes(pages, path).at(-1);
+export function pageMeta(path, item, site) {
+  const { route } = resolvePage(path);
+  let meta = route.metadata || base;
+  if (route.kind && item)
+    meta = {
+      title:
+        route.kind === "blogs"
+          ? item.title + " | Rhapsodos Mozaik"
+          : item.title,
+      description: item.excerpt || item.subtitle,
+    };
+  const missing = route.path === "*" || (route.kind && !item);
+  return {
+    ...meta,
+    missing,
+    canonical: new URL(path, site).href,
+    hidden: !!meta.robots || missing,
+  };
+}
+export function App({ item, site }) {
+  const { pathname } = useLocation();
+  const meta = pageMeta(pathname, item, site);
+  const page = useRoutes(
+    pages.map(({ path, Component, kind }) => ({
+      path,
+      element: kind && !item ? <Missing /> : <Component item={item} />,
+    })),
+  );
+  useEffect(() => {
+    document.title = meta.title;
+    document.querySelector("meta[name=description]").content = meta.description;
+    document.querySelector("link[rel=canonical]").href = meta.canonical;
+    document.querySelector("meta[name=robots]").content = meta.hidden
+      ? "noindex, nofollow"
+      : "index, follow";
+    if (pathname !== "/")
+      document
+        .querySelectorAll('meta[property^="og:"]')
+        .forEach((node) => node.remove());
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname, meta.title, meta.description, meta.canonical, meta.hidden]);
+  return (
+    <RootLayout>
+      {pathname.startsWith("/admin") ? <AdminLayout>{page}</AdminLayout> : page}
+    </RootLayout>
+  );
+}

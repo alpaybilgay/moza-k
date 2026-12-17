@@ -51,7 +51,6 @@ Object.assign(out, {
   account_id,
   vars: { SITE_URL, MEDIA_URL, IMAGE_HOSTS, GOOGLE_PLACE_ID },
   secrets: { required: ["AUTH_SECRET"] },
-  services: [{ binding: "WORKER_SELF_REFERENCE", service: name }],
   r2_buckets: [{ binding: "MEDIA", bucket_name }],
   d1_databases: [
     { binding: "DB", database_name, database_id, migrations_dir: "migrations" },
@@ -60,11 +59,21 @@ Object.assign(out, {
 out.workers_dev = SITE_URL.endsWith(".workers.dev");
 fs.writeFileSync(config, JSON.stringify(out, null, 2), { mode: 0o600 });
 if (mode !== "configure") {
+  execFileSync("npm", ["run", "build"], {
+    stdio: "inherit",
+    env: { ...process.env, WORKER_CONFIG: config },
+  });
+  const output = "dist/" + name.replaceAll("-", "_") + "/wrangler.json";
+  const built = JSON.parse(fs.readFileSync(output));
+  assert.equal(built.name, name);
+  assert.equal(built.vars.SITE_URL, SITE_URL);
+  assert.equal(built.d1_databases[0].database_id, database_id);
+  assert.equal(built.r2_buckets[0].bucket_name, bucket_name);
+  assert.ok(!built.vars.LOCAL);
   const wrangler = (args) =>
-    execFileSync("node_modules/.bin/wrangler", [...args, "--config", config], {
+    execFileSync("node_modules/.bin/wrangler", [...args, "--config", output], {
       stdio: "inherit",
     });
-  execFileSync("npm", ["run", "cf:build"], { stdio: "inherit" });
   wrangler([
     "deploy",
     "--dry-run",

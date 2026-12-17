@@ -1,26 +1,9 @@
 import React from "react";
-import Link from "next/link";
-import { ArrowLeft, BookOpen, Clock, Calendar } from "lucide-react";
+import { Link } from "react-router";
+import { ArrowLeft, Clock, Calendar } from "lucide-react";
 import Container from "../../../components/common/Container";
-import { content } from "../../../lib/content";
-import sanitize from "sanitize-html";
-export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }) {
-  const { slug } = await params;
-  const post = await content("blogs", slug);
-  
-  return {
-    alternates: {canonical: "/blog/" + slug},
-    title: `${post.title} | Rhapsodos Mozaik`,
-    description: post.excerpt,
-  };
-}
-
-export default async function BlogPostPage({ params }) {
-  const { slug } = await params;
-  const post = await content("blogs", slug);
-
+export default function BlogPostPage({ item: post }) {
   return (
     <article className="bg-[#F8F6F0] text-stone-900 min-h-screen py-12 md:py-20 relative font-sans">
       
@@ -28,7 +11,7 @@ export default async function BlogPostPage({ params }) {
       <Container className="max-w-4xl">
         {/* Back Link */}
         <Link 
-          href="/blog"
+          to="/blog"
           className="inline-flex items-center gap-1.5 text-xs text-orange-850 hover:text-orange-950 tracking-widest uppercase font-serif font-semibold mb-8 group"
         >
           <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-300 group-hover:-translate-x-1" />
@@ -67,7 +50,7 @@ export default async function BlogPostPage({ params }) {
         {/* Detailed HTML Content */}
         <div 
           className="prose prose-stone max-w-none text-stone-900 text-sm md:text-base leading-relaxed font-normal flex flex-col gap-6"
-          dangerouslySetInnerHTML={{ __html: sanitize(post.content,{allowedTags: [...sanitize.defaults.allowedTags,"img"],allowedSchemes:["http","https","mailto"],allowProtocolRelative:false}) }}
+          dangerouslySetInnerHTML={{ __html: post.content }}
         />
 
         {/* Reading Page Footer */}
@@ -78,7 +61,7 @@ export default async function BlogPostPage({ params }) {
           </span>
 
           <Link 
-            href="/rezervasyon"
+            to="/rezervasyon"
             className="inline-flex items-center gap-2 border border-orange-850 hover:bg-orange-850/5 text-orange-850 text-xs font-serif tracking-widest uppercase py-3 px-6 transition-all duration-300 font-semibold"
           >
             Sergiye Rezervasyon Yap

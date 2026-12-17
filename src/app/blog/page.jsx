@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useState, useEffect } from "react";
 import { BookOpen, ArrowRight, AlertTriangle, CalendarX } from "lucide-react";
 import Container from "../../components/common/Container";

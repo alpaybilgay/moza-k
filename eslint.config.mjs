@@ -1,17 +1,33 @@
+import js from "@eslint/js";
+import react from "eslint-plugin-react";
+import hooks from "eslint-plugin-react-hooks";
+import globals from "globals";
 import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  // Override default ignores of eslint-config-next.
+export default defineConfig([
   globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".open-next/**", ".wrangler/**", "visual/**", "private-data/**",
+    "dist/**",
+    ".wrangler/**",
+    "visual/**",
+    "private-data/**",
     ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
+    ".open-next/**",
   ]),
+  {
+    files: ["**/*.{js,jsx,cjs,mjs}"],
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node },
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+    plugins: { react, "react-hooks": hooks },
+    rules: {
+      ...js.configs.recommended.rules,
+      "react/jsx-uses-vars": "error",
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "warn",
+      "no-unused-vars": [
+        "warn",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^React$" },
+      ],
+    },
+  },
 ]);
-
-export default eslintConfig;

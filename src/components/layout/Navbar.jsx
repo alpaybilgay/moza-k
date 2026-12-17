@@ -1,8 +1,6 @@
-"use client";
-
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "react-router";
+import { useLocation } from "react-router";
 import { Menu, X, Calendar } from "lucide-react";
 import Container from "../common/Container";
 
@@ -10,7 +8,7 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const pathname = usePathname();
+  const { pathname } = useLocation();
 
   useEffect(() => {
     queueMicrotask(() => setMounted(true));
@@ -60,7 +58,7 @@ export default function Navbar() {
           <div className="flex items-center justify-between">
             
             {/* Logo - Elegant Mosaic Tile Accent */}
-            <Link href="/" className="flex items-center justify-center group select-none" aria-label="Ana Sayfa">
+            <Link to="/" className="flex items-center justify-center group select-none" aria-label="Ana Sayfa">
               <span className="w-3.5 h-3.5 rotate-45 bg-[#bb9743] group-hover:bg-[#dcb35c] transition-all duration-300 shadow-[0_0_8px_rgba(187,151,67,0.3)]" />
             </Link>
 
@@ -74,7 +72,7 @@ export default function Navbar() {
                   return (
                     <Link
                       key={link.name}
-                      href={link.href}
+                      to={link.href}
                       className="inline-flex items-center gap-2 border border-[#bb9743]/70 hover:border-[#bb9743] bg-[#bb9743]/10 hover:bg-[#bb9743]/20 text-[#bb9743] hover:text-[#dcb35c] text-[11px] tracking-[0.15em] uppercase font-sans font-bold py-2.5 px-6 rounded-full transition-all duration-300 shadow-[0_4px_15px_rgba(0,0,0,0.2)] btn-gold-glow cursor-pointer"
                     >
                       <Calendar className="w-3.5 h-3.5" />
@@ -86,7 +84,7 @@ export default function Navbar() {
                 return (
                   <Link
                     key={link.name}
-                    href={link.href}
+                    to={link.href}
                     className={`font-sans text-[13px] tracking-[0.12em] font-medium uppercase transition-all duration-300 py-1.5 relative ${
                       isActive
                         ? "text-[#bb9743] font-semibold"
@@ -132,7 +130,7 @@ export default function Navbar() {
                 return (
                   <Link
                     key={link.name}
-                    href={link.href}
+                    to={link.href}
                     onClick={() => setIsOpen(false)}
                     className="w-full max-w-[280px] flex items-center justify-center gap-2 border border-[#bb9743] bg-[#bb9743]/10 hover:bg-[#bb9743]/20 text-[#bb9743] hover:text-[#dcb35c] text-xs tracking-[0.15em] uppercase font-sans font-bold py-3 px-6 rounded-full transition-all cursor-pointer btn-gold-glow"
                   >
@@ -145,7 +143,7 @@ export default function Navbar() {
               return (
                 <Link
                   key={link.name}
-                  href={link.href}
+                  to={link.href}
                   onClick={() => setIsOpen(false)}
                   className={`font-sans text-sm tracking-[0.15em] uppercase transition-all duration-300 py-1.5 hover:text-[#bb9743] ${
                     isActive ? "text-[#bb9743] font-bold" : "text-[#F2EFE9]"

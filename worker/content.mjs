@@ -40,7 +40,7 @@ const date = () =>
     timeZone: "Europe/Istanbul",
   });
 const validImage = (s) =>
-  typeof s === "string" && /^(https?:\/\/|\/(?![\/\\]))/i.test(s);
+  typeof s === "string" && /^(https?:\/\/|\/(?![/\\]))/i.test(s);
 export function withReplies(list) {
   const groups = new Map();
   for (const r of list) {

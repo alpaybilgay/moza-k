@@ -1,6 +1,4 @@
-"use client";
-
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { 
   Star, 
   MessageSquare, 
@@ -9,56 +7,14 @@ import {
   ChevronLeft, 
   ChevronRight, 
   PenTool,
-  Sparkles,
   BookOpen,
   CornerDownRight,
-  ImagePlus,
-  X,
   Loader2,
   AlertTriangle
 } from "lucide-react";
 import Container from "../../components/common/Container";
 import SectionTitle from "../../components/common/SectionTitle";
 import Button from "../../components/common/Button";
-
-// ─── Canvas image compression helper ─────────────────────────────────────────
-// Resizes to max 900px wide and compresses to ~0.70 JPEG quality (~80-150 KB)
-function compressImage(file, maxPx = 900, quality = 0.72) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        let { width, height } = img;
-        if (width > maxPx || height > maxPx) {
-          if (width > height) {
-            height = Math.round((height * maxPx) / width);
-            width = maxPx;
-          } else {
-            width = Math.round((width * maxPx) / height);
-            height = maxPx;
-          }
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        canvas.getContext("2d").drawImage(img, 0, 0, width, height);
-        canvas.toBlob(
-          (blob) => {
-            if (!blob) { reject(new Error("Canvas boş")); return; }
-            resolve(blob);
-          },
-          "image/jpeg",
-          quality
-        );
-      };
-      img.onerror = reject;
-      img.src = e.target.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
 
 // ─── ReviewCard ───────────────────────────────────────────────────────────────
 const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
@@ -235,10 +191,6 @@ export default function YorumlarPage() {
     rating: 5,
     location: ""
   });
-  const [formImage, setFormImage] = useState(""); // optimised data-URL or upload path
-  const [formImagePreview, setFormImagePreview] = useState("");
-  const [imageUploading, setImageUploading] = useState(false);
-
   const [success, setSuccess] = useState(false);
   const [dbTestimonials, setDbTestimonials] = useState([]);
   const [dbLoading, setDbLoading] = useState(true);
@@ -254,7 +206,6 @@ export default function YorumlarPage() {
   // Guest book carousel — now powered by DB testimonials that have images
   const [currentBookPage, setCurrentBookPage] = useState(0);
   const [imageError, setImageError] = useState(false);
-  const fileInputRef = useRef(null);
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
   const fetchDbTestimonials = async () => {
@@ -348,35 +299,6 @@ export default function YorumlarPage() {
     );
   }
 
-  // ── Image upload handler (canvas compress → /api/upload) ──────────────────
-  const handleImageFileChange = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImageUploading(true);
-    try {
-      const blob = await compressImage(file, 900, 0.72);
-      const compressedFile = new File([blob], file.name.replace(/\.\w+$/, ".jpg"), { type: "image/jpeg" });
-      const fd = new FormData();
-      fd.append("file", compressedFile);
-      const res = await fetch("/api/review-image", { method: "POST", body: fd });
-      const data = await res.json();
-      if (data.success && data.url) {
-        setFormImage(data.url);
-        setFormImagePreview(URL.createObjectURL(compressedFile));
-      }
-    } catch (err) {
-      console.error("Görsel yükleme hatası:", err);
-    } finally {
-      setImageUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
-  };
-
-  const handleRemoveImage = () => {
-    setFormImage("");
-    setFormImagePreview("");
-  };
-
   // ── Form submit ────────────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -388,20 +310,18 @@ export default function YorumlarPage() {
       const res = await fetch("/api/testimonials", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...formData, image: formImage })
+        body: JSON.stringify({ ...formData, image: "" })
       });
       const data = await res.json();
       if (data.success) {
         setSuccess(true);
         setFormData({ author: "", role: "", comment: "", rating: 5, location: "" });
-        setFormImage("");
-        setFormImagePreview("");
         fetchDbTestimonials();
         setTimeout(() => setSuccess(false), 5000);
       } else {
         alert(data.error || "Yorum kaydedilemedi.");
       }
-    } catch (err) {
+    } catch {
       alert("Bağlantı hatası oluştu.");
     }
   };
