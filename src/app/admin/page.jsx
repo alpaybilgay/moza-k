@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router";
 import AdminLayout from "../../components/admin/AdminLayout";
 import { 
   Users, 
@@ -459,6 +460,7 @@ const MultiImagePicker = ({ values = [], onChange, label }) => {
 };
 
 export default function AdminDashboardPage() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("dashboard");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -1020,17 +1022,25 @@ export default function AdminDashboardPage() {
   // ==========================================
   // TAB NAVIGATION TRIGGER
   // ==========================================
-  const loadTab = React.useEffectEvent(() => {
-    fetch("/api/auth").then(res => {
-      if (!res.ok) return window.location.replace("/admin/login");
+  const loadTab = React.useEffectEvent(async (signal) => {
+    try {
+      const res = await fetch("/api/auth", { signal });
+      if (signal.aborted) return;
+      if (!res.ok) return navigate("/admin/login", { replace: true });
       if (activeTab === "dashboard") fetchSummary();
       if (activeTab === "yorumlar") fetchTestimonials();
       if (activeTab === "bloglar") fetchBlogs();
       if (activeTab === "basinda") fetchPress();
       if (activeTab === "experiences") fetchAdminExperiences();
-    });
+    } catch {
+      if (!signal.aborted) setErrorMsg("Oturum doğrulanamadı. Lütfen tekrar deneyin.");
+    }
   });
-  useEffect(() => { loadTab(); }, [activeTab]);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadTab(controller.signal);
+    return () => controller.abort();
+  }, [activeTab]);
 
   return (
     <AdminLayout activeTab={activeTab} setActiveTab={setActiveTab}>

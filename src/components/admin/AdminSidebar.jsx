@@ -6,8 +6,10 @@ import {
   Newspaper,
   Calendar
 } from "lucide-react";
+import { useNavigate } from "react-router";
 
 export default function AdminSidebar({ activeTab, setActiveTab }) {
+  const navigate = useNavigate();
   const menuItems = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "yorumlar", label: "Yorumlar", icon: MessageSquare },
@@ -17,8 +19,13 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
   ];
 
   const handleLogout = async () => {
-    await fetch("/api/auth", {method:"DELETE"});
-    window.location.href = "/";
+    try {
+      const response = await fetch("/api/auth", { method: "DELETE" });
+      if (!response.ok) throw new Error("Logout failed");
+      navigate("/", { replace: true });
+    } catch {
+      alert("Oturum kapatılamadı. Lütfen tekrar deneyin.");
+    }
   };
 
   return (

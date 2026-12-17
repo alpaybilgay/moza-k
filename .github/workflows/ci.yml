@@ -39,3 +39,4 @@ jobs:
           npm test
           npm run test:browser
           npm run test:native
+          npm run test:first-render

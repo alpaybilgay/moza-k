@@ -20,8 +20,8 @@ export default function AdminLoginPage() {
         body: JSON.stringify({email: formData.email, proof: await derive(formData.email, formData.password)})
       });
       const data = await res.json();
-      if (data.success) {
-        navigate("/admin");
+      if (res.ok && data.success) {
+        navigate("/admin", { replace: true });
       } else {
         setError(data.error || "Hatalı e-posta adresi veya şifre girdiniz.");
       }
