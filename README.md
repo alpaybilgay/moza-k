@@ -1,40 +1,59 @@
 # Rhapsodos Mozaik
 
-Next.js App Router ve OpenNext, Cloudflare Workers üzerinde çalışır. Worker içindeki API doğrudan D1 ve R2 kullanır. Statik dosyaları Workers Static Assets sunar. Ayrı bir Node sunucusu gerekmez.
+React 19, React Router SSR, Hono ve Tailwind CSS. Vite, tarayıcı dosyalarını ve Cloudflare Worker'ı birlikte derler. Worker, D1 ve R2'ye doğrudan bağlanır. Ayrı bir uygulama sunucusu gerekmez.
 
 ## Yerel geliştirme
 
-Node 22.19 veya daha yeni bir 22.x sürümü ve npm kullanın. Tüm işlemler proje kökünden yapılır. İlk komutlar müşteri hesabına bağlanmaz. Derleme mevcut Google fontlarını indirebilmek için ağ erişimi ister.
+Node 24 LTS kullanın. .nvmrc ile 24.24.0 sabitlendi. Proje kökünden çalıştırın.
 
 ```sh
+nvm install
+nvm use
 npm ci
 node -e 'require("fs").writeFileSync(".dev.vars","AUTH_SECRET="+require("crypto").randomBytes(32).toString("hex")+"\n",{flag:"wx",mode:384})'
 npm run migrate
-npm run test:setup
 npm run dev
 ```
 
-Mevcut bir `.dev.vars` varsa anahtar üretimini atlayın. Test kurulumu geçici yerel kullanıcıyı `private-data/test.json` dosyasına yazar. Dosyayı paylaşmayın. [Yerel site](http://127.0.0.1:8787) ve [yönetim](http://127.0.0.1:8787/admin/login) aynı Worker'dadır. CSRF denetimi bu adresi bekler. JSX değişikliklerinden sonra önizlemeyi durdurup yeniden derleyin. Worker modülleri Wrangler tarafından izlenir.
+Mevcut .dev.vars dosyası varsa anahtar oluşturma satırını atlayın. Anahtarı değiştirmek eski oturumları ve ilgili admin doğrulayıcılarını geçersiz kılar. [Geliştirme sunucusu](http://127.0.0.1:5173) hızlı yenileme kullanır. Önceden derleme gerektirmez. Arayüz ve API aynı origin üzerinden sunulur.
 
-## Doğrulama
+| Komut | İşlem |
+|---|---|
+| `npm run dev` | Vite HMR, yerel workerd, D1 ve R2 |
+| `npm run build` | dist/client ve dist/rhapsodos_local üretimi |
+| `npm run preview` | [Derlenmiş Worker önizlemesi](http://127.0.0.1:4173) |
+| `npm run migrate` | Yalnızca yerel D1'de eksik migration'ları uygular |
+| `npm run dry-run` | Derlenmiş yerel Worker'ı yüklemeden Wrangler ile paketler |
+| `npm run deploy` | Onaylı üretim yapılandırmasıyla derler, denetler ve yayınlar |
 
-Açık yerel önizlemeyle ikinci terminalde çalıştırın. Testler yalnızca yerel kaynaklara kayıt yazar. Tekrarlı girişlerde hız sınırı uygulanır.
+Yerel D1 ve R2 durumu .wrangler/state altında kalır. Önizlemede kaynak değişiklikleri için tekrar derleyin ve önizlemeyi yeniden başlatın. Açık geliştirme sunucusunu internete açmayın. Hassas dosyaları ve dist dizinini paylaşmayın.
+
+## Testler
+
+Testler yerel D1 ve R2'ye test kaydı yazar. Gerçek müşteri verilerini içeren bir provayı ayrı `--persist-to` dizininde tutun. `test:setup` yalnızca ilk kurulumda veya kullanıcı yenilemek için gereklidir. Geçici giriş bilgileri takip edilmeyen private-data/test.json dosyasındadır.
 
 ```sh
+npm run test:setup
+npm run build
+npm run preview
+```
+
+Önizleme açıkken ikinci terminalde aşağıdaki kontrolleri çalıştırın.
+
+```sh
+nvm use
+npx playwright install chromium
 npm run lint
 npm run test:transfer
 npm test
-npx playwright install chromium
 npm run test:browser
+npm run test:native
+npm run test:visual
 npm run dry-run
 ```
 
-Önceden kurulu tarayıcı için CHROMIUM_PATH kullanılabilir. Standart Next derlemesi `npm run build`, Worker paketi `npm run cf:build` ile üretilir. Üretim derlemesini hesap bilgileri olmadan dağıtmayın.
+Kurulu bir Chromium için CHROMIUM_PATH kullanılabilir. `CHECK_EXTERNAL=1 npm run test:native` yönetim formlarındaki iki Unsplash adresini ayrıca yükler. Normal testler dışarıya görsel isteği göndermez. Çok sık giriş denemeleri 10 dakikalık hız sınırına takılabilir.
 
-## Yayına geçiş sırası
-
-1. [Yayın kılavuzundaki](CLOUDFLARE_DEPLOYMENT.md) hesap ve kimlik kontrollerini tamamlayın. D1 oluşturup iki migration'ı uygulayın. Müşterinin mevcut R2 bucket adını ve genel adresini bağlayın.
-2. Salt okunur MongoDB kopyasından aktarımı hazırlayın. Sayıları doğrulayın, Worker secret'larını ve ilk admin hesabını tanımlayın.
-3. Ayrı test adresinde doğrulama yapın. Alan adını ancak kontrollerden sonra bağlayın. Hata durumunda önceki sürümü ve veri tutarlılığını geri yüklemek için kılavuzdaki geri dönüş adımlarını izleyin.
-
-[Geçiş raporu, kapsam ve sınırlamalar](CLOUDFLARE_MIGRATION_PLAN.md)
+- [Geçiş raporu ve ölçümler](CLOUDFLARE_MIGRATION_PLAN.md)
+- [Hesap, veritabanı, mevcut R2, yayın ve geri dönüş](CLOUDFLARE_DEPLOYMENT.md)
+- [42 ekranın karşılaştırma sonuçları](tests/visual-results.json)
