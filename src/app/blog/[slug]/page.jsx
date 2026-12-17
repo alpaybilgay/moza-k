@@ -2,7 +2,6 @@ import React from "react";
 import Link from "next/link";
 import { ArrowLeft, BookOpen, Clock, Calendar } from "lucide-react";
 import Container from "../../../components/common/Container";
-import Button from "../../../components/common/Button";
 import { content } from "../../../lib/content";
 import sanitize from "sanitize-html";
 export const dynamic = "force-dynamic";
@@ -13,8 +12,8 @@ export async function generateMetadata({ params }) {
   
   return {
     alternates: {canonical: "/blog/" + slug},
-    title: post ? `${post.title} | Rhapsodos Mozaik` : "Yazı Bulunamadı | Rhapsodos Mozaik",
-    description: post ? post.excerpt : "İstenen sanat ve mitoloji yazısı bulunamadı.",
+    title: `${post.title} | Rhapsodos Mozaik`,
+    description: post.excerpt,
   };
 }
 

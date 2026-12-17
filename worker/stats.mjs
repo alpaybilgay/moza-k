@@ -78,8 +78,8 @@ export async function google(env) {
     (r) => r.json(),
   );
   check(data.status === "OK", 502);
-  const reviews = (data.result.reviews || []).map((r, i) => ({
-    id: "google-" + r.time + "-" + i,
+  const reviews = (data.result.reviews || []).map((r) => ({
+    id: "google-" + r.time + "-0",
     author: r.author_name,
     role: "Google Yorumcusu",
     comment: r.text,

@@ -1,0 +1,97 @@
+import fs from "node:fs";
+import { execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
+const {
+  CLOUDFLARE_ACCOUNT_ID: account_id,
+  WORKER_NAME: name,
+  SITE_URL,
+  D1_DATABASE_ID: database_id,
+  D1_DATABASE_NAME: database_name,
+  R2_BUCKET_NAME: bucket_name,
+  MEDIA_URL,
+  IMAGE_HOSTS = "images.unsplash.com",
+  GOOGLE_PLACE_ID = "",
+} = process.env;
+const config = "wrangler.production.jsonc";
+const mode = process.argv[2];
+assert.ok(
+  ["configure", "dry-run", "deploy"].includes(mode),
+  "Use configure, dry-run or deploy",
+);
+assert.match(
+  account_id || "",
+  /^[a-f0-9]{32}$/i,
+  "Missing or invalid account ID",
+);
+assert.match(
+  database_id || "",
+  /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i,
+  "Missing or invalid database ID",
+);
+for (const value of [name, database_name, bucket_name]) {
+  assert.match(value || "", /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/);
+  assert.notEqual(value, "rhapsodos-local");
+}
+for (const value of [SITE_URL, MEDIA_URL]) {
+  const url = new URL(value);
+  assert.ok(
+    url.protocol === "https:" &&
+      url.origin === value &&
+      url.hostname.includes(".") &&
+      !/\.(invalid|test|localhost|local)$/.test(url.hostname),
+    "Expected HTTPS origin without path",
+  );
+}
+assert.ok(
+  IMAGE_HOSTS.split(",").every((host) => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(host)),
+);
+const out = JSON.parse(fs.readFileSync("wrangler.jsonc"));
+Object.assign(out, {
+  name,
+  account_id,
+  vars: { SITE_URL, MEDIA_URL, IMAGE_HOSTS, GOOGLE_PLACE_ID },
+  secrets: { required: ["AUTH_SECRET"] },
+  services: [{ binding: "WORKER_SELF_REFERENCE", service: name }],
+  r2_buckets: [{ binding: "MEDIA", bucket_name }],
+  d1_databases: [
+    { binding: "DB", database_name, database_id, migrations_dir: "migrations" },
+  ],
+});
+out.workers_dev = SITE_URL.endsWith(".workers.dev");
+fs.writeFileSync(config, JSON.stringify(out, null, 2), { mode: 0o600 });
+if (mode !== "configure") {
+  const wrangler = (args) =>
+    execFileSync("node_modules/.bin/wrangler", [...args, "--config", config], {
+      stdio: "inherit",
+    });
+  execFileSync("npm", ["run", "cf:build"], { stdio: "inherit" });
+  wrangler([
+    "deploy",
+    "--dry-run",
+    "--no-experimental-provision",
+    "--no-experimental-auto-create",
+  ]);
+  if (mode === "deploy") {
+    const secrets = JSON.parse(
+      execFileSync(
+        "node_modules/.bin/wrangler",
+        ["secret", "list", "--format", "json", "--config", config],
+        { encoding: "utf8" },
+      ),
+    );
+    assert.ok(
+      secrets.some((s) => s.name === "AUTH_SECRET"),
+      "AUTH_SECRET missing",
+    );
+    assert.equal(
+      process.env.CONFIRM_WORKER,
+      name,
+      "Set CONFIRM_WORKER to the reviewed Worker name",
+    );
+    wrangler([
+      "deploy",
+      "--no-experimental-provision",
+      "--no-experimental-auto-create",
+    ]);
+  }
+}

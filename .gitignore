@@ -54,3 +54,5 @@ next-env.d.ts
 /visual/
 /private-data/
 /wrangler.production.jsonc
+
+!/.env.production.example

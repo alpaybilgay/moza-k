@@ -44,6 +44,8 @@ export async function api(req, env, ctx) {
     if (admin && kind === "visits" && id === "summary" && req.method === "GET")
       return await summary(env.DB);
     if (kind === "seed" || kind === "import-old-site") check(false, 404);
+    if (!admin && kind === "google-reviews")
+      check(req.method === "GET" && !id && !url.search, 404);
     const cached =
       !admin && req.method === "GET" && env.LOCAL !== "1" && !url.search;
     if (cached) {

@@ -145,15 +145,13 @@ const ImagePicker = ({ value, onChange, label }) => {
     try {
       const resDownload = await fetch("/api/upload", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Accept: "image/*" },
         body: JSON.stringify({ url: value })
       });
-      const dataDownload = await resDownload.json();
-      if (!dataDownload.success || !dataDownload.url) {
-        throw new Error(dataDownload.error || "Görsel indirilemedi.");
-      }
-
-      const formData = await compressImage(dataDownload.url, `optimized-${Date.now()}.jpg`);
+      if (!resDownload.ok) throw new Error("Görsel indirilemedi.");
+      const src = URL.createObjectURL(await resDownload.blob());
+      const formData = await compressImage(src, `optimized-${Date.now()}.jpg`)
+        .finally(() => URL.revokeObjectURL(src));
 
       const resUpload = await fetch("/api/upload", {
         method: "POST",

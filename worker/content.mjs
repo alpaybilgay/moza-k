@@ -18,10 +18,10 @@ const definitions = {
   ],
   experiences: [
     "experience",
-    "1",
+    "json_extract(doc,'$.isPublished') IS NOT 0",
     "position,id",
     "title subtitle description duration capacity image",
-    "images tags features price order",
+    "images tags features price order isPublished",
   ],
   testimonials: [
     "testimonial",
@@ -55,7 +55,11 @@ export function withReplies(list) {
       ...r,
       replies: [
         ...(r.replies || []),
-        ...(groups.get(r._id || r.id) || []).reverse(),
+        ...(groups.get(r._id || r.id) || [])
+          .reverse()
+          .sort(
+            (a, b) => (a.replyIndex ?? Infinity) - (b.replyIndex ?? Infinity),
+          ),
       ],
     }));
 }
@@ -121,7 +125,9 @@ export async function crud(env, req, admin, kind, id) {
   if (method === "GET" && !id) {
     const list = await rows(
       db.prepare(
-        "SELECT doc FROM " +
+        (!admin && kind === "blogs"
+          ? "SELECT json_remove(doc,'$.content') AS doc FROM "
+          : "SELECT doc FROM ") +
           kind +
           " WHERE " +
           (admin ? "1" : where) +
@@ -157,13 +163,22 @@ export async function crud(env, req, admin, kind, id) {
     );
   const previous = id
     ? await db
-        .prepare("SELECT doc FROM " + kind + " WHERE id=?")
+        .prepare(
+          (!admin && kind === "blogs"
+            ? "SELECT json_remove(doc,'$.content') AS doc FROM "
+            : "SELECT doc FROM ") +
+            kind +
+            " WHERE id=?",
+        )
         .bind(id)
         .first()
     : null;
   check(!id || previous, 404);
-  if (id && method === "GET")
-    return json({ [singular]: JSON.parse(previous.doc) });
+  if (id && method === "GET") {
+    const item = JSON.parse(previous.doc);
+    check(admin || item.isPublished !== false, 404);
+    return json({ [singular]: item });
+  }
   if (id && method === "DELETE") {
     await db
       .prepare("DELETE FROM " + kind + " WHERE id=?")

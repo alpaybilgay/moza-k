@@ -75,7 +75,15 @@ export async function media(env, req, route, key) {
         .first();
       check(approved || (await session(env, req)), 404);
     } else check(env.LOCAL === "1", 404);
-    const object = await env.MEDIA.get(key);
+    const objectKey = key.startsWith("reviews/")
+      ? (
+          await env.DB.prepare("SELECT key FROM media WHERE url=?")
+            .bind("/api/media/" + key)
+            .first()
+        )?.key
+      : key;
+    check(objectKey, 404);
+    const object = await env.MEDIA.get(objectKey);
     check(object, 404);
     return new Response(object.body, {
       headers: {
@@ -103,7 +111,9 @@ export async function media(env, req, route, key) {
   check(req.method === "POST", 405);
   await limit(env, req, route, guest ? 5 : 80);
   let file;
-  if (!guest && req.headers.get("content-type")?.includes("application/json")) {
+  const external =
+    !guest && req.headers.get("content-type")?.includes("application/json");
+  if (external) {
     const url = new URL((await req.json()).url);
     check(
       url.protocol === "https:" &&
@@ -134,6 +144,14 @@ export async function media(env, req, route, key) {
   check(file?.size > 0 && file.size <= max, 413);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const ext = format(bytes, file.type);
+  if (external && req.headers.get("accept") === "image/*")
+    return new Response(bytes, {
+      headers: {
+        "Content-Type": file.type,
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
   const name =
     (guest ? "reviews/" : "uploads/") +
     Date.now() +
@@ -141,7 +159,10 @@ export async function media(env, req, route, key) {
     crypto.randomUUID() +
     "." +
     ext;
-  const url = (guest ? "/api/media" : env.MEDIA_URL) + "/" + name;
+  // Never disclose the pending object's direct public bucket key to a submitter.
+  const url = guest
+    ? "/api/media/reviews/" + crypto.randomUUID() + "." + ext
+    : env.MEDIA_URL + "/" + name;
   const owner = guest
     ? await sign(
         env.AUTH_SECRET,
