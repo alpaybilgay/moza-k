@@ -1,0 +1,254 @@
+[
+  {
+    "name": "1440-admin-login.png",
+    "pixels": 0,
+    "before": 980,
+    "after": 980
+  },
+  {
+    "name": "1440-adminbasinda.png",
+    "pixels": 0,
+    "before": 980,
+    "after": 980
+  },
+  {
+    "name": "1440-adminbloglar.png",
+    "pixels": 0,
+    "before": 980,
+    "after": 980
+  },
+  {
+    "name": "1440-admindashboard.png",
+    "pixels": 0,
+    "before": 980,
+    "after": 980
+  },
+  {
+    "name": "1440-adminexperiences.png",
+    "pixels": 0,
+    "before": 980,
+    "after": 980
+  },
+  {
+    "name": "1440-adminyorumlar.png",
+    "pixels": 0,
+    "before": 980,
+    "after": 980
+  },
+  {
+    "name": "1440-basinda.png",
+    "pixels": 0,
+    "before": 1405,
+    "after": 1405
+  },
+  {
+    "name": "1440-blog.png",
+    "pixels": 0,
+    "before": 1405,
+    "after": 1405
+  },
+  {
+    "name": "1440-deneyim.png",
+    "pixels": 0,
+    "before": 1405,
+    "after": 1405
+  },
+  {
+    "name": "1440-hakkinda.png",
+    "pixels": 0,
+    "before": 1513,
+    "after": 1513
+  },
+  {
+    "name": "1440-home.png",
+    "pixels": 0,
+    "before": 2837,
+    "after": 2837
+  },
+  {
+    "name": "1440-iletisim.png",
+    "pixels": 0,
+    "before": 2107,
+    "after": 2107
+  },
+  {
+    "name": "1440-rezervasyon.png",
+    "pixels": 0,
+    "before": 1363,
+    "after": 1363
+  },
+  {
+    "name": "1440-yorumlar.png",
+    "pixels": 0,
+    "before": 3091,
+    "after": 3091
+  },
+  {
+    "name": "390-admin-login.png",
+    "pixels": 0,
+    "before": 916,
+    "after": 916
+  },
+  {
+    "name": "390-adminbasinda.png",
+    "pixels": 0,
+    "before": 916,
+    "after": 916
+  },
+  {
+    "name": "390-adminbloglar.png",
+    "pixels": 0,
+    "before": 916,
+    "after": 916
+  },
+  {
+    "name": "390-admindashboard.png",
+    "pixels": 0,
+    "before": 1592,
+    "after": 1592
+  },
+  {
+    "name": "390-adminexperiences.png",
+    "pixels": 0,
+    "before": 916,
+    "after": 916
+  },
+  {
+    "name": "390-adminyorumlar.png",
+    "pixels": 0,
+    "before": 916,
+    "after": 916
+  },
+  {
+    "name": "390-basinda.png",
+    "pixels": 0,
+    "before": 1951,
+    "after": 1951
+  },
+  {
+    "name": "390-blog.png",
+    "pixels": 0,
+    "before": 1951,
+    "after": 1951
+  },
+  {
+    "name": "390-deneyim.png",
+    "pixels": 0,
+    "before": 1951,
+    "after": 1951
+  },
+  {
+    "name": "390-hakkinda.png",
+    "pixels": 0,
+    "before": 2490,
+    "after": 2490
+  },
+  {
+    "name": "390-home.png",
+    "pixels": 0,
+    "before": 3181,
+    "after": 3181
+  },
+  {
+    "name": "390-iletisim.png",
+    "pixels": 0,
+    "before": 3090,
+    "after": 3090
+  },
+  {
+    "name": "390-rezervasyon.png",
+    "pixels": 0,
+    "before": 2028,
+    "after": 2028
+  },
+  {
+    "name": "390-yorumlar.png",
+    "pixels": 0,
+    "before": 4107,
+    "after": 4107
+  },
+  {
+    "name": "820-admin-login.png",
+    "pixels": 0,
+    "before": 1260,
+    "after": 1260
+  },
+  {
+    "name": "820-adminbasinda.png",
+    "pixels": 0,
+    "before": 1260,
+    "after": 1260
+  },
+  {
+    "name": "820-adminbloglar.png",
+    "pixels": 0,
+    "before": 1260,
+    "after": 1260
+  },
+  {
+    "name": "820-admindashboard.png",
+    "pixels": 0,
+    "before": 1260,
+    "after": 1260
+  },
+  {
+    "name": "820-adminexperiences.png",
+    "pixels": 0,
+    "before": 1260,
+    "after": 1260
+  },
+  {
+    "name": "820-adminyorumlar.png",
+    "pixels": 0,
+    "before": 1260,
+    "after": 1260
+  },
+  {
+    "name": "820-basinda.png",
+    "pixels": 0,
+    "before": 1873,
+    "after": 1873
+  },
+  {
+    "name": "820-blog.png",
+    "pixels": 0,
+    "before": 1873,
+    "after": 1873
+  },
+  {
+    "name": "820-deneyim.png",
+    "pixels": 0,
+    "before": 1873,
+    "after": 1873
+  },
+  {
+    "name": "820-hakkinda.png",
+    "pixels": 0,
+    "before": 1690,
+    "after": 1690
+  },
+  {
+    "name": "820-home.png",
+    "pixels": 0,
+    "before": 3211,
+    "after": 3211
+  },
+  {
+    "name": "820-iletisim.png",
+    "pixels": 0,
+    "before": 2691,
+    "after": 2691
+  },
+  {
+    "name": "820-rezervasyon.png",
+    "pixels": 0,
+    "before": 1755,
+    "after": 1755
+  },
+  {
+    "name": "820-yorumlar.png",
+    "pixels": 0,
+    "before": 3264,
+    "after": 3264
+  }
+]
