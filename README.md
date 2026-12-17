@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Rhapsodos Mozaik
 
-## Getting Started
+Next.js App Router ve OpenNext, Cloudflare Workers üzerinde çalışır. Worker içindeki API doğrudan D1 ve R2 kullanır. Statik dosyaları Workers Static Assets sunar. Ayrı bir Node sunucusu gerekmez.
 
-First, run the development server:
+## Yerel geliştirme
 
-```bash
+Node 22.19 veya daha yeni bir 22.x sürümü ve npm kullanın. Tüm işlemler proje kökünden yapılır. İlk komutlar müşteri hesabına bağlanmaz. Derleme mevcut Google fontlarını indirebilmek için ağ erişimi ister.
+
+```sh
+npm ci
+node -e 'require("fs").writeFileSync(".dev.vars","AUTH_SECRET="+require("crypto").randomBytes(32).toString("hex")+"\n",{flag:"wx",mode:384})'
+npm run migrate
+npm run test:setup
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Mevcut bir `.dev.vars` varsa anahtar üretimini atlayın. Test kurulumu geçici yerel kullanıcıyı `private-data/test.json` dosyasına yazar. Dosyayı paylaşmayın. [Yerel site](http://127.0.0.1:8787) ve [yönetim](http://127.0.0.1:8787/admin/login) aynı Worker'dadır. CSRF denetimi bu adresi bekler. JSX değişikliklerinden sonra önizlemeyi durdurup yeniden derleyin. Worker modülleri Wrangler tarafından izlenir.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Doğrulama
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Açık yerel önizlemeyle ikinci terminalde çalıştırın. Testler yalnızca yerel kaynaklara kayıt yazar. Tekrarlı girişlerde hız sınırı uygulanır.
 
-## Learn More
+```sh
+npm run lint
+npm run test:transfer
+npm test
+npx playwright install chromium
+npm run test:browser
+npm run dry-run
+```
 
-To learn more about Next.js, take a look at the following resources:
+Önceden kurulu tarayıcı için CHROMIUM_PATH kullanılabilir. Standart Next derlemesi `npm run build`, Worker paketi `npm run cf:build` ile üretilir. Üretim derlemesini hesap bilgileri olmadan dağıtmayın.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Yayına geçiş sırası
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. [Yayın kılavuzundaki](CLOUDFLARE_DEPLOYMENT.md) hesap ve kimlik kontrollerini tamamlayın. D1 oluşturup iki migration'ı uygulayın. Müşterinin mevcut R2 bucket adını ve genel adresini bağlayın.
+2. Salt okunur MongoDB kopyasından aktarımı hazırlayın. Sayıları doğrulayın, Worker secret'larını ve ilk admin hesabını tanımlayın.
+3. Ayrı test adresinde doğrulama yapın. Alan adını ancak kontrollerden sonra bağlayın. Hata durumunda önceki sürümü ve veri tutarlılığını geri yüklemek için kılavuzdaki geri dönüş adımlarını izleyin.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+[Geçiş raporu, kapsam ve sınırlamalar](CLOUDFLARE_MIGRATION_PLAN.md)
