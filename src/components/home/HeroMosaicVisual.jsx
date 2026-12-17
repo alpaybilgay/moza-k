@@ -7,7 +7,7 @@ export default function HeroMosaicVisual({ imageUrl }) {
   const [mounted, setMounted] = useState(false);
 
   React.useEffect(() => {
-    setMounted(true);
+    queueMicrotask(() => setMounted(true));
   }, []);
 
   // Generate deterministic tile layout parameters for the dense 18x18 mosaic grid (324 tiles)

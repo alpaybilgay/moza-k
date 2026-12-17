@@ -37,7 +37,7 @@ export default function Footer() {
             </p>
             {/* Poetical Quote */}
             <span className="italic text-xs text-[#bb9743] font-serif border-l border-[#bb9743]/30 pl-3 py-1 mt-1 block">
-              \"Kırık parçaların uyumlu dansı, antik Troya'nın ebedi hatırası.\"
+              \&quot;Kırık parçaların uyumlu dansı, antik Troya&apos;nın ebedi hatırası.\&quot;
             </span>
           </div>
 

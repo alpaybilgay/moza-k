@@ -32,8 +32,10 @@ export default function DeneyimPage() {
   };
 
   useEffect(() => {
-    setMounted(true);
-    fetchExperiences();
+    queueMicrotask(() => {
+      setMounted(true);
+      fetchExperiences();
+    });
   }, []);
 
   if (!mounted) {

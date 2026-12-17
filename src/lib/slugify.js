@@ -14,7 +14,7 @@ export function slugify(text) {
     'î': 'i', 'Î': 'i',
     'ô': 'o', 'Ô': 'o',
     'û': 'u', 'Û': 'u',
-    'g̃': 'g', 'g̃': 'g'
+    'g̃': 'g'
   };
 
   let slug = text.toString().toLowerCase().trim();

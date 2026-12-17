@@ -1,71 +1,18 @@
-"use client";
-
-import React, { useState, useEffect } from "react";
+import Link from "next/link";
+import { content } from "../../../lib/content";
+export const dynamic = "force-dynamic";
 import { Clock, Users, Tag, CheckCircle, ArrowLeft, Calendar, HelpCircle } from "lucide-react";
 import Container from "../../../components/common/Container";
 import SectionTitle from "../../../components/common/SectionTitle";
 import Button from "../../../components/common/Button";
 
-export default function ExperienceDetailPage({ params }) {
-  const [unwrappedParams, setUnwrappedParams] = useState(null);
-  const [experience, setExperience] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    // Safely unwrap Next.js params
-    params.then((p) => setUnwrappedParams(p)).catch(() => setError(true));
-  }, [params]);
-
-  useEffect(() => {
-    if (!unwrappedParams) return;
-
-    const fetchExperience = async () => {
-      setLoading(true);
-      setError(false);
-      try {
-        const res = await fetch(`/api/experiences/${unwrappedParams.id}`);
-        const data = await res.json();
-        if (data.success && data.experience) {
-          setExperience(data.experience);
-        } else {
-          setError(true);
-        }
-      } catch (err) {
-        console.error("Fetch experience detail error:", err);
-        setError(true);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchExperience();
-  }, [unwrappedParams]);
-
-  if (loading || !unwrappedParams) {
-    return (
-      <div className="bg-[#231f21] text-[#F2EFE9] py-28 relative overflow-hidden min-h-screen">
-        <Container className="flex flex-col items-center justify-center py-20 gap-4 text-center">
-          <div className="w-10 h-10 border-2 border-[#bb9743]/20 border-t-[#bb9743] rounded-full animate-spin" />
-          <p className="text-stone-400 text-sm font-light">Etkinlik detayları yükleniyor...</p>
-        </Container>
-      </div>
-    );
-  }
-
-  if (error || !experience) {
-    return (
-      <div className="bg-[#231f21] text-[#F2EFE9] py-28 relative overflow-hidden min-h-screen">
-        <Container className="max-w-md mx-auto bg-[#1b191a]/85 border border-red-500/20 p-8 rounded-2xl text-center flex flex-col items-center gap-5 shadow-2xl">
-          <h3 className="font-serif text-[#F2EFE9] text-lg font-bold">Detay Yüklenemedi</h3>
-          <p className="text-stone-400 text-xs font-light leading-relaxed">İçerik bulunamadı veya bir bağlantı sorunu oluştu.</p>
-          <Button href="/deneyim" variant="outline" className="px-6 py-2">
-            Deneyimlere Geri Dön
-          </Button>
-        </Container>
-      </div>
-    );
-  }
+export async function generateMetadata({params}) {
+  const {id} = await params;
+  const item = await content("experiences",id);
+  return {title:item.title,description:item.subtitle,alternates:{canonical:"/deneyim/"+id}};
+}
+export default async function ExperienceDetailPage({ params }) {
+  const experience = await content("experiences",(await params).id);
 
   return (
     <div className="bg-[#231f21] text-[#F2EFE9] py-20 md:py-28 relative overflow-hidden min-h-screen">
@@ -78,13 +25,13 @@ export default function ExperienceDetailPage({ params }) {
         
         {/* Back Link */}
         <div className="mb-10 text-left">
-          <a 
+          <Link
             href="/deneyim" 
             className="inline-flex items-center gap-2 text-xs font-sans tracking-widest font-bold uppercase text-stone-400 hover:text-[#bb9743] transition-colors group cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
             Tüm Deneyimlere Dön
-          </a>
+          </Link>
         </div>
 
         {/* Layout Grid: Details on Left, Image & Specs Card on Right */}

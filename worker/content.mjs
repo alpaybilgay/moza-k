@@ -1,0 +1,263 @@
+import { check, json, limit, sign } from "./security.mjs";
+import { slugify } from "../src/lib/slugify.js";
+
+const definitions = {
+  blogs: [
+    "blog",
+    "published=1",
+    "created DESC",
+    "title excerpt content image",
+    "category readTime published",
+  ],
+  press: [
+    "pressItem",
+    "published=1",
+    "featured DESC,created DESC",
+    "title source excerpt image",
+    "isPublished url featured",
+  ],
+  experiences: [
+    "experience",
+    "1",
+    "position,id",
+    "title subtitle description duration capacity image",
+    "images tags features price order",
+  ],
+  testimonials: [
+    "testimonial",
+    "status='approved' AND google IS NULL",
+    "created DESC",
+    "author",
+    "role comment image location rating status featured",
+  ],
+  settings: ["setting", "0", "name", "key", "value"],
+};
+export const rows = async (stmt) =>
+  (await stmt.all()).results.map((row) => JSON.parse(row.doc));
+const date = () =>
+  new Date().toLocaleDateString("tr-TR", {
+    dateStyle: "long",
+    timeZone: "Europe/Istanbul",
+  });
+const validImage = (s) =>
+  typeof s === "string" && /^(https?:\/\/|\/(?![\/\\]))/i.test(s);
+export function withReplies(list) {
+  const groups = new Map();
+  for (const r of list) {
+    const key = r.parentId || r.googleId;
+    if (!key) continue;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ ...r, id: r._id, text: r.comment });
+  }
+  return list
+    .filter((r) => !r.parentId && !r.googleId)
+    .map((r) => ({
+      ...r,
+      replies: [
+        ...(r.replies || []),
+        ...(groups.get(r._id || r.id) || []).reverse(),
+      ],
+    }));
+}
+async function publicReview(env, req, body) {
+  await limit(env, req, "review", 8);
+  const { author, comment, role, location, rating, image, reviewId } = body;
+  check(
+    typeof author === "string" &&
+      author.trim() &&
+      author.length <= 100 &&
+      typeof comment === "string" &&
+      comment.trim() &&
+      comment.length <= 5000,
+  );
+  check(!/sanatçı|emine özkaya/i.test(author));
+  const doc = {
+    author,
+    comment,
+    role: String(role || "Ziyaretçi").slice(0, 90),
+    location: String(location || "").slice(0, 90),
+    source: "site",
+    status: "pending",
+    approved: false,
+    rating: rating ?? null,
+    date: date(),
+  };
+  if (reviewId) {
+    if (/^google-\d+-\d+$/.test(reviewId)) doc.googleId = reviewId;
+    else {
+      check(
+        typeof reviewId === "string" &&
+          (await env.DB.prepare(
+            "SELECT id FROM testimonials WHERE id=? AND parent IS NULL AND google IS NULL AND status='approved'",
+          )
+            .bind(reviewId)
+            .first()),
+      );
+      doc.parentId = reviewId;
+    }
+  } else if (image) {
+    const owner = await sign(
+      env.AUTH_SECRET,
+      req.headers.get("cf-connecting-ip") || "local",
+    );
+    check(
+      typeof image === "string" &&
+        (await env.DB.prepare("SELECT key FROM media WHERE url=? AND owner=?")
+          .bind(image, owner)
+          .first()),
+    );
+    doc.image = image;
+  }
+  return doc;
+}
+export async function crud(env, req, admin, kind, id) {
+  check(
+    Object.hasOwn(definitions, kind) && (admin || kind !== "settings"),
+    404,
+  );
+  const [singular, where, sort, required, optional] = definitions[kind];
+  const db = env.DB;
+  const method = req.method;
+  if (method === "GET" && !id) {
+    const list = await rows(
+      db.prepare(
+        "SELECT doc FROM " +
+          kind +
+          " WHERE " +
+          (admin ? "1" : where) +
+          " ORDER BY " +
+          sort,
+      ),
+    );
+    return json({
+      [kind]: !admin && kind === "testimonials" ? withReplies(list) : list,
+    });
+  }
+  if (!admin && method === "GET" && kind === "blogs") {
+    const row = await db
+      .prepare("SELECT doc FROM blogs WHERE published=1 AND slug=?")
+      .bind(id)
+      .first();
+    check(row, 404);
+    return json({ blog: JSON.parse(row.doc) });
+  }
+  check(
+    admin ||
+      (kind === "experiences" && method === "GET") ||
+      (kind === "testimonials" && method === "POST" && !id),
+    405,
+  );
+  if (admin && kind === "testimonials" && id === "count" && method === "GET")
+    return json(
+      await db
+        .prepare(
+          "SELECT count(*) count FROM testimonials WHERE status='pending'",
+        )
+        .first(),
+    );
+  const previous = id
+    ? await db
+        .prepare("SELECT doc FROM " + kind + " WHERE id=?")
+        .bind(id)
+        .first()
+    : null;
+  check(!id || previous, 404);
+  if (id && method === "GET")
+    return json({ [singular]: JSON.parse(previous.doc) });
+  if (id && method === "DELETE") {
+    await db
+      .prepare("DELETE FROM " + kind + " WHERE id=?")
+      .bind(id)
+      .run();
+    return json();
+  }
+  check(id ? ["PATCH", "PUT"].includes(method) : method === "POST", 405);
+  const body = await req.json();
+  check(body && typeof body === "object" && !Array.isArray(body));
+  const now = new Date().toISOString();
+  const defaults = {
+    blogs: {
+      published: true,
+      category: "Kültür & Sanat",
+      readTime: "5 dk okuma",
+    },
+    press: { isPublished: true, featured: false, url: "#" },
+    experiences: {
+      order: 0,
+      images: [],
+      features: [],
+      tags: [],
+      price: "Fiyat Sorunuz",
+    },
+    testimonials: {
+      author: "Ziyaretçi Görseli",
+      role: "Ziyaretçi",
+      source: "admin",
+      comment: "",
+      status: "approved",
+      rating: null,
+    },
+  };
+  const doc = previous
+    ? JSON.parse(previous.doc)
+    : { ...defaults[kind], _id: crypto.randomUUID(), createdAt: now };
+  if (!admin) Object.assign(doc, await publicReview(env, req, body));
+  else
+    for (const k of (required + " " + optional + " date").split(" ")) {
+      if (!Object.hasOwn(body, k)) continue;
+      const v = body[k];
+      if (["images", "tags", "features"].includes(k))
+        check(
+          Array.isArray(v) &&
+            v.every(
+              (s) => typeof s === "string" && (k !== "images" || validImage(s)),
+            ),
+        );
+      else if (["published", "isPublished", "featured"].includes(k))
+        check(typeof v === "boolean");
+      else if (k === "order") check(Number.isSafeInteger(v));
+      else if (k !== "value" && k !== "rating") check(typeof v === "string");
+      doc[k] = v;
+    }
+  check(
+    required
+      .split(" ")
+      .every((k) => typeof doc[k] === "string" && doc[k].trim()),
+  );
+  if (kind === "settings") check(doc.value !== undefined);
+  if (["blogs", "press", "testimonials"].includes(kind)) doc.date ||= date();
+  if (kind === "blogs") {
+    doc.slug ||= slugify(doc.title);
+    check(doc.slug);
+  }
+  if (kind === "press") {
+    doc.url ||= "#";
+    check(doc.url === "#" || /^https?:\/\//i.test(doc.url));
+  }
+  if (doc.image) check(validImage(doc.image));
+  if (kind === "testimonials") {
+    check(
+      ["approved", "rejected", "pending"].includes(doc.status) &&
+        (doc.image || doc.comment),
+    );
+    check(
+      doc.rating == null ||
+        (Number.isInteger(doc.rating) && doc.rating > 0 && doc.rating <= 5),
+    );
+    doc.approved = doc.status === "approved";
+  }
+  doc.updatedAt = now;
+  const raw = JSON.stringify(doc);
+  if (id) {
+    const result = await db
+      .prepare("UPDATE " + kind + " SET doc=? WHERE id=? AND doc=?")
+      .bind(raw, id, previous.doc)
+      .run();
+    check(result.meta.changes, 409);
+  } else
+    await db
+      .prepare("INSERT INTO " + kind + "(doc) VALUES(?)")
+      .bind(raw)
+      .run();
+  return json({ [singular]: doc });
+}

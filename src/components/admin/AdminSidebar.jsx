@@ -16,8 +16,8 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
     { id: "basinda", label: "Basında", icon: Newspaper },
   ];
 
-  const handleLogout = () => {
-    localStorage.removeItem("adminToken");
+  const handleLogout = async () => {
+    await fetch("/api/auth", {method:"DELETE"});
     window.location.href = "/";
   };
 

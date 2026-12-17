@@ -37,11 +37,11 @@ export default function AboutPreview() {
 
           {/* First Paragraph with premium Gold Drop Cap - Large, readable fonts */}
           <p className="text-[#b5ac98] font-sans text-lg sm:text-xl lg:text-[21px] font-light leading-relaxed text-left sm:text-center gold-drop-cap max-w-6xl mx-auto">
-            Adını antik çağda kent kent gezerek epik şiirler, özellikle Homeros'un İlyada destanını okuyan gezgin ozanlardan alan <strong>Rhapsodos Mozaik</strong>, Çanakkale'de bu destanı mermerler ve doğal taşların kalıcılığında yeniden şekillendiriyor.
+            Adını antik çağda kent kent gezerek epik şiirler, özellikle Homeros&apos;un İlyada destanını okuyan gezgin ozanlardan alan <strong>Rhapsodos Mozaik</strong>, Çanakkale&apos;de bu destanı mermerler ve doğal taşların kalıcılığında yeniden şekillendiriyor.
           </p>
 
           <p className="text-[#b5ac98] font-sans text-lg sm:text-xl lg:text-[21px] font-light leading-relaxed max-w-6xl mx-auto">
-            Kurucusu mozaik sanatçısı <strong>Emine Özkaya Daloğlu</strong>, Kaz Dağları'ndan ve Troya ovasından toplanan doğal taşları geleneksel çekiç ve örs yöntemiyle tek tek şekillendirerek; aşkın, hüznün ve trajedinin portrelerini oluşturuyor.
+            Kurucusu mozaik sanatçısı <strong>Emine Özkaya Daloğlu</strong>, Kaz Dağları&apos;ndan ve Troya ovasından toplanan doğal taşları geleneksel çekiç ve örs yöntemiyle tek tek şekillendirerek; aşkın, hüznün ve trajedinin portrelerini oluşturuyor.
           </p>
 
           {/* Centered Kitabe Tarzı Alıntı Paneli - Breathtaking museum placard frame */}
@@ -63,7 +63,7 @@ export default function AboutPreview() {
             <div className="absolute bottom-4 right-4 w-6 h-6 border-b-2 border-r-2 border-[#bb9743]/35 rounded-br-md" />
             
             <p className="font-serif text-stone-150 text-xl sm:text-2xl lg:text-[28px] leading-relaxed italic relative z-10">
-              "Taşları kırmak, antik Troya destanının dizelerini tek tek hecelemek gibidir. Mozaik, doğanın kırık parçalarıyla oluşturulan en asil şiirdir."
+              &quot;Taşları kırmak, antik Troya destanının dizelerini tek tek hecelemek gibidir. Mozaik, doğanın kırık parçalarıyla oluşturulan en asil şiirdir.&quot;
             </p>
             
             <span className="text-[#bb9743] font-sans text-[10px] sm:text-xs tracking-[0.25em] font-bold uppercase mt-4 block relative z-10">

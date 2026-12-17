@@ -23,7 +23,7 @@ export default function VenuePreview() {
               </span>
               
               <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold uppercase leading-tight tracking-wide text-[#F2EFE9]">
-                Çanakkale'de Taş, <br />
+                Çanakkale&apos;de Taş, <br />
                 <span className="bg-gradient-to-r from-[#bb9743] via-[#dcb35c] to-[#bb9743] bg-clip-text text-transparent italic font-normal">
                   Işık ve Hikâyenin
                 </span> Evi
@@ -52,7 +52,7 @@ export default function VenuePreview() {
                 <div className="flex flex-col gap-0.5 text-left">
                   <h4 className="font-serif text-base text-[#F2EFE9] font-bold tracking-wide">Tarihi Taş Ev</h4>
                   <p className="text-stone-400 text-sm font-sans font-light leading-relaxed">
-                    Yeni Havra Sokak'taki aslına uygun korunan tescilli binamız, Çanakkale'nin çok kültürlü kentsel hafızasını yaşatmaktadır.
+                    Yeni Havra Sokak&apos;taki aslına uygun korunan tescilli binamız, Çanakkale&apos;nin çok kültürlü kentsel hafızasını yaşatmaktadır.
                   </p>
                 </div>
               </div>
@@ -78,7 +78,7 @@ export default function VenuePreview() {
                 <div className="flex flex-col gap-0.5 text-left">
                   <h4 className="font-serif text-base text-[#F2EFE9] font-bold tracking-wide">Mitolojik Sergi Anlatıları</h4>
                   <p className="text-stone-400 text-sm font-sans font-light leading-relaxed">
-                    Atölye kurucusu Emine Özkaya Daloğlu'nun her mozaik portrenin ardındaki Hector ve Achilles'in antik trajedilerini anlattığı rehberlik seansları.
+                    Atölye kurucusu Emine Özkaya Daloğlu&apos;nun her mozaik portrenin ardındaki Hector ve Achilles&apos;in antik trajedilerini anlattığı rehberlik seansları.
                   </p>
                 </div>
               </div>

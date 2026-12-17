@@ -1,5 +1,6 @@
 "use client";
 
+import { derive } from "../../../lib/password.mjs";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Key, Lock, Mail, ChevronRight } from "lucide-react";
@@ -18,11 +19,10 @@ export default function AdminLoginPage() {
       const res = await fetch("/api/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({email: formData.email, proof: await derive(formData.email, formData.password)})
       });
       const data = await res.json();
-      if (data.success && data.token) {
-        localStorage.setItem("adminToken", data.token);
+      if (data.success) {
         router.push("/admin");
       } else {
         setError(data.error || "Hatalı e-posta adresi veya şifre girdiniz.");

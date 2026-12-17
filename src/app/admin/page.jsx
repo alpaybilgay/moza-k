@@ -87,7 +87,7 @@ const ImagePicker = ({ value, onChange, label }) => {
       const res = await fetch("/api/upload");
       const data = await res.json();
       if (data.success) {
-        setGalleryImages(data.images || []);
+        setGalleryImages((data.images || []).map(image => typeof image === "string" ? image : image.url));
       }
     } catch (err) {
       console.error("Gallery fetch failed:", err);
@@ -96,7 +96,7 @@ const ImagePicker = ({ value, onChange, label }) => {
 
   useEffect(() => {
     if (galleryOpen) {
-      fetchGallery();
+      queueMicrotask(fetchGallery);
     }
   }, [galleryOpen]);
 
@@ -310,7 +310,7 @@ const MultiImagePicker = ({ values = [], onChange, label }) => {
       const res = await fetch("/api/upload");
       const data = await res.json();
       if (data.success) {
-        setGalleryImages(data.images || []);
+        setGalleryImages((data.images || []).map(image => typeof image === "string" ? image : image.url));
       }
     } catch (err) {
       console.error("Gallery fetch failed:", err);
@@ -319,7 +319,7 @@ const MultiImagePicker = ({ values = [], onChange, label }) => {
 
   useEffect(() => {
     if (galleryOpen) {
-      fetchGallery();
+      queueMicrotask(fetchGallery);
     }
   }, [galleryOpen]);
 
@@ -437,17 +437,17 @@ const MultiImagePicker = ({ values = [], onChange, label }) => {
           ) : (
             <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5 max-h-48 overflow-y-auto pr-1">
               {galleryImages.map((img) => {
-                const isSelected = values.includes(img.url);
+                const isSelected = values.includes(img);
                 return (
                   <button
-                    key={img.name}
+                    key={img}
                     type="button"
-                    onClick={() => handleSelectFromGallery(img.url)}
+                    onClick={() => handleSelectFromGallery(img)}
                     className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-all cursor-pointer bg-stone-900 group ${
                       isSelected ? "border-amber-500 ring-2 ring-amber-500/20" : "border-transparent hover:border-stone-700"
                     }`}
                   >
-                    <img src={img.url} alt="Galeri resmi" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
+                    <img src={img} alt="Galeri resmi" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
                     {isSelected && (
                       <div className="absolute inset-0 bg-amber-500/20 flex items-center justify-center">
                         <CheckCircle className="w-5 h-5 text-amber-500" />
@@ -480,13 +480,7 @@ export default function AdminDashboardPage() {
     return () => window.removeEventListener("switchTab", handleSwitchTab);
   }, []);
 
-  const getHeaders = () => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : "";
-    return {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`
-    };
-  };
+  const getHeaders = () => ({"Content-Type":"application/json"});
 
   // ==========================================
   // 1. DASHBOARD / VISITS SUMMARY STATE
@@ -593,13 +587,8 @@ export default function AdminDashboardPage() {
       }
 
       // 2. Save testimonial record directly
-      const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : null;
       const res = await fetch("/api/admin/testimonials", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
+        method: "POST", headers: getHeaders(),
         body: JSON.stringify({ image: uploadData.url })
       });
 
@@ -1039,17 +1028,14 @@ export default function AdminDashboardPage() {
   // TAB NAVIGATION TRIGGER
   // ==========================================
   useEffect(() => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : "";
-    if (!token) {
-      window.location.href = "/admin/login";
-      return;
-    }
-
-    if (activeTab === "dashboard") fetchSummary();
-    if (activeTab === "yorumlar") fetchTestimonials();
-    if (activeTab === "bloglar") fetchBlogs();
-    if (activeTab === "basinda") fetchPress();
-    if (activeTab === "experiences") fetchAdminExperiences();
+    fetch("/api/auth").then(res => {
+      if (!res.ok) return window.location.replace("/admin/login");
+      if (activeTab === "dashboard") fetchSummary();
+      if (activeTab === "yorumlar") fetchTestimonials();
+      if (activeTab === "bloglar") fetchBlogs();
+      if (activeTab === "basinda") fetchPress();
+      if (activeTab === "experiences") fetchAdminExperiences();
+    });
   }, [activeTab]);
 
   return (
@@ -1253,7 +1239,7 @@ export default function AdminDashboardPage() {
                         <span className="absolute bottom-0 left-0 right-0 text-center text-[8px] text-amber-400/80 bg-black/50 py-0.5 font-bold uppercase tracking-widest">Görsel</span>
                       </div>
                     )}
-                    <p className="text-sm sm:text-base text-stone-250 font-normal leading-relaxed">"{t.comment}"</p>
+                    <p className="text-sm sm:text-base text-stone-250 font-normal leading-relaxed">&quot;{t.comment}&quot;</p>
                     <div className="flex items-center gap-1.5">
                       {[...Array(Math.max(0, Math.min(5, Math.round(t.rating || 5))))].map((_, i) => (
                         <Star key={i} className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
@@ -1262,6 +1248,8 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div className="flex sm:flex-col items-end gap-2 shrink-0 justify-center">
+                    {t.status !== "approved" && <button className="text-xs text-amber-500" onClick={() => handleTestimonialStatus(t._id,"approved")}>Onayla</button>}
+                    {t.status !== "rejected" && <button className="text-xs text-stone-400" onClick={() => handleTestimonialStatus(t._id,"rejected")}>Reddet</button>}
                     <button 
                       onClick={() => handleDeleteTestimonial(t._id)}
                       className="text-stone-400 hover:text-red-400 text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer font-sans font-bold p-1"
@@ -1409,7 +1397,7 @@ export default function AdminDashboardPage() {
             <div className="bg-slate-900 border border-stone-800 p-12 text-center flex flex-col items-center gap-3 rounded-xl">
               <Newspaper className="w-8 h-8 text-stone-600" />
               <h3 className="font-sans text-stone-300 text-sm font-semibold">Basın Küpürü Bulunmuyor</h3>
-              <p className="text-stone-500 text-xs font-light max-w-sm">Sitede yayınlanacak basında çıkan haber arşivini "Haber Ekle" butonu ile oluşturmaya başlayın.</p>
+              <p className="text-stone-500 text-xs font-light max-w-sm">Sitede yayınlanacak basında çıkan haber arşivini &quot;Haber Ekle&quot; butonu ile oluşturmaya başlayın.</p>
             </div>
           ) : (
             <div className="bg-slate-900 border border-stone-800 p-6 shadow-md overflow-x-auto rounded-xl">
@@ -1490,7 +1478,7 @@ export default function AdminDashboardPage() {
             <div className="bg-slate-900 border border-stone-800 p-12 text-center flex flex-col items-center gap-3 rounded-xl">
               <Calendar className="w-8 h-8 text-stone-600" />
               <h3 className="font-sans text-stone-300 text-sm font-semibold">Kayıtlı Etkinlik Bulunmuyor</h3>
-              <p className="text-stone-500 text-xs font-light max-w-sm">Henüz bir etkinlik programı eklememişsiniz. "Yeni Etkinlik Ekle" butonu ile ilk çalışmayı kaydedin.</p>
+              <p className="text-stone-500 text-xs font-light max-w-sm">Henüz bir etkinlik programı eklememişsiniz. &quot;Yeni Etkinlik Ekle&quot; butonu ile ilk çalışmayı kaydedin.</p>
             </div>
           ) : (
             <div className="bg-slate-900 border border-stone-800 p-6 shadow-md overflow-x-auto rounded-xl">

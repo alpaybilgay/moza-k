@@ -6,6 +6,7 @@ const eslintConfig = defineConfig([
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
+    ".open-next/**", ".wrangler/**", "visual/**", "private-data/**",
     ".next/**",
     "out/**",
     "build/**",

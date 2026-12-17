@@ -35,7 +35,7 @@ export default function ReservationCTA() {
             <div className="w-16 h-[2px] bg-gradient-to-r from-transparent via-[#bb9743] to-transparent my-1" />
 
             <p className="text-[#b5ac98] font-sans text-sm md:text-base font-light leading-relaxed max-w-2xl">
-              Rhapsodos Mozaik'te sergi gezileri ve mozaik atölyeleri, misafirlerimize en özel anlatıyı ve konforu sunabilmek adına sınırlı kapasiteyle gerçekleştirilmektedir. Çanakkale seyahatinizde bu mistik mitoloji yolculuğunu kaçırmamak için yerinizi şimdiden ayırtın.
+              Rhapsodos Mozaik&apos;te sergi gezileri ve mozaik atölyeleri, misafirlerimize en özel anlatıyı ve konforu sunabilmek adına sınırlı kapasiteyle gerçekleştirilmektedir. Çanakkale seyahatinizde bu mistik mitoloji yolculuğunu kaçırmamak için yerinizi şimdiden ayırtın.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center gap-5 w-full sm:w-auto mt-6">

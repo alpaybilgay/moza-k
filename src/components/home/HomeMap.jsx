@@ -11,7 +11,7 @@ export default function HomeMap() {
 
   useEffect(() => {
     if (typeof window === "undefined" || !("IntersectionObserver" in window)) {
-      setIsInView(true);
+      queueMicrotask(() => setIsInView(true));
       return;
     }
 

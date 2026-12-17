@@ -9,13 +9,6 @@ import {
 } from "lucide-react";
 import Container from "../../components/common/Container";
 
-const FALLBACK_EXPERIENCES = [
-  { id: "1", title: "Mitolojik Sergi Anlatısı", image: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&q=80&w=400" },
-  { id: "2", title: "Geleneksel Mozaik Atölyesi", image: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&q=80&w=400" },
-  { id: "3", title: "Bireysel Sanat Seansı", image: "https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&q=80&w=400" },
-  { id: "4", title: "Küratör Eşliğinde Gezi", image: "https://images.unsplash.com/photo-1543857778-c4a1a3e0b2eb?auto=format&fit=crop&q=80&w=400" }
-];
-
 export default function RezervasyonPage() {
   const [experiences, setExperiences] = useState([]);
 
@@ -27,11 +20,11 @@ export default function RezervasyonPage() {
         if (data.success && data.experiences && data.experiences.length > 0) {
           setExperiences(data.experiences.slice(0, 4));
         } else {
-          setExperiences(FALLBACK_EXPERIENCES);
+          setExperiences([]);
         }
       } catch (err) {
         console.error("Fetch experiences error in reservation page:", err);
-        setExperiences(FALLBACK_EXPERIENCES);
+        setExperiences([]);
       }
     };
     fetchExperiences();

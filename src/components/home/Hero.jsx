@@ -70,7 +70,7 @@ export default function Hero() {
               Mozaik Portrelerde
             </h2>
             <h3 className="font-serif text-xl sm:text-3xl md:text-4xl lg:text-5xl text-[#dcb35c] italic tracking-wide font-normal filter drop-shadow-[0_3px_6px_rgba(0,0,0,0.5)]">
-              ' B i r   T r o y a   M a s a l ı '
+              &apos; B i r   T r o y a   M a s a l ı &apos;
             </h3>
           </div>
 

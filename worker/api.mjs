@@ -1,0 +1,84 @@
+import { auth, session, check } from "./security.mjs";
+import { crud } from "./content.mjs";
+import { media, bounded } from "./media.mjs";
+import { visit, summary, google } from "./stats.mjs";
+export async function api(req, env, ctx) {
+  try {
+    const url = new URL(req.url);
+    const parts = url.pathname.slice(5).split("/").map(decodeURIComponent);
+    const admin = parts[0] === "admin";
+    if (admin) {
+      parts.shift();
+      check(await session(env, req), 401);
+    }
+    const [kind, id] = parts;
+    if (req.method !== "GET") {
+      check(
+        req.headers.get("origin") === url.origin && url.origin === env.SITE_URL,
+        403,
+      );
+      if (
+        !["upload", "review-image"].includes(kind) ||
+        req.headers.get("content-type")?.includes("application/json")
+      ) {
+        if (req.method !== "DELETE") {
+          check(
+            req.headers.get("content-type")?.split(";")[0] ===
+              "application/json",
+            415,
+          );
+          const blob = await bounded(req, admin ? 512000 : 16384);
+          req = new Request(req.url, {
+            method: req.method,
+            headers: req.headers,
+            body: blob,
+          });
+        }
+      }
+    }
+    if (!admin && ["upload", "review-image", "media"].includes(kind))
+      return await media(env, req, kind, parts.slice(1).join("/"));
+    check(parts.length <= 2, 404);
+    if (!admin && kind === "auth") return await auth(env, req);
+    if (!admin && kind === "visits") return await visit(env, req);
+    if (admin && kind === "visits" && id === "summary" && req.method === "GET")
+      return await summary(env.DB);
+    if (kind === "seed" || kind === "import-old-site") check(false, 404);
+    const cached =
+      !admin && req.method === "GET" && env.LOCAL !== "1" && !url.search;
+    if (cached) {
+      const hit = await caches.default.match(req);
+      if (hit) return hit;
+    }
+    const result =
+      kind === "google-reviews" && req.method === "GET"
+        ? await google(env)
+        : await crud(env, req, admin, kind, id);
+    if (cached) {
+      result.headers.set(
+        "Cache-Control",
+        "public,max-age=0,s-maxage=" + (kind === "google-reviews" ? 300 : 20),
+      );
+      ctx.waitUntil(caches.default.put(req, result.clone()));
+    }
+    return result;
+  } catch (e) {
+    const status =
+      e.status ||
+      (/UNIQUE constraint/.test(e.message)
+        ? 409
+        : e instanceof SyntaxError || e instanceof TypeError
+          ? 400
+          : 500);
+    if (status === 500)
+      console.error(
+        "Worker API failure",
+        e.name,
+        new URL(req.url).pathname.split("/")[2],
+      );
+    return Response.json(
+      { success: false, error: e.status ? e.message : "İşlem tamamlanamadı." },
+      { status, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+}

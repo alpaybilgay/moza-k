@@ -32,7 +32,9 @@ export default function ExperiencePreview() {
   };
 
   useEffect(() => {
-    fetchExperiences();
+    queueMicrotask(() => {
+      fetchExperiences();
+    });
   }, []);
 
   const handleScroll = (e) => {

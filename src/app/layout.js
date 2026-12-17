@@ -20,6 +20,8 @@ const openSans = Open_Sans({
 });
 
 export const metadata = {
+  metadataBase: new URL(process.env.SITE_URL || "http://127.0.0.1:8787"),
+  alternates: {canonical: "./"},
   title: "Rhapsodos Mozaik | Çanakkale Antik Troya Mozaik Sanatı",
   description: "Çanakkale’de bulunan Rhapsodos Mozaik Atölyesi, Troya efsanelerinin destanlar ve tragedyaların izinde mozaik portrelerle anlatıldığı eşsiz bir sanat atölyesidir.",
 };

@@ -1,6 +1,7 @@
 import React from "react";
 
 export const metadata = {
+  robots: {index:false, follow:false},
   title: "Yönetim Paneli | Rhapsodos Mozaik",
   description: "Rhapsodos Mozaik web sitesi yönetim kontrol arayüzü.",
 };

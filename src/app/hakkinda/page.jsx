@@ -28,10 +28,10 @@ export default function HakkindaPage() {
           {/* Section 1: Adın Kökeni */}
           <div className="flex flex-col gap-4 text-left items-start">
             <p className="gold-drop-cap text-left">
-              Çanakkale'nin tarihi kent merkezinde, Aynalı Çarşı ve Saat Kulesi'nin yakınındaki tarihi <strong>Yeni Havra Sokak</strong>'ta yer alan <strong>Rhapsodos Mozaik</strong>, sıradan bir sanat atölyesinin çok ötesinde, binlerce yıllık efsanelerin taşlarla hayat bulduğu yaşayan bir mekandır.
+              Çanakkale&apos;nin tarihi kent merkezinde, Aynalı Çarşı ve Saat Kulesi&apos;nin yakınındaki tarihi <strong>Yeni Havra Sokak</strong>&apos;ta yer alan <strong>Rhapsodos Mozaik</strong>, sıradan bir sanat atölyesinin çok ötesinde, binlerce yıllık efsanelerin taşlarla hayat bulduğu yaşayan bir mekandır.
             </p>
             <p className="text-left">
-              Antik Yunanistan'da kent kent gezerek epik şiirler, özellikle Homeros'un İlyada ve Odysseia destanlarını ezbere okuyan gezgin ozanlara <strong>"Rhapsodos" (Rapsodist)</strong> denirdi. Onlar, destanları dilleriyle söyler, halkı büyüleyici efsanelerle buluştururlardı. 
+              Antik Yunanistan&apos;da kent kent gezerek epik şiirler, özellikle Homeros&apos;un İlyada ve Odysseia destanlarını ezbere okuyan gezgin ozanlara <strong>&quot;Rhapsodos&quot; (Rapsodist)</strong> denirdi. Onlar, destanları dilleriyle söyler, halkı büyüleyici efsanelerle buluştururlardı.
             </p>
             <p className="text-left">
               Biz de bu atölyede antik ozanların gerçekleştirdiği sözlü hikaye anlatıcılığını görsel bir boyuta taşıyoruz. Bizim kelimelerimiz mermer parçaları, çakıl taşları ve cam tesseralardır. Homeros destanlarındaki kahramanların (Achilles, Hector, Helen, Andromahi) duygularını, trajedilerini ve aşklarını sert taşları tek tek kırıp dizerek anlatıyoruz.
@@ -47,7 +47,7 @@ export default function HakkindaPage() {
             <div className="absolute bottom-5 right-5 w-6 h-6 border-b border-r border-[#bb9743]/30 rounded-br-xl" />
             
             <blockquote className="font-serif text-xl sm:text-2xl lg:text-[26px] leading-relaxed italic text-[#F2EFE9] relative z-10 pl-2">
-              "Kelimelerin bittiği yerde taşlar konuşmaya başlar. Her bir mermer kırığı, Troya ovasında dökülen gözyaşlarının, edilen yeminlerin ve yaşanan savaşların ebedi sessizliğidir."
+              &quot;Kelimelerin bittiği yerde taşlar konuşmaya başlar. Her bir mermer kırığı, Troya ovasında dökülen gözyaşlarının, edilen yeminlerin ve yaşanan savaşların ebedi sessizliğidir.&quot;
             </blockquote>
           </div>
 

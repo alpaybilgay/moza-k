@@ -6,21 +6,12 @@ export default function AdminTopbar() {
 
   useEffect(() => {
     const fetchPendingCount = async () => {
-      const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : "";
-      if (!token) return;
+      if (document.hidden) return;
       try {
-        const res = await fetch("/api/admin/testimonials", {
-          headers: {
-            "Authorization": `Bearer ${token}`
-          }
-        });
+        const res = await fetch("/api/admin/testimonials/count");
         const data = await res.json();
-        if (data.success && data.testimonials) {
-          // Count pending testimonials
-          const count = data.testimonials.filter(
-            t => t.status === "pending" || (!t.approved && t.status !== "rejected")
-          ).length;
-          setPendingCount(count);
+        if (data.success) {
+          setPendingCount(data.count || 0);
         }
       } catch (err) {
         console.error("Error fetching pending testimonials count:", err);
@@ -28,8 +19,8 @@ export default function AdminTopbar() {
     };
 
     fetchPendingCount();
-    // Poll every 15 seconds
-    const interval = setInterval(fetchPendingCount, 15000);
+    // Poll every 60 seconds
+    const interval = setInterval(fetchPendingCount, 60000);
     return () => clearInterval(interval);
   }, []);
 

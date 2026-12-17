@@ -31,8 +31,10 @@ export default function BasindaPage() {
   };
 
   useEffect(() => {
-    setMounted(true);
-    fetchPress();
+    queueMicrotask(() => {
+      setMounted(true);
+      fetchPress();
+    });
   }, []);
 
   if (!mounted) {

@@ -59,7 +59,7 @@ export default function IletisimPage() {
             <div className="flex flex-col gap-3 text-left">
               <h3 className="font-serif text-2xl sm:text-3xl text-[#bb9743] tracking-wider font-bold">Atölye & Sergi Evi</h3>
               <p className="text-stone-200 text-base leading-relaxed font-normal">
-                Çanakkale'nin tarihi kent merkezinde yer almaktayız. Sergi gezilerimiz ve atölye çalışmalarımız randevu sistemiyle yapıldığından, gelmeden önce rezervasyon yaptırmanızı rica ederiz.
+                Çanakkale&apos;nin tarihi kent merkezinde yer almaktayız. Sergi gezilerimiz ve atölye çalışmalarımız randevu sistemiyle yapıldığından, gelmeden önce rezervasyon yaptırmanızı rica ederiz.
               </p>
             </div>
 

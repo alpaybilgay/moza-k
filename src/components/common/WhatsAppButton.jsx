@@ -24,7 +24,7 @@ export default function WhatsAppButton() {
     >
       {/* 🌟 Premium Hover Text Slide-Out Tag */}
       <span className="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-500 ease-in-out bg-[#1b191a]/95 text-[#F2EFE9] text-xs font-sans font-bold tracking-wider uppercase px-0 group-hover:px-4 py-2.5 rounded-full mr-3 border border-[#bb9743]/20 shadow-xl opacity-0 group-hover:opacity-100 whitespace-nowrap">
-        WhatsApp'tan Ulaşın!
+        WhatsApp&apos;tan Ulaşın!
       </span>
 
       {/* 🟢 Floating Circle with Calm 5-Second Pulse Accent */}

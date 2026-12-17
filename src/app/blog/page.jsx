@@ -32,8 +32,10 @@ export default function BlogListingPage() {
   };
 
   useEffect(() => {
-    setMounted(true);
-    fetchBlogs();
+    queueMicrotask(() => {
+      setMounted(true);
+      fetchBlogs();
+    });
   }, []);
 
   if (!mounted) {

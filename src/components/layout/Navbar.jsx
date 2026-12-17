@@ -13,13 +13,8 @@ export default function Navbar() {
   const pathname = usePathname();
 
   useEffect(() => {
-    setMounted(true);
+    queueMicrotask(() => setMounted(true));
   }, []);
-
-  // Hide Navbar for admin paths
-  if (pathname?.startsWith("/admin")) {
-    return null;
-  }
 
   // Handle scroll event to add backdrop opacity
   useEffect(() => {
@@ -33,6 +28,11 @@ export default function Navbar() {
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  // Hide Navbar for admin paths
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
 
   const navLinks = [
     { name: "Ana Sayfa", href: "/" },

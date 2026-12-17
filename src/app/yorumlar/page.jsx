@@ -108,7 +108,7 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
       </div>
 
       <p className="font-sans text-stone-100 text-[15px] sm:text-base leading-relaxed mb-3.5 font-normal pl-2 relative z-10">
-        "{shouldTruncate && !isExpanded ? `${commentText.substring(0, 220)}...` : commentText}"
+        &quot;{shouldTruncate && !isExpanded ? `${commentText.substring(0, 220)}...` : commentText}&quot;
         {shouldTruncate && (
           <button 
             onClick={() => setIsExpanded(!isExpanded)}
@@ -159,7 +159,7 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
           {itemReplies.map((reply) => {
             const isArtist = reply.author.includes("Sanatçı") || reply.author.includes("Emine Özkaya");
             return (
-              <div key={reply.id} className="text-left bg-[#121011]/45 p-4 rounded-xl border border-stone-850/40 relative">
+              <div key={reply.id || reply._id} className="text-left bg-[#121011]/45 p-4 rounded-xl border border-stone-850/40 relative">
                 <div className="flex items-center justify-between mb-2">
                   <span className={`font-serif text-xs font-bold uppercase tracking-wide flex items-center gap-1.5 ${isArtist ? "text-[#dcb35c]" : "text-stone-300"}`}>
                     <CornerDownRight className="w-3 h-3 text-[#bb9743]/70 shrink-0" />
@@ -243,19 +243,13 @@ export default function YorumlarPage() {
   const [dbTestimonials, setDbTestimonials] = useState([]);
   const [dbLoading, setDbLoading] = useState(true);
   const [dbError, setDbError] = useState(false);
+  const [rating, setRating] = useState(null);
   const [googleReviews, setGoogleReviews] = useState([]);
   const [googleLoading, setGoogleLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [localPendingReviews, setLocalPendingReviews] = useState([]);
 
-  const [replies, setReplies] = useState({
-    "testimonial-1": [
-      { id: "r1", author: "Emine Özkaya", date: "Mayıs 2026", text: "Değerli yorumunuz için çok teşekkür ederim Elif Hanım. Sergi evimizdeki mitolojik anlatıyı hissetmeniz benim için çok kıymetli." }
-    ],
-    "testimonial-2": [
-      { id: "r2", author: "Emine Özkaya", date: "Mayıs 2026", text: "Harika yorumunuz için teşekkürler Burak Bey! Sizleri atölyemizde ağırlamak ve geleneksel yöntemleri paylaşmak çok güzeldi." }
-    ]
-  });
+  const [replies, setReplies] = useState({});
 
   // Guest book carousel — now powered by DB testimonials that have images
   const [currentBookPage, setCurrentBookPage] = useState(0);
@@ -304,6 +298,7 @@ export default function YorumlarPage() {
       const data = await res.json();
       if (data.success) {
         setGoogleReviews(data.reviews || []);
+        setRating(data.rating);
       }
     } catch (err) {
       console.error("Google reviews fetch error:", err);
@@ -313,19 +308,23 @@ export default function YorumlarPage() {
   };
 
   useEffect(() => {
-    setMounted(true);
-    fetchDbTestimonials();
-    fetchGoogleReviews();
-    try {
-      const pending = JSON.parse(localStorage.getItem("my_pending_reviews") || "[]");
-      setLocalPendingReviews(pending);
-    } catch (e) {
-      console.error("Local storage load error:", e);
-    }
+    queueMicrotask(() => {
+      setMounted(true);
+      fetchDbTestimonials();
+      fetchGoogleReviews();
+      try {
+        const pending = JSON.parse(localStorage.getItem("my_pending_reviews") || "[]");
+        setLocalPendingReviews(pending);
+      } catch (e) {
+        console.error("Local storage load error:", e);
+      }
+    });
   }, []);
 
   useEffect(() => {
-    setImageError(false);
+    queueMicrotask(() => {
+      setImageError(false);
+    });
   }, [currentBookPage]);
 
   // ── Loading skeleton (pre-hydration) ──────────────────────────────────────
@@ -359,11 +358,11 @@ export default function YorumlarPage() {
       const compressedFile = new File([blob], file.name.replace(/\.\w+$/, ".jpg"), { type: "image/jpeg" });
       const fd = new FormData();
       fd.append("file", compressedFile);
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const res = await fetch("/api/review-image", { method: "POST", body: fd });
       const data = await res.json();
       if (data.success && data.url) {
         setFormImage(data.url);
-        setFormImagePreview(data.url);
+        setFormImagePreview(URL.createObjectURL(compressedFile));
       }
     } catch (err) {
       console.error("Görsel yükleme hatası:", err);
@@ -397,7 +396,7 @@ export default function YorumlarPage() {
         setFormData({ author: "", role: "", comment: "", rating: 5, location: "" });
         setFormImage("");
         setFormImagePreview("");
-        fetchDbTestimonials(); // Immediate refresh to display the newly added approved comment
+        fetchDbTestimonials();
         setTimeout(() => setSuccess(false), 5000);
       } else {
         alert(data.error || "Yorum kaydedilemedi.");
@@ -411,11 +410,13 @@ export default function YorumlarPage() {
     document.getElementById("yorum-ekle-form")?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const handleAddReply = (reviewId, author, text) => {
+  const handleAddReply = async (reviewId, author, text) => {
+    const result = await fetch("/api/testimonials", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reviewId,author,comment:text})});
+    if (!result.ok) return alert("Yanıt kaydedilemedi.");
     const newReply = {
       id: `reply-${Date.now()}`,
       author,
-      date: "Haziran 2026",
+      date: new Date().toLocaleDateString("tr-TR"),
       text
     };
     setReplies((prev) => ({
@@ -444,22 +445,6 @@ export default function YorumlarPage() {
     setCurrentBookPage((prev) => (prev - 1 + guestBookPages.length) % guestBookPages.length);
   };
 
-  // ── Static review data (imported from old site) ─────────────────────────────
-  const oldSiteReviews = [
-    { id: "g1", author: "Burak Şen", role: "Yerel Rehber", comment: "Çanakkale'de gördüğüm en ilham verici sanat vahası. Emine Hanım'ın Homer'in İlyada'sından esinlenerek yaptığı doğal mermer mozaikler göz alıcı. Kendisinin her bir portreyi felsefi ve tarihi derinlikle anlatması deneyimi apayrı bir seviyeye taşıyor. Mutlaka rezervasyon yaptırıp uğrayın!", rating: 5, date: "Mayıs 2026", location: "Ziyaretçi Defteri" },
-    { id: "g2", author: "Ayşe T. Karaca", role: "Gezgin", comment: "Klasik bir müzenin çok ötesinde, yaşayan ve konuşan bir sanat sergisi. Taşların ve mermerlerin bu kadar canlı durması inanılmaz. Atölye çalışmasında antik çekiçle taş kırmayı deneyimlemek çok keyifliydi. Kesinlikle randevulu gelin.", rating: 5, date: "Nisan 2026", location: "Ziyaretçi Defteri" },
-    { id: "g3", author: "Dr. Thomas Mueller", role: "Art Historian", comment: "A hidden gem in the heart of Canakkale! We were fascinated by the passion of the artist Emine. She speaks wonderful English and explains the Trojan legends depicted in her masterfully crafted marble mosaics. Highly recommended!", rating: 5, date: "Mart 2026", location: "Ziyaretçi Defteri" },
-    { id: "g4", author: "Deniz Aksoy", role: "Kültür Sanat Sever", comment: "Troya anlatısı ve mozaik portrelerin sanatsal uyumu muazzam. Çanakkale seyahatimizde aklımızda kalan en derin izlerden biri burası oldu. Emine Hanım'ın misafirperverliği ve engin bilgisi için çok teşekkürler.", rating: 5, date: "Ocak 2026", location: "Ziyaretçi Defteri" },
-    { id: "g5", author: "Hakan Demir", role: "Tarih Sever", comment: "Mermer ve çakıl taşlarının Homer destanlarıyla buluşması tarifsiz bir his. Atölyenin her bir köşesi tarih kokuyor.", rating: 5, date: "Kasım 2025", location: "Ziyaretçi Defteri" },
-    { id: "g6", author: "Sofia Laurent", role: "Tourist", comment: "An absolute masterpiece. A very unique experience in Turkey. The details in the mosaics are breathtaking. Make sure to book in advance!", rating: 5, date: "Eylül 2025", location: "Ziyaretçi Defteri" },
-    { id: "t1", author: "Zeynep B.", role: "Kültür Gezgini", comment: "Homeros'un izinde muhteşem bir anlatı. Çanakkale Aynalı Çarşı'yı gezdikten sonra bu butik sanat evine geldik. Tarih ve mozaik sanatının bu kadar sıcak bir ev ortamında buluşması çok etkileyiciydi.", rating: 5, date: "Mayıs 2026", location: "Ziyaretçi Defteri" },
-    { id: "t2", author: "Marcus & Sophie", role: "Travelers", comment: "We visited this wonderful mosaic studio during our trip to Troy. The mosaics of Trojan warriors are incredibly expressive. The curator's deep mythological knowledge made it an unforgettable afternoon. 5 stars!", rating: 5, date: "Nisan 2026", location: "Ziyaretçi Defteri" },
-    { id: "t3", author: "Caner Demir", role: "Tasarımcı", comment: "Mitolojiyi ve mozaik sanatını sevenlerin kaçırmaması gereken butik bir mücevher. Emine Hanım'ın Çanakkale çakıl taşlarıyla yaptığı portreler adeta konuşuyor. Atölye çalışması da ruhu dinlendiren cinsten.", rating: 5, date: "Şubat 2026", location: "Ziyaretçi Defteri" },
-    { id: "t4", author: "Elena Petrova", role: "Art Enthusiast", comment: "Incredible mosaic portraits! Each stone is carefully hand-cut and arranged to form masterfully detailed characters of the Trojan war. Absolute masterpiece of art.", rating: 5, date: "Aralık 2025", location: "Ziyaretçi Defteri" },
-    { id: "t5", author: "Pierre G.", role: "Visitor", comment: "Unique art studio, lovely owner and wonderful explanations of Trojan stories. The hands-on experience with marble stones was fantastic.", rating: 5, date: "Ekim 2025", location: "Ziyaretçi Defteri" },
-    { id: "t6", author: "Nazlı Şahin", role: "Kültür Gezgini", comment: "Mistik havası ve mozaik taşlarının asil dizilimi beni büyüledi. Sadece bir sergi değil, Çanakkale topraklarına yapılan felsefi bir yolculuk.", rating: 5, date: "Eylül 2025", location: "Ziyaretçi Defteri" }
-  ];
-
   const getDefterReviews = () => {
     const dbTextTestimonials = dbTestimonials.filter(
       (t) => (!t.image || t.image.trim() === "") && (t.status === "approved" || t.approved)
@@ -467,7 +452,7 @@ export default function YorumlarPage() {
     const pendingTextReviews = localPendingReviews.filter(
       (t) => !t.image || t.image.trim() === ""
     );
-    return [...pendingTextReviews, ...dbTextTestimonials, ...oldSiteReviews];
+    return [...pendingTextReviews, ...dbTextTestimonials];
   };
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -574,7 +559,7 @@ export default function YorumlarPage() {
             <svg className="w-5.5 h-5.5 fill-[#bb9743]" viewBox="0 0 24 24">
               <path d="M12.24 10.285V13.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.866-3.577-7.866-8s3.536-8 7.866-8c2.46 0 4.105 1.025 5.047 1.926l2.427-2.334C17.955 2.192 15.34 1 12.24 1 6.033 1 1 6.033 1 12.24s5.033 11.24 11.24 11.24c6.478 0 10.793-4.537 10.793-10.986 0-.746-.08-1.32-.176-1.886H12.24z"/>
             </svg>
-            Doğrulanmış Google Yorumları (4.9★)
+            Doğrulanmış Google Yorumları{rating ? " (" + rating + "★)" : ""}
           </h3>
 
           <div className="grid grid-cols-1 gap-6">
@@ -690,7 +675,7 @@ export default function YorumlarPage() {
               <ShieldCheck className="w-5.5 h-5.5 text-[#bb9743] shrink-0 mt-0.5" />
               <div>
                 <span className="text-[#bb9743] font-serif font-bold text-sm block mb-1">Yorumunuz Eklendi!</span>
-                Değerli yorumunuz başarıyla kaydedildi ve ziyaretçi defterimize eklendi.
+                Değerli yorumunuz başarıyla kaydedildi ve onaya gönderildi.
               </div>
             </div>
           )}
