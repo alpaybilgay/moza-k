@@ -9,7 +9,7 @@ export const metadata = {
     "Çanakkale’de bulunan Rhapsodos Mozaik Atölyesi, Troya efsanelerinin destanlar ve tragedyaların izinde mozaik portrelerle anlatıldığı eşsiz bir sanat atölyesidir.",
 };
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children, workshopTitle }) {
   return (
     <>
       <Navbar />
@@ -19,7 +19,7 @@ export default function RootLayout({ children }) {
       <Footer />
 
       {/* 🌟 Global Premium WhatsApp Sticky Button */}
-      <WhatsAppButton />
+      <WhatsAppButton workshopTitle={workshopTitle} />
 
       {/* 📈 Dynamic Visitor Page Tracker */}
       <PageTracker />

@@ -9,6 +9,7 @@ const {
   D1_DATABASE_ID: database_id,
   D1_DATABASE_NAME: database_name,
   R2_BUCKET_NAME: bucket_name,
+  R2_REVIEW_BUCKET_NAME: review_bucket,
   MEDIA_URL,
   IMAGE_HOSTS = "images.unsplash.com",
   GOOGLE_PLACE_ID = "",
@@ -29,10 +30,15 @@ assert.match(
   /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i,
   "Missing or invalid database ID",
 );
-for (const value of [name, database_name, bucket_name]) {
+for (const value of [name, database_name, bucket_name, review_bucket]) {
   assert.match(value || "", /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/);
-  assert.notEqual(value, "rhapsodos-local");
+  assert.ok(!value.startsWith("rhapsodos-local"), "Local resource name");
 }
+assert.notEqual(
+  review_bucket,
+  bucket_name,
+  "Review uploads require a separate private bucket",
+);
 for (const value of [SITE_URL, MEDIA_URL]) {
   const url = new URL(value);
   assert.ok(
@@ -52,7 +58,10 @@ Object.assign(out, {
   account_id,
   vars: { SITE_URL, MEDIA_URL, IMAGE_HOSTS, GOOGLE_PLACE_ID },
   secrets: { required: ["AUTH_SECRET"] },
-  r2_buckets: [{ binding: "MEDIA", bucket_name }],
+  r2_buckets: [
+    { binding: "MEDIA", bucket_name },
+    { binding: "REVIEW_MEDIA", bucket_name: review_bucket },
+  ],
   d1_databases: [
     { binding: "DB", database_name, database_id, migrations_dir: "migrations" },
   ],
@@ -70,6 +79,10 @@ if (mode !== "configure") {
   assert.equal(built.vars.SITE_URL, SITE_URL);
   assert.equal(built.d1_databases[0].database_id, database_id);
   assert.equal(built.r2_buckets[0].bucket_name, bucket_name);
+  assert.deepEqual(built.r2_buckets[1], {
+    binding: "REVIEW_MEDIA",
+    bucket_name: review_bucket,
+  });
   assert.ok(!built.vars.LOCAL);
   const wrangler = (args) =>
     execFileSync("node_modules/.bin/wrangler", [...args, "--config", output], {

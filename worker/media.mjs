@@ -75,15 +75,17 @@ export async function media(env, req, route, key) {
         .first();
       check(approved || (await session(env, req)), 404);
     } else check(env.LOCAL === "1", 404);
-    const objectKey = key.startsWith("reviews/")
+    const entry = key.startsWith("reviews/")
       ? (
-          await env.DB.prepare("SELECT key FROM media WHERE url=?")
+          await env.DB.prepare("SELECT key, storage FROM media WHERE url=?")
             .bind("/api/media/" + key)
             .first()
-        )?.key
-      : key;
-    check(objectKey, 404);
-    const object = await env.MEDIA.get(objectKey);
+        )
+      : { key, storage: "legacy" };
+    check(entry, 404);
+    const bucket = entry.storage === "private" ? env.REVIEW_MEDIA : env.MEDIA;
+    check(bucket, 503);
+    const object = await bucket.get(entry.key);
     check(object, 404);
     return new Response(object.body, {
       headers: {
@@ -93,6 +95,8 @@ export async function media(env, req, route, key) {
       },
     });
   }
+  const bucket = guest ? env.REVIEW_MEDIA : env.MEDIA;
+  check(bucket, 503);
   if (!guest) check(await session(env, req), 401);
   if (!guest && req.method === "GET") {
     const images = [];
@@ -159,7 +163,7 @@ export async function media(env, req, route, key) {
     crypto.randomUUID() +
     "." +
     ext;
-  // Never disclose the pending object's direct public bucket key to a submitter.
+  // Visitor photos use the private bucket throughout moderation and publication.
   const url = guest
     ? "/api/media/reviews/" + crypto.randomUUID() + "." + ext
     : env.MEDIA_URL + "/" + name;
@@ -169,12 +173,14 @@ export async function media(env, req, route, key) {
         req.headers.get("cf-connecting-ip") || "local",
       )
     : null;
-  await env.MEDIA.put(name, bytes, {
+  await bucket.put(name, bytes, {
     httpMetadata: { contentType: file.type },
     onlyIf: { etagDoesNotMatch: "*" },
   }).then((obj) => check(obj, 409));
-  await env.DB.prepare("INSERT INTO media VALUES(?,?,?,?,?,?)")
-    .bind(name, url, file.type, file.size, new Date().toISOString(), owner)
+  await env.DB.prepare(
+    "INSERT INTO media(key,url,mime,bytes,created,owner,storage) VALUES(?,?,?,?,?,?,?)",
+  )
+    .bind(name, url, file.type, file.size, new Date().toISOString(), owner, guest ? "private" : "legacy")
     .run();
   return json({ url });
 }

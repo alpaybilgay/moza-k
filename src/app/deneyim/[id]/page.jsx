@@ -3,6 +3,7 @@ import { Clock, Users, Tag, CheckCircle, ArrowLeft, Calendar, HelpCircle } from 
 import Container from "../../../components/common/Container";
 import SectionTitle from "../../../components/common/SectionTitle";
 import Button from "../../../components/common/Button";
+import { reservationPath } from "../../../lib/reservation";
 
 export default function ExperienceDetailPage({ item: experience }) {
   return (
@@ -103,7 +104,8 @@ export default function ExperienceDetailPage({ item: experience }) {
               {/* CTA Booking Button */}
               <div className="pt-4 border-t border-stone-850 mt-1 flex flex-col gap-3">
                 <Button 
-                  href="/rezervasyon" 
+                  href={reservationPath(experience._id || experience.id)}
+                  reloadDocument
                   variant="secondary"
                   className="w-full justify-center py-4 text-xs tracking-[0.2em] font-extrabold uppercase bg-[#bb9743] text-stone-950 rounded-full btn-gold-glow flex items-center gap-2"
                 >

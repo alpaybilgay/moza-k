@@ -68,13 +68,19 @@ function Head({ meta }) {
 app.get("/index.html", (c) => c.redirect("/", 301));
 app.get("*", async (c) => {
   const env = c.get("bindings"),
-    path = c.req.path;
+    path = c.req.path,
+    search = new URL(c.req.url).search;
   const { route, params } = resolvePage(path);
+  const workshopId =
+    route.path === "/rezervasyon"
+      ? new URLSearchParams(search).get("atolye")
+      : null;
   // Cache only public page shells. Private sessions and D1 details never enter this cache.
   const cacheable =
     env.LOCAL !== "1" &&
     c.req.method === "GET" &&
     !route.kind &&
+    !workshopId &&
     route.path !== "*" &&
     !route.metadata?.robots &&
     path === route.path;
@@ -87,11 +93,18 @@ app.get("*", async (c) => {
     const hit = await caches.default.match(cacheKey);
     if (hit) return hit;
   }
-  const [template, item] = await Promise.all([
+  const [template, item, workshop] = await Promise.all([
     env.ASSETS.fetch(new URL("/index.html", c.req.url)).then((r) => r.text()),
     route.kind ? content(env, route.kind, params.slug || params.id) : null,
+    workshopId?.length <= 250
+      ? env.DB.prepare(
+          "SELECT id, json_extract(doc,'$.title') title FROM experiences WHERE id=? AND json_extract(doc,'$.isPublished') IS NOT 0",
+        )
+          .bind(workshopId)
+          .first()
+      : null,
   ]);
-  const state = { item, site: env.SITE_URL };
+  const state = { item, workshop, site: env.SITE_URL };
   const meta = pageMeta(path, item, state.site);
   const head =
     renderToStaticMarkup(<Head meta={meta} />) +
@@ -99,7 +112,7 @@ app.get("*", async (c) => {
     JSON.stringify(state).replaceAll("<", "\\u003c") +
     "</script>";
   const body = renderToString(
-    <StaticRouter location={path}>
+    <StaticRouter location={path + search}>
       <App {...state} />
     </StaticRouter>,
   );

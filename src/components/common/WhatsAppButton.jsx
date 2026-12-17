@@ -1,7 +1,8 @@
 import React from "react";
 import { useLocation } from "react-router";
+import { reservationWhatsApp } from "../../lib/reservation";
 
-export default function WhatsAppButton() {
+export default function WhatsAppButton({ workshopTitle }) {
   const { pathname } = useLocation();
 
   // Hide WhatsApp button on admin routes
@@ -10,7 +11,9 @@ export default function WhatsAppButton() {
   }
 
   // Real WhatsApp link using their verified Çanakkale number 530 601 0639
-  const whatsappUrl = "https://wa.me/905306010639";
+  const whatsappUrl = workshopTitle
+    ? reservationWhatsApp(workshopTitle)
+    : "https://wa.me/905306010639";
 
   return (
     <a

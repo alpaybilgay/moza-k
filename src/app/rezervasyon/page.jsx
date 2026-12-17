@@ -6,8 +6,9 @@ import {
   Clock 
 } from "lucide-react";
 import Container from "../../components/common/Container";
+import { reservationWhatsApp } from "../../lib/reservation";
 
-export default function RezervasyonPage() {
+export default function RezervasyonPage({ workshopTitle }) {
   const [experiences, setExperiences] = useState([]);
 
   useEffect(() => {
@@ -29,8 +30,7 @@ export default function RezervasyonPage() {
   }, []);
   
   const handleWhatsAppClick = () => {
-    const message = encodeURIComponent("Merhaba Emine Hanım, Rhapsodos Mozaik için ziyaret/atölye rezervasyonu yaptırmak istiyorum. Uygun gün ve saatler hakkında bilgi alabilir miyim?");
-    window.open(`https://wa.me/905306010639?text=${message}`, "_blank");
+    window.open(reservationWhatsApp(workshopTitle), "_blank", "noopener,noreferrer");
   };
 
   return (

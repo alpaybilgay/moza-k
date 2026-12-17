@@ -67,13 +67,26 @@ export function pageMeta(path, item, site) {
     hidden: !!meta.robots || missing,
   };
 }
-export function App({ item, site }) {
-  const { pathname } = useLocation();
+export function App({ item, site, workshop }) {
+  const { pathname, search } = useLocation();
+  const { route, params } = resolvePage(pathname);
+  const workshopTitle =
+    route.kind === "experiences" && item?._id === params.id
+      ? item?.title
+      : pathname === "/rezervasyon" &&
+          workshop?.id === new URLSearchParams(search).get("atolye")
+        ? workshop?.title
+        : undefined;
   const meta = pageMeta(pathname, item, site);
   const page = useRoutes(
     pages.map(({ path, Component, kind }) => ({
       path,
-      element: kind && !item ? <Missing /> : <Component item={item} />,
+      element:
+        kind && !item ? (
+          <Missing />
+        ) : (
+          <Component item={item} workshopTitle={workshopTitle} />
+        ),
     })),
   );
   useEffect(() => {
@@ -102,7 +115,7 @@ export function App({ item, site }) {
     meta.openGraph,
   ]);
   return (
-    <RootLayout>
+    <RootLayout workshopTitle={workshopTitle}>
       {pathname.startsWith("/admin") ? <AdminLayout>{page}</AdminLayout> : page}
     </RootLayout>
   );

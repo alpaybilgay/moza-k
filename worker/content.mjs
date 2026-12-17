@@ -106,7 +106,7 @@ async function publicReview(env, req, body) {
     );
     check(
       typeof image === "string" &&
-        (await env.DB.prepare("SELECT key FROM media WHERE url=? AND owner=?")
+        (await env.DB.prepare("SELECT 1 FROM media WHERE url=? AND owner=? AND storage='private'")
           .bind(image, owner)
           .first()),
     );

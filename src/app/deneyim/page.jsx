@@ -3,6 +3,7 @@ import { Clock, Users, CheckCircle, AlertTriangle, CalendarX } from "lucide-reac
 import Container from "../../components/common/Container";
 import SectionTitle from "../../components/common/SectionTitle";
 import Button from "../../components/common/Button";
+import { reservationPath } from "../../lib/reservation";
 
 export default function DeneyimPage() {
   const [experiences, setExperiences] = useState([]);
@@ -167,7 +168,8 @@ export default function DeneyimPage() {
                         Detayları İncele
                       </Button>
                       <Button 
-                        href="/rezervasyon" 
+                        href={reservationPath(expId)}
+                        reloadDocument
                         variant="outline" 
                         className="w-full sm:w-auto px-8 py-3.5 text-xs tracking-widest font-bold border-2 border-[#bb9743]/60 text-[#bb9743] hover:text-[#dcb35c] hover:border-[#bb9743] rounded-full transition-all duration-300 btn-gold-glow cursor-pointer uppercase font-sans"
                       >
