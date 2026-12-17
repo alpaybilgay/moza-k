@@ -115,6 +115,36 @@ try {
           animations: "disabled",
         });
       }
+      if (kind === "experiences") {
+        const workshop = title + " updated";
+        const floating = detail.getByRole("link", {
+          name: "WhatsApp ile İletişime Geçin",
+        });
+        const message = (url) => new URL(url).searchParams.get("text");
+        assert.ok(
+          message(await floating.getAttribute("href")).includes(workshop),
+        );
+        await detail.locator('main a[href^="/rezervasyon?atolye="]').click();
+        await detail.waitForURL(
+          base + "/rezervasyon?atolye=" + data.experience._id,
+        );
+        await detail.evaluate(() => {
+          window.open = (url) => {
+            window.reservation = url;
+          };
+        });
+        await detail
+          .getByRole("button", { name: "WhatsApp ile Rezervasyon" })
+          .click();
+        assert.ok(
+          message(await detail.evaluate(() => window.reservation)).includes(
+            workshop,
+          ),
+        );
+        assert.ok(
+          message(await floating.getAttribute("href")).includes(workshop),
+        );
+      }
       await detail.close();
     }
     await row.getByTitle("Sil").click();
@@ -186,6 +216,34 @@ try {
     /^https:\/\/wa\.me\/\d+\?text=/,
   );
   console.log("PASS browser moderation, image guestbook, logout, WhatsApp URL");
+
+  const tracker = await browser.newPage();
+  const ids = [];
+  await tracker.route(base + "/api/visits", async (route) => {
+    ids.push(route.request().postDataJSON().id);
+    assert.equal(
+      await tracker.evaluate(() => sessionStorage.getItem("tracked_/hakkinda")),
+      null,
+    );
+    if (ids.length === 1)
+      return route.fulfill({ status: 503, json: { success: false } });
+    if (ids.length === 2)
+      return route.fulfill({ json: { success: false } });
+    return route.continue();
+  });
+  await tracker.goto(base + "/hakkinda");
+  await tracker.waitForFunction(
+    () => sessionStorage.getItem("tracked_/hakkinda") === "true",
+  );
+  await tracker.reload();
+  assert.equal(
+    await tracker.evaluate(() => sessionStorage.getItem("tracked_/hakkinda")),
+    "true",
+  );
+  assert.equal(ids.length, 3);
+  assert.equal(new Set(ids).size, 1);
+  await tracker.close();
+  console.log("PASS visit retry keeps the same id and tracks only on success");
 } finally {
   await browser.close();
 }

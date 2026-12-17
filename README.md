@@ -45,6 +45,7 @@ nvm use
 npx playwright install chromium
 npm run lint
 npm run test:transfer
+npm run test:backup
 npm test
 npm run test:browser
 npm run test:native
@@ -53,6 +54,8 @@ npm run dry-run
 ```
 
 Kurulu bir Chromium için CHROMIUM_PATH kullanılabilir. `CHECK_EXTERNAL=1 npm run test:native` yönetim formlarındaki iki Unsplash adresini ayrıca yükler. Normal testler dışarıya görsel isteği göndermez. Çok sık giriş denemeleri 10 dakikalık hız sınırına takılabilir.
+
+GitHub Actions push ve pull request'te Node 24 ile kurulum, lint, build, aktarım, yedek geri yükleme, API ve tarayıcı kontrollerini çalıştırır. Test Worker'ı yerel D1 ve iki yerel R2 bucket kullanır. Piksel karşılaştırmasında tarayıcı ve işletim sistemi farkları oluşursa eski ve yeni kaynakları aynı tarayıcıda ve aynı origin'de yakalayın. `node tests/compare.mjs visual/before-same-origin` yerel referansı kullanır.
 
 - [Geçiş raporu ve ölçümler](CLOUDFLARE_MIGRATION_PLAN.md)
 - [Hesap, veritabanı, mevcut R2, yayın ve geri dönüş](CLOUDFLARE_DEPLOYMENT.md)

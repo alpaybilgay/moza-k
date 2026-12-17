@@ -170,7 +170,8 @@ async function prepare(folder) {
   await close(out);
   fs.writeFileSync(
     folder + "/verify.sql",
-    Object.entries(counts)
+    [...new Set(Object.values(tables))]
+      .map((table) => [table, counts[table] || 0])
       .map(
         ([table, n]) =>
           "SELECT '" +
@@ -183,7 +184,7 @@ async function prepare(folder) {
           table +
           ";",
       )
-      .join("\n") + "\nSELECT COUNT(*) AS orphan_replies FROM testimonials r LEFT JOIN testimonials p ON p.id=r.parent WHERE r.parent IS NOT NULL AND p.id IS NULL;\nSELECT COUNT(*) AS orphan_sessions FROM sessions s LEFT JOIN admins a ON a.id=s.admin WHERE a.id IS NULL;\nSELECT (SELECT count(*) FROM visits)=COALESCE(sum(n),0) AS visit_totals_match FROM daily;\n",
+      .join("\n") + "\nSELECT COUNT(*) AS orphan_replies FROM testimonials r LEFT JOIN testimonials p ON p.id=r.parent WHERE r.parent IS NOT NULL AND p.id IS NULL;\nSELECT COUNT(*) AS orphan_sessions FROM sessions s LEFT JOIN admins a ON a.id=s.admin WHERE a.id IS NULL;\nSELECT (SELECT count(*) FROM visits)=COALESCE(sum(n),0) AS visit_totals_match FROM daily;\nWITH expected AS (SELECT date(at,'+3 hours') day, path, count(*) n FROM visits GROUP BY 1,2), missing AS (SELECT * FROM expected EXCEPT SELECT * FROM daily), extra AS (SELECT * FROM daily EXCEPT SELECT * FROM expected) SELECT (SELECT count(*) FROM missing)+(SELECT count(*) FROM extra) AS visit_groups_mismatched;\n",
     { mode: 0o600 },
   );
   fs.renameSync(temp, folder + "/import.sql");

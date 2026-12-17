@@ -14,6 +14,7 @@
     "deploy": "node scripts/release.mjs deploy",
     "test:browser": "node tests/browser.mjs",
     "test:transfer": "node tests/transfer.mjs",
+    "test:backup": "node tests/backup.mjs",
     "test:setup": "node tests/setup.mjs",
     "test:native": "node tests/native.mjs",
     "test:visual": "node tests/capture.cjs after http://127.0.0.1:4173 && node tests/compare.mjs"

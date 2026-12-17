@@ -149,6 +149,8 @@ const guest = (await call("admin/testimonials", "POST", { image: url }))
 await call("admin/testimonials/" + guest._id, "DELETE");
 const photo = await upload("review-image");
 assert.equal((await fetch(base + photo)).status, 404);
+assert.equal((await fetch(base + photo, { headers: { cookie } })).status, 200);
+assert.ok(!(await call("upload")).images.includes(photo));
 console.log(
   "PASS R2 bytes, list, guestbook, upload validation, external host block",
 );
@@ -168,12 +170,19 @@ const review = (
   )
 ).testimonial;
 assert.equal(review.status, "pending");
+assert.equal((await fetch(base + photo)).status, 404);
 const find = async () =>
   (await call("testimonials")).testimonials.find((r) => r._id === review._id);
 assert.ok(!(await find()));
 const path = "admin/testimonials/" + review._id;
 await call(path, "PATCH", { status: "approved" });
-assert.equal((await fetch(base + photo)).status, 200);
+const publishedPhoto = await fetch(base + photo);
+assert.equal(publishedPhoto.status, 200);
+assert.match(publishedPhoto.headers.get("cache-control"), /no-store/);
+assert.deepEqual(
+  Buffer.from(await publishedPhoto.arrayBuffer()),
+  fs.readFileSync("public/rhapsodos-logo.webp"),
+);
 const reply = (
   await call(
     "testimonials",
@@ -188,13 +197,21 @@ await call("admin/testimonials/" + reply._id, "PATCH", { status: "approved" });
 assert.equal((await find()).replies[0].text, "reply");
 await call(path, "PATCH", { status: "rejected" });
 assert.ok(!(await find()));
+assert.equal((await fetch(base + photo)).status, 404);
 await call(path, "DELETE");
 await call("admin/testimonials/" + reply._id, "GET", undefined, 404);
 console.log("PASS moderation, reply approval, cascade");
 const total = async () =>
   (await call("admin/visits/summary")).summary.totalCount;
 const before = await total();
-await call("visits", "POST", { path: "/test" });
+const event = { id: crypto.randomUUID(), path: "/hakkinda" };
+await Promise.all([
+  call("visits", "POST", event),
+  call("visits", "POST", event),
+]);
+await call("visits", "POST", event);
+await call("visits", "POST", { ...event, path: "/admin" }, 400);
+await call("visits", "POST", { ...event, id: "invalid" }, 400);
 assert.equal(await total(), before + 1);
 assert.deepEqual((await call("google-reviews")).reviews, []);
 await call("auth", "DELETE");

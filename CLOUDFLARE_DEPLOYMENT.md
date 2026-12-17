@@ -23,7 +23,7 @@ npx wrangler whoami
 cp .env.production.example .env.release
 ```
 
-.env.release içine yalnızca hassas olmayan ayarları girin. CLOUDFLARE_ACCOUNT_ID müşterinin hesap kimliğidir. WORKER_NAME bu uygulamaya ayrılmış olmalıdır. SITE_URL protokol dahil tek tam origin olmalı ve sonunda eğik çizgi bulunmamalı. İlk deneme için gerçek workers.dev adresini kullanın. MEDIA_URL mevcut R2 genel origin değeridir. R2_BUCKET_NAME müşterinin halen kullandığı bucket adıdır. Başka bir bucket oluşturmayın. IMAGE_HOSTS, sunucunun içerik indirebileceği güvenilen HTTPS hostlarının virgülle ayrılmış tam adlarıdır. Kullanıcı kontrollü host veya yönlendirme servisi eklemeyin. GOOGLE_PLACE_ID isteğe bağlıdır.
+.env.release içine yalnızca hassas olmayan ayarları girin. CLOUDFLARE_ACCOUNT_ID müşterinin hesap kimliğidir. WORKER_NAME bu uygulamaya ayrılmış olmalıdır. SITE_URL protokol dahil tek tam origin olmalı ve sonunda eğik çizgi bulunmamalı. İlk deneme için gerçek workers.dev adresini kullanın. MEDIA_URL mevcut R2 genel origin değeridir. R2_BUCKET_NAME müşterinin halen kullandığı bucket adıdır. R2_REVIEW_BUCKET_NAME yalnız ziyaretçi fotoğraflarına ayrılan ayrı ve özel bucket adıdır. Bu bucket'ta r2.dev ve özel alan adı üzerinden genel erişimin kapalı olduğunu yayın öncesinde doğrulayın. IMAGE_HOSTS, güvenilen HTTPS görsel hostlarının virgülle ayrılmış tam adlarıdır. GOOGLE_PLACE_ID isteğe bağlıdır.
 
 ## 2. D1
 
@@ -34,7 +34,7 @@ npx wrangler d1 list
 npx wrangler d1 create <onaylanan-veritabani-adi>
 ```
 
-D1_DATABASE_ID ve D1_DATABASE_NAME alanlarını gerçek sonuçla doldurun. Aşağıdaki komut takip edilmeyen wrangler.production.jsonc dosyasını üretir. Hesap, D1, Worker, SITE_URL ve MEDIA_URL değerlerini gözden geçirin. Bağlantılar DB, MEDIA ve ASSETS adlarını kullanır. Vite statik dosya dizinini derleme sırasında belirler. Ek bir Worker hizmet bağlantısı gerekmez.
+D1_DATABASE_ID ve D1_DATABASE_NAME alanlarını gerçek sonuçla doldurun. Aşağıdaki komut takip edilmeyen wrangler.production.jsonc dosyasını üretir. Hesap, D1, Worker, SITE_URL ve MEDIA_URL değerlerini gözden geçirin. Bağlantılar DB, MEDIA, REVIEW_MEDIA ve ASSETS adlarını kullanır. Vite statik dosya dizinini derleme sırasında belirler.
 
 ```sh
 node --env-file=.env.release scripts/release.mjs configure
@@ -71,7 +71,7 @@ npx wrangler d1 execute DB --remote --config wrangler.production.jsonc --file pr
 npx wrangler d1 execute DB --remote --config wrangler.production.jsonc --file private-data/ilk-kopya/verify.sql
 ```
 
-Tüm matches ve visit_totals_match sonuçları 1, orphan_replies ve orphan_sessions 0 olmalı. Doğrulama yeni bir hedef ve ilk admin eklenmeden önceki sayıları esas alır. Eski atölyeler deneyimlere, iç içe yanıtlar ayrı yorum satırlarına dahil edilir. İlk ve son kayıtları, Türkçe karakterleri, tarihleri, slug ve görsel adreslerini kaynakla örnekleyin. Aynı veri yeniden yüklenebilir. Aynı kimlikte farklı veri bulunursa işlem durur. Bu bir sürekli senkronizasyon aracı değildir. Kısmi başarısızlıkta doğrulayın ve aynı dosyayı yeniden çalıştırın. Eski parolalar ve oturumlar taşınmaz.
+Tüm matches ve visit_totals_match sonuçları 1 olmalı. orphan_replies, orphan_sessions ve visit_groups_mismatched değerleri 0 olmalı. Ziyaret grupları İstanbul gün sınırı ve rota bazında doğrulanır. Doğrulama yeni bir hedef ve ilk admin eklenmeden önceki sayıları esas alır. Eski atölyeler deneyimlere, iç içe yanıtlar ayrı yorum satırlarına dahil edilir. İlk ve son kayıtları, Türkçe karakterleri, tarihleri, slug ve görsel adreslerini kaynakla örnekleyin. Aynı veri yeniden yüklenebilir. Aynı kimlikte farklı veri bulunursa işlem durur. Kısmi başarısızlıkta doğrulayın ve aynı dosyayı yeniden çalıştırın. Eski parolalar ve oturumlar taşınmaz.
 
 ## 4. Secrets ve ilk admin
 
@@ -111,6 +111,18 @@ Alan adı değişikliğinden önce DNS kayıtlarını, geçerli Vercel sürümü
 ## 6. Geri dönüş
 
 Yazmaları geçici durdurun ve geçişten sonra D1'e gelen yeni kayıtları ayrı yedekleyin. Kod hatasında Wrangler sürüm geçmişinden bilinen sağlam Worker sürümüne dönün. İlk geçişte önceki Worker yoksa alan adı rotasını kaldırıp kaydettiğiniz önceki DNS ve Vercel yönlendirmesini geri kurun. Worker geri dönüşü D1 ve R2 içeriğini geri almaz. D1 için gerekirse yedeği ayrı bir hedefte doğrulayın, yeni kayıtları uzlaştırıp bağlantıyı değiştirin. Eski MongoDB'ye dönmeden önce yeni yazımları uzlaştırın. R2 dosyalarını silmeyin, yeniden adlandırmayın veya topluca kopyalamayın. Giriş, içerik ve rezervasyon kontrolleri bitmeden yazma trafiğini açmayın.
+
+Migration 0003 öncesinde doğru D1 için Time Travel bookmark'ını alın ve SQL export'u hedef kimliği, Worker sürümü, migration listesi ve SHA-256 ile şifreli saklayın. İlk restore provasını ayrı ve boş bir hedefte yapın. Tam SQL yedeği şemayı içerir, bu nedenle boş restore hedefine önce migration uygulamayın. Tablo sayımları, referanslar, ziyaret toplamları ve tetikleyicinin yeni ziyareti sayması doğrulanmalıdır. `npm run test:backup` bu akışı iki ayrı yerel D1 üzerinde çalıştırır. Time Travel uzak D1'i yerinde değiştirir ve R2 yedeği değildir. [D1 Time Travel ve yedekleme](https://developers.cloudflare.com/d1/reference/time-travel/)
+
+0003 öncesi Worker, yeni `media.storage` sütunuyla eski konumsal insert'i kullanır ve ziyaretçi fotoğraflarını genel bucket'a yazar. Bu sürüme geri dönmek gerekirse ziyaretçi yüklemeleri ve moderasyon yazmaları kapalı kalmalıdır. Yeni özel fotoğraflar varsa D1 export ve özel bucket nesnelerini birlikte koruyun. Uyumlu sürüme geçmeden veya yazmaları açmadan önce bu kayıtları uzlaştırın.
+
+## 7. Ziyaretçi fotoğrafları ve temizlik
+
+Yeni ziyaretçi fotoğrafları onaydan sonra da REVIEW_MEDIA içinde kalır. Worker görseli yalnız aktif admin oturumuyla veya D1'de onaylı bir yorum referansı olduğunda sunar. Yanıtlar cache dışıdır. Eski `legacy` kayıtlar mevcut bucket'ta kalır. Eski bir dosya zaten genel R2 adresinden erişilebiliyorsa Worker bunu geriye dönük olarak kapatamaz. Yayın öncesi eski `legacy` ziyaretçi dosyaları için ayrı bir envanter ve gizlilik kararı gerekir. [R2 genel erişim ayarları](https://developers.cloudflare.com/r2/buckets/public-buckets/)
+
+Önerilen temizlik düzeni haftalık salt-okunur aday raporudur. Yaşı 14 günü aşan referanssız özel yüklemeleri ve son moderasyon değişikliği en az 30 gün önce yapılmış, yalnız reddedilmiş yorumların referans verdiği özel yüklemeleri aday sayın. Pending veya approved bir referansı bulunan anahtarları, durumu belirsiz kayıtları ve `legacy` satırlarını hariç tutun. R2'ye yazılıp D1'e kaydedilememiş nesneleri özel bucket listesiyle karşılaştırın ve en az 14 gün bekletin. Listede yalnız özel bucket, tam anahtar ve beklenen ETag yer almalıdır.
+
+Silme penceresinde yorum yükleme ve moderasyon yazmalarını durdurun. Yedek ve aday listesini doğrulayın, D1 referanslarını ve ETag'i tekrar kontrol edin, sonra yalnız listelenen özel anahtarları küçük gruplar hâlinde silin. Nesne yokluğu doğrulanınca ilgili media satırını kaldırın ve yorum kaydını koruyun. Kısmi hatada aynı anahtar listesini tekrar uzlaştırın. Onaylı, bekleyen ve reddedilmiş nesneler aynı prefix altında durduğu için bu prefix'e toplu lifecycle kuralı uygulanmaz. [R2 lifecycle davranışı](https://developers.cloudflare.com/r2/buckets/object-lifecycles/)
 
 
 ## Git geri dönüş noktası

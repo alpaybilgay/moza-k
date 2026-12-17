@@ -18,8 +18,9 @@ fs.writeFileSync(
   { mode: 0o600 },
 );
 execFileSync(
-  "node_modules/.bin/wrangler",
+  process.execPath,
   [
+    "node_modules/wrangler/bin/wrangler.js",
     "d1",
     "execute",
     "DB",
