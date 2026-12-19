@@ -50,6 +50,9 @@ export default function ExperienceGallery({ title, image, images = [] }) {
               alt={`${title}${hasMultiple ? ` – Görsel ${index + 1}` : ""}`}
               className="w-full h-full object-cover"
               draggable="false"
+              loading={index === 0 ? "eager" : "lazy"}
+              fetchPriority={index === 0 ? "high" : "auto"}
+              decoding="async"
             />
           </div>
         ))}

@@ -84,9 +84,9 @@ export default function ExperiencePreview() {
             <div 
               id="experience-slider"
               onScroll={handleScroll}
-              className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16 mt-14 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] snap-x snap-mandatory w-full scroll-smooth"
+              className="flex md:grid md:grid-cols-3 gap-6 md:gap-8 lg:gap-10 mb-16 mt-14 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] snap-x snap-mandatory w-full scroll-smooth"
             >
-              {experiences.slice(0, 4).map((exp) => {
+              {experiences.slice(0, 3).map((exp) => {
                 const expId = exp._id || exp.id;
                 return (
                   <div 
@@ -159,7 +159,7 @@ export default function ExperiencePreview() {
 
             {/* Mobile Pagination Dots */}
             <div className="flex md:hidden justify-center items-center gap-2.5 mb-12 -mt-10">
-              {experiences.slice(0, 4).map((_, idx) => (
+              {experiences.slice(0, 3).map((_, idx) => (
                 <button
                   key={idx}
                   onClick={() => {

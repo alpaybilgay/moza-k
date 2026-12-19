@@ -3,7 +3,8 @@ import {
   Compass, 
   Phone, 
   MapPin, 
-  Clock 
+  Clock,
+  Users
 } from "lucide-react";
 import Container from "../../components/common/Container";
 import { reservationWhatsApp } from "../../lib/reservation";
@@ -17,7 +18,7 @@ export default function RezervasyonPage({ workshopTitle }) {
         const res = await fetch("/api/experiences");
         const data = await res.json();
         if (data.success && data.experiences && data.experiences.length > 0) {
-          setExperiences(data.experiences.slice(0, 4));
+          setExperiences(data.experiences.slice(0, 3));
         } else {
           setExperiences([]);
         }
@@ -40,7 +41,7 @@ export default function RezervasyonPage({ workshopTitle }) {
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[450px] h-[450px] rounded-full pointer-events-none z-0 bg-[radial-gradient(circle,rgba(187,151,67,0.12)_0%,transparent_70%)]" />
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] rounded-full pointer-events-none z-0 bg-[radial-gradient(circle,rgba(140,107,36,0.10)_0%,transparent_70%)] animate-pulse-glow" style={{ animationDelay: '2.5s' }} />
 
-      <Container className="relative z-10 max-w-2xl">
+      <Container className="relative z-10 max-w-6xl">
         
         {/* Ultra-compact Premium Museum Plaque / Card - LIQUID GLASSMORPHIC DESIGN */}
         <div className="backdrop-blur-[24px] bg-[#1a1718]/45 border border-white/10 hover:border-[#bb9743]/30 p-8 md:p-10 rounded-[28px] shadow-[0_25px_60px_rgba(0,0,0,0.65)] hover:shadow-[0_25px_60px_rgba(187,151,67,0.06)] relative text-center flex flex-col items-center gap-6 md:gap-7 overflow-hidden transition-all duration-500 z-10 w-full">
@@ -66,26 +67,52 @@ export default function RezervasyonPage({ workshopTitle }) {
             </h3>
           </div>
 
-          {/* Dynamic Experiences Grid - Horizontal (4 columns on desktop, 2 columns on mobile) */}
+          {/* Dynamic Experiences Grid - up to 3 balanced cards */}
           <div className="w-full flex flex-col gap-3 relative z-10">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full mt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 w-full mt-2">
               {experiences.map((exp) => (
                 <a 
                   key={exp._id || exp.id}
                   href={`/deneyim/${exp._id || exp.id}`}
-                  className="flex flex-col gap-2 group cursor-pointer text-left"
+                  className="group bg-[#1b191a] border border-[#bb9743]/12 hover:border-[#bb9743]/35 transition-all duration-500 flex flex-col h-full relative overflow-hidden shadow-2xl rounded-2xl gold-card-hover text-left cursor-pointer"
                 >
-                  <div className="aspect-[16/10] rounded-xl overflow-hidden border border-[#bb9743]/15 bg-stone-900 shadow-md relative">
+                  <span className="absolute top-3 left-3 w-4 h-4 border-t border-l border-[#bb9743]/20 group-hover:border-[#bb9743]/50 rounded-tl-md z-20 transition-colors" />
+                  <span className="absolute top-3 right-3 w-4 h-4 border-t border-r border-[#bb9743]/20 group-hover:border-[#bb9743]/50 rounded-tr-md z-20 transition-colors" />
+
+                  <div className="h-44 overflow-hidden bg-stone-900 relative">
                     <img 
                       src={exp.image} 
                       alt={exp.title} 
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
+                      className="w-full h-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-105" 
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#1b191a] via-transparent to-transparent opacity-80 pointer-events-none" />
+                    <span className="absolute top-4 left-4 z-10 font-sans text-[10px] tracking-[0.15em] uppercase bg-[#594211]/90 text-[#dcb35c] border border-[#bb9743]/30 px-3 py-1.5 font-bold rounded-full backdrop-blur-sm">
+                      {exp.tags?.[0] || "Deneyim"}
+                    </span>
                   </div>
-                  <span className="font-serif text-xs sm:text-[13px] font-bold text-stone-100 group-hover:text-[#bb9743] transition-colors leading-snug line-clamp-2">
-                    {exp.title}
-                  </span>
+
+                  <div className="p-5 flex flex-col flex-1 gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-[10px] tracking-[0.18em] text-[#bb9743] font-sans uppercase font-bold flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
+                        {exp.subtitle}
+                      </span>
+                      <h3 className="font-serif text-lg text-[#F2EFE9] group-hover:text-[#bb9743] transition-colors duration-300 font-bold leading-snug line-clamp-2">
+                        {exp.title}
+                      </h3>
+                    </div>
+
+                    <div className="flex flex-col gap-2.5 text-xs text-stone-400 pt-3 border-t border-stone-800 mt-auto font-normal">
+                      <span className="flex items-start gap-2">
+                        <Clock className="w-4 h-4 text-[#bb9743] shrink-0 mt-px" />
+                        <span><strong className="text-stone-300">Süre:</strong> {exp.duration}</span>
+                      </span>
+                      <span className="flex items-start gap-2">
+                        <Users className="w-4 h-4 text-[#bb9743] shrink-0 mt-px" />
+                        <span><strong className="text-stone-300">Kişi:</strong> {exp.capacity}</span>
+                      </span>
+                    </div>
+                  </div>
                 </a>
               ))}
             </div>

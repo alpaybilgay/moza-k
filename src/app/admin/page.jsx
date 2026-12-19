@@ -1825,7 +1825,7 @@ export default function AdminDashboardPage() {
               </div>
 
               <ImagePicker 
-                label="Ana Görsel"
+                label="Ana Görsel (Optimize Edilerek R2'ye Yüklenir)"
                 value={experienceForm.image}
                 onChange={(url) => setExperienceForm({ ...experienceForm, image: url })}
               />
@@ -1914,7 +1914,7 @@ export default function AdminDashboardPage() {
 
               {/* MultiImagePicker for gallery images */}
               <MultiImagePicker 
-                label="Kaydırmalı Galeri (İsteğe Bağlı Ek Görseller)"
+                label="Kaydırmalı Galeri (İsteğe Bağlı – Optimize Edilerek R2'ye Yüklenir)"
                 values={experienceForm.images}
                 onChange={(urls) => setExperienceForm({ ...experienceForm, images: urls })}
               />
