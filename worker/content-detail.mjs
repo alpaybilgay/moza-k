@@ -1,4 +1,4 @@
-import sanitize from "sanitize-html";
+import { sanitizeBlogContent } from "./blog-content.mjs";
 export async function content(env, kind, key) {
   const sql =
     kind === "blogs"
@@ -7,11 +7,6 @@ export async function content(env, kind, key) {
   const row = await env.DB.prepare(sql).bind(key).first();
   if (!row) return null;
   const item = JSON.parse(row.doc);
-  if (kind === "blogs")
-    item.content = sanitize(item.content, {
-      allowedTags: [...sanitize.defaults.allowedTags, "img"],
-      allowedSchemes: ["http", "https", "mailto"],
-      allowProtocolRelative: false,
-    });
+  if (kind === "blogs") item.content = sanitizeBlogContent(item.content);
   return item;
 }

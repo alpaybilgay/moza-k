@@ -6,7 +6,7 @@ export default function Hero() {
   const imageUrl = "/rhapsodos_original.jpg";
 
   return (
-    <section className="relative min-h-[95vh] flex items-start md:items-center justify-start bg-[#231f21] text-[#F2EFE9] pt-24 md:pt-20 overflow-hidden">
+    <section className="relative min-h-0 md:h-[calc(100dvh-5rem)] flex items-start md:items-center justify-start bg-[#231f21] text-[#F2EFE9] pt-24 md:pt-0 overflow-hidden">
       
       <HeroMosaicVisual imageUrl={imageUrl} />
 
@@ -18,7 +18,7 @@ export default function Hero() {
       <div className="absolute top-1/3 left-1/4 w-[450px] h-[450px] rounded-full pointer-events-none z-0 bg-[radial-gradient(circle,rgba(187,151,67,0.14)_0%,transparent_70%)] animate-pulse-glow" />
       <div className="absolute bottom-1/3 right-1/4 w-[350px] h-[350px] rounded-full pointer-events-none z-0 bg-[radial-gradient(circle,rgba(140,107,36,0.12)_0%,transparent_70%)] animate-pulse-glow" style={{ animationDelay: '3.5s' }} />
 
-      <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8 relative z-10 pt-0 sm:pt-12 md:pt-16 pb-20 sm:pb-24 md:pb-28 pointer-events-none">
+      <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8 relative z-10 pt-0 sm:pt-12 md:py-[clamp(0.75rem,2.5dvh,2rem)] pb-20 sm:pb-24 pointer-events-none">
         <div className="w-full max-w-4xl mx-auto md:mx-0 flex flex-col items-center md:items-start text-center md:text-left md:max-w-[60%] lg:max-w-[55%] xl:max-w-[50%] pointer-events-auto">
           
           {/* Mobile-only Centered Logo Image (Direct cropped medallion to remove outer square frame) */}
@@ -29,6 +29,10 @@ export default function Hero() {
               className="w-full h-full object-cover scale-[1.5]" 
             />
           </div>
+
+          <p className="md:hidden max-w-md mb-5 px-2 text-center font-sans text-[11px] sm:text-xs font-light leading-relaxed text-[#d6d0c3] drop-shadow-[0_2px_5px_rgba(0,0,0,0.75)]">
+            Sergi ziyaretleri ve atölye çalışmaları, ziyaretçilerin ayırabilecekleri süre ve tercihleri doğrultusunda planlanmakta, bu nedenle önceden <strong className="font-semibold tracking-[0.06em] text-[#dcb35c]">REZERVASYONLA</strong> gerçekleştirilmektedir. Anlayışınız için teşekkür ederiz.
+          </p>
           
           {/* Mobile Tagline */}
           <div className="md:hidden flex flex-col items-center gap-2 mb-3">
@@ -44,7 +48,7 @@ export default function Hero() {
           </div>
 
           {/* Desktop Tagline */}
-          <div className="hidden md:flex flex-col items-center md:items-start gap-2 mb-4 md:mb-5">
+          <div className="hidden md:flex flex-col items-center md:items-start gap-2 mb-4 md:mb-[clamp(0.5rem,1.5dvh,1.25rem)]">
             <div className="flex items-center gap-3">
               <span className="h-[1px] w-6 sm:w-10 bg-[#bb9743]/50" />
               <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
@@ -60,12 +64,12 @@ export default function Hero() {
           </div>
 
           {/* Grand Title: RHAPSODOS */}
-          <h1 className="font-serif text-3xl sm:text-4xl md:text-7xl lg:text-[92px] font-bold tracking-[0.06em] sm:tracking-[0.12em] text-[#bb9743] leading-none mb-4 md:mb-5 uppercase filter drop-shadow-[0_6px_12px_rgba(0,0,0,0.6)] select-none">
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-[clamp(3rem,9dvh,5.75rem)] font-bold tracking-[0.06em] sm:tracking-[0.12em] text-[#bb9743] leading-none mb-4 md:mb-[clamp(0.5rem,1.5dvh,1.25rem)] uppercase filter drop-shadow-[0_6px_12px_rgba(0,0,0,0.6)] select-none">
             RHAPSODOS
           </h1>
 
           {/* Subtitles: Mozaik Portrelerde 'Bir Troya Masalı' - Hidden on Mobile */}
-          <div className="hidden md:flex flex-col gap-2 mb-6 md:mb-8">
+          <div className="hidden md:flex flex-col gap-[clamp(0.25rem,0.8dvh,0.5rem)] mb-6 md:mb-[clamp(0.75rem,2dvh,2rem)]">
             <h2 className="font-sans text-stone-200 text-[13px] sm:text-base md:text-xl lg:text-2xl tracking-[0.18em] sm:tracking-[0.28em] uppercase font-light">
               Mozaik Portrelerde
             </h2>
@@ -75,12 +79,12 @@ export default function Hero() {
           </div>
 
           {/* Elegant Narrative Paragraph - Hidden on Mobile */}
-          <p className="hidden md:block font-sans text-[#b5ac98] text-sm sm:text-base md:text-lg lg:text-xl font-light leading-relaxed max-w-3xl mb-8 md:mb-10">
+          <p className="hidden md:block font-sans text-[#b5ac98] text-sm sm:text-base md:text-[clamp(0.875rem,1.8dvh,1.25rem)] font-light leading-relaxed max-w-3xl mb-8 md:mb-[clamp(1rem,2.5dvh,2.5rem)]">
             Troya efsanelerinin destanlar ve tragedyaların izinde, doğal mermerler ve çakıl taşlarından oluşan <strong>mozaik portreler</strong>le anlatıldığı eşsiz bir sanat mabedi ve sergi evidir.
           </p>
 
           {/* Action CTAs - Fully Rounded pill buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-6 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-6 md:gap-4 lg:gap-6 w-full sm:w-auto">
             <Button 
               href="/hakkinda" 
               variant="outline" 
@@ -101,7 +105,7 @@ export default function Hero() {
       </div>
 
       {/* 🌟 Responsive Scroll Down Indicator Panel */}
-      <div className="absolute bottom-[clamp(1rem,3vh,2.5rem)] left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 sm:gap-2.5 opacity-80 select-none cursor-pointer">
+      <div className="absolute bottom-[clamp(0.5rem,1.5dvh,1.5rem)] left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 sm:gap-2.5 opacity-80 select-none cursor-pointer">
         <span className="text-[10px] sm:text-xs tracking-[0.35em] uppercase text-stone-400 font-sans font-bold"> Kaydır </span>
         
         {/* 💻 1. DESKTOP ONLY: Bouncing index scroll wheel */}

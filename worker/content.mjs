@@ -1,5 +1,6 @@
 import { check, json, limit, sign } from "./security.mjs";
 import { slugify } from "../src/lib/slugify.js";
+import { sanitizeBlogContent } from "./blog-content.mjs";
 
 const definitions = {
   blogs: [
@@ -145,7 +146,9 @@ export async function crud(env, req, admin, kind, id) {
       .bind(id)
       .first();
     check(row, 404);
-    return json({ blog: JSON.parse(row.doc) });
+    const blog = JSON.parse(row.doc);
+    blog.content = sanitizeBlogContent(blog.content);
+    return json({ blog });
   }
   check(
     admin ||
@@ -232,7 +235,8 @@ export async function crud(env, req, admin, kind, id) {
         check(typeof v === "boolean");
       else if (k === "order") check(Number.isSafeInteger(v));
       else if (k !== "value" && k !== "rating") check(typeof v === "string");
-      doc[k] = v;
+      doc[k] =
+        kind === "blogs" && k === "content" ? sanitizeBlogContent(v) : v;
     }
   check(
     required

@@ -1,8 +1,8 @@
 import { Link } from "react-router";
 import { Clock, Users, Tag, CheckCircle, ArrowLeft, Calendar, HelpCircle } from "lucide-react";
 import Container from "../../../components/common/Container";
-import SectionTitle from "../../../components/common/SectionTitle";
 import Button from "../../../components/common/Button";
+import ExperienceGallery from "../../../components/experience/ExperienceGallery";
 import { reservationPath } from "../../../lib/reservation";
 
 export default function ExperienceDetailPage({ item: experience }) {
@@ -69,14 +69,11 @@ export default function ExperienceDetailPage({ item: experience }) {
           <div className="lg:col-span-5 flex flex-col gap-8 w-full">
             
             {/* Visual Frame */}
-            <div className="aspect-[4/3] w-full rounded-3xl overflow-hidden border border-[#bb9743]/15 bg-stone-900 shadow-2xl relative">
-              <img 
-                src={experience.image} 
-                alt={experience.title} 
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#1b191a]/80 via-transparent to-transparent pointer-events-none" />
-            </div>
+            <ExperienceGallery
+              title={experience.title}
+              image={experience.image}
+              images={experience.images}
+            />
 
             {/* Inclusions & Specs Info Panel */}
             <div className="bg-[#1b191a] border border-[#bb9743]/12 p-6 rounded-2xl shadow-xl text-left flex flex-col gap-5">
@@ -125,33 +122,6 @@ export default function ExperienceDetailPage({ item: experience }) {
 
           </div>
         </div>
-
-        {/* Additional Gallery Section */}
-        {experience.images && experience.images.length > 0 && (
-          <div className="mt-20 border-t border-stone-850 pt-16 text-left">
-            <SectionTitle 
-              title="Etkinlik Galerisi" 
-              subtitle="Deneyimden Kareler"
-              align="center"
-            />
-            
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6 mt-12">
-              {experience.images.map((imgUrl, i) => (
-                <div 
-                  key={i} 
-                  className="aspect-[4/3] rounded-2xl overflow-hidden border border-[#bb9743]/15 shadow-md bg-stone-900 group cursor-pointer relative"
-                >
-                  <img 
-                    src={imgUrl} 
-                    alt={`${experience.title} Galeri Resmi ${i + 1}`}
-                    className="w-full h-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-[#121011]/10 group-hover:bg-transparent transition-all pointer-events-none" />
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
 
       </Container>
     </div>

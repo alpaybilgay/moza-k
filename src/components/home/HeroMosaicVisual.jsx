@@ -84,72 +84,78 @@ export default function HeroMosaicVisual({ imageUrl }) {
 
 
       {/* 💻 Desktop view: right-aligned circular box with grid hover animation */}
-      <div 
-        className="hidden md:block absolute right-[6%] lg:right-[8%] xl:right-[10%] top-[52%] -translate-y-1/2 w-[36vw] lg:w-[38vw] xl:w-[40vw] max-w-[580px] aspect-square rounded-full shadow-[0_15px_40px_rgba(0,0,0,0.6)] z-20 select-none overflow-hidden cursor-pointer"
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-      >
-        {/* Zoom wrapper: scales base image and tiles together by 1.8x to retain outer blue/gray mosaic stones,
-            and translates by (0.5%, -4.1%) to align artwork center (495, 541) with container center */}
-        <div 
-          className="w-full h-full relative"
-          style={{
-            transform: "scale(1.8) translate(0.5%, -4.1%)",
-            transformOrigin: "center",
-          }}
+      <div className="hidden md:flex absolute right-[6%] lg:right-[8%] xl:right-[10%] top-[45%] -translate-y-1/2 w-[32vw] lg:w-[34vw] xl:w-[36vw] max-w-[34rem] z-20 flex-col items-center select-none">
+        <div
+          className="relative w-[min(90%,calc(100dvh-16rem))] lg:w-[min(91%,calc(100dvh-16rem))] xl:w-[min(92%,calc(100dvh-16rem))] max-w-[470px] aspect-square rounded-full shadow-[0_15px_40px_rgba(0,0,0,0.6)] overflow-hidden cursor-pointer"
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
         >
-          
-          {/* Base Image - Fades opacity on hover to act as a faint guide template */}
+          {/* Zoom wrapper: scales base image and tiles together by 1.8x to retain outer blue/gray mosaic stones,
+              and translates by (0.5%, -4.1%) to align artwork center (495, 541) with container center */}
           <div 
-            className="absolute inset-0 transition-all duration-700 ease-in-out will-change-[opacity]"
+            className="w-full h-full relative"
             style={{
-              backgroundImage: `url('${imageUrl}')`,
-              backgroundSize: "100% 100%",
-              backgroundPosition: "center",
-              opacity: isHovered ? 0.15 : 0.90,
+              transform: "scale(1.8) translate(0.5%, -4.1%)",
+              transformOrigin: "center",
             }}
-          />
-
-          {/* 18x18 Grid of Mosaic Tiles - Assembles on hover (only rendered after client-side mount) */}
-          {mounted && (
+          >
+            
+            {/* Base Image - Fades opacity on hover to act as a faint guide template */}
             <div 
-              className="absolute inset-0 grid pointer-events-none z-10"
+              className="absolute inset-0 transition-all duration-700 ease-in-out will-change-[opacity]"
               style={{
-                gridTemplateColumns: "repeat(18, minmax(0, 1fr))",
-                gridTemplateRows: "repeat(18, minmax(0, 1fr))",
+                backgroundImage: `url('${imageUrl}')`,
+                backgroundSize: "100% 100%",
+                backgroundPosition: "center",
+                opacity: isHovered ? 0.15 : 0.90,
               }}
-            >
-              {tiles.map((tile) => {
-                const style = {
-                  backgroundImage: `url('${imageUrl}')`,
-                  backgroundSize: "1800% 1800%", // 18x18 tiles grid size mapping
-                  backgroundPosition: `${(tile.col * 100) / 17}% ${(tile.row * 100) / 17}%`,
-                  transitionProperty: "transform, opacity",
-                  transitionDuration: "450ms", // crisp, tactile assembly transition
-                  transitionTimingFunction: "cubic-bezier(0.34, 1.56, 0.64, 1)", // easeOutBack snap feel
-                  transitionDelay: isHovered ? `${tile.delay}ms` : "0ms", // asymmetric delays (instant disassemble)
-                  willChange: isHovered ? "transform, opacity" : "auto",
-                  
-                  // Scatter outside hover, assemble cleanly inside hover
-                  transform: isHovered 
-                    ? "translate3d(0, 0, 0) rotate(0deg) scale(1)" 
-                    : `translate3d(${tile.randomX}, ${tile.randomY}, 0) rotate(${tile.randomRotate}) scale(${tile.randomScale})`,
-                  
-                  opacity: isHovered ? 0.95 : 0,
-                };
+            />
 
-                return (
-                  <div 
-                    key={tile.id} 
-                    className="w-full h-full border-[0.5px] border-[#bb9743]/15 transition-all duration-300"
-                    style={style}
-                  />
-                );
-              })}
-            </div>
-          )}
+            {/* 18x18 Grid of Mosaic Tiles - Assembles on hover (only rendered after client-side mount) */}
+            {mounted && (
+              <div 
+                className="absolute inset-0 grid pointer-events-none z-10"
+                style={{
+                  gridTemplateColumns: "repeat(18, minmax(0, 1fr))",
+                  gridTemplateRows: "repeat(18, minmax(0, 1fr))",
+                }}
+              >
+                {tiles.map((tile) => {
+                  const style = {
+                    backgroundImage: `url('${imageUrl}')`,
+                    backgroundSize: "1800% 1800%", // 18x18 tiles grid size mapping
+                    backgroundPosition: `${(tile.col * 100) / 17}% ${(tile.row * 100) / 17}%`,
+                    transitionProperty: "transform, opacity",
+                    transitionDuration: "450ms", // crisp, tactile assembly transition
+                    transitionTimingFunction: "cubic-bezier(0.34, 1.56, 0.64, 1)", // easeOutBack snap feel
+                    transitionDelay: isHovered ? `${tile.delay}ms` : "0ms", // asymmetric delays (instant disassemble)
+                    willChange: isHovered ? "transform, opacity" : "auto",
+                    
+                    // Scatter outside hover, assemble cleanly inside hover
+                    transform: isHovered 
+                      ? "translate3d(0, 0, 0) rotate(0deg) scale(1)" 
+                      : `translate3d(${tile.randomX}, ${tile.randomY}, 0) rotate(${tile.randomRotate}) scale(${tile.randomScale})`,
+                    
+                    opacity: isHovered ? 0.95 : 0,
+                  };
 
+                  return (
+                    <div 
+                      key={tile.id} 
+                      className="w-full h-full border-[0.5px] border-[#bb9743]/15 transition-all duration-300"
+                      style={style}
+                    />
+                  );
+                })}
+              </div>
+            )}
+
+          </div>
         </div>
+
+        <p className="mt-[clamp(0.625rem,1.5dvh,1.25rem)] max-w-[34rem] text-center font-sans text-[clamp(0.625rem,1.5dvh,0.875rem)] font-light leading-relaxed text-[#d6d0c3] drop-shadow-[0_2px_5px_rgba(0,0,0,0.75)]">
+          Sergi ziyaretleri ve atölye çalışmaları, ziyaretçilerin ayırabilecekleri süre ve tercihleri doğrultusunda planlanmakta, bu nedenle önceden <strong className="font-semibold tracking-[0.06em] text-[#dcb35c]">REZERVASYONLA</strong> gerçekleştirilmektedir. Anlayışınız için teşekkür ederiz.
+        </p>
       </div>
     </>
   );

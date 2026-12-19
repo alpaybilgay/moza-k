@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import AdminLayout from "../../components/admin/AdminLayout";
+import BlogContentEditor from "../../components/admin/BlogContentEditor";
 import { 
   Users, 
   Calendar, 
@@ -1547,7 +1548,7 @@ export default function AdminDashboardPage() {
       {/* A. BLOG POST MODAL */}
       {isBlogModalOpen && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-stone-800 p-6 md:p-8 w-full max-w-2xl shadow-2xl relative rounded-xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-slate-900 border border-stone-800 p-6 md:p-8 w-full max-w-4xl shadow-2xl relative rounded-xl max-h-[90vh] overflow-y-auto">
             <div className="absolute top-4 left-4 w-4 h-4 border-t border-l border-amber-500/20" />
             <div className="absolute top-4 right-4 w-4 h-4 border-t border-r border-amber-500/20" />
             
@@ -1625,15 +1626,14 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Makale İçeriği (Markdown veya Düz Metin)</label>
-                <textarea 
-                  required
-                  rows={6}
+                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Makale İçeriği</label>
+                <BlogContentEditor
                   value={blogForm.content}
-                  onChange={(e) => setBlogForm({ ...blogForm, content: e.target.value })}
-                  className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg resize-none font-sans font-medium"
-                  placeholder="Yazı içeriği..."
+                  onChange={(content) => setBlogForm((form) => ({ ...form, content }))}
                 />
+                <p className="text-[11px] leading-relaxed text-stone-500">
+                  Metni doğrudan düzenleyin; araç çubuğuyla başlık, alıntı, liste, bağlantı, dipnot, kaynakça ve vurgulu yazı blokları ekleyin.
+                </p>
               </div>
 
               <div className="flex items-center gap-2">
@@ -1914,7 +1914,7 @@ export default function AdminDashboardPage() {
 
               {/* MultiImagePicker for gallery images */}
               <MultiImagePicker 
-                label="Detay Sayfası Galerisi (Ek Görseller)"
+                label="Kaydırmalı Galeri (İsteğe Bağlı Ek Görseller)"
                 values={experienceForm.images}
                 onChange={(urls) => setExperienceForm({ ...experienceForm, images: urls })}
               />
