@@ -35,7 +35,7 @@ export default function RezervasyonPage({ workshopTitle }) {
   };
 
   return (
-    <div className="bg-[#231f21] text-[#F2EFE9] min-h-[90vh] flex items-center justify-center py-12 md:py-20 relative overflow-hidden">
+    <div className="bg-[#231f21] text-[#F2EFE9] min-h-[calc(100dvh-5rem)] flex items-start justify-center pt-4 sm:pt-6 md:pt-8 pb-8 md:pb-10 relative overflow-hidden">
       
       {/* Specular golden ambient glows behind/under the glassmorphic card for high-end liquid refraction - Optimized using CSS radial-gradient (Eliminates CPU/GPU blur calculations) */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[450px] h-[450px] rounded-full pointer-events-none z-0 bg-[radial-gradient(circle,rgba(187,151,67,0.12)_0%,transparent_70%)]" />
@@ -44,7 +44,7 @@ export default function RezervasyonPage({ workshopTitle }) {
       <Container className="relative z-10 max-w-6xl">
         
         {/* Ultra-compact Premium Museum Plaque / Card - LIQUID GLASSMORPHIC DESIGN */}
-        <div className="backdrop-blur-[24px] bg-[#1a1718]/45 border border-white/10 hover:border-[#bb9743]/30 p-8 md:p-10 rounded-[28px] shadow-[0_25px_60px_rgba(0,0,0,0.65)] hover:shadow-[0_25px_60px_rgba(187,151,67,0.06)] relative text-center flex flex-col items-center gap-6 md:gap-7 overflow-hidden transition-all duration-500 z-10 w-full">
+        <div className="backdrop-blur-[24px] bg-[#1a1718]/45 border border-white/10 hover:border-[#bb9743]/30 p-5 sm:p-6 md:p-7 rounded-[28px] shadow-[0_25px_60px_rgba(0,0,0,0.65)] hover:shadow-[0_25px_60px_rgba(187,151,67,0.06)] relative text-center flex flex-col items-center gap-4 md:gap-5 overflow-hidden transition-all duration-500 z-10 w-full">
           
           {/* Specs diagonal highlight sweep - Liquid specular glass effect */}
           <div className="absolute inset-y-0 -left-[100%] w-[50%] bg-gradient-to-r from-transparent via-white/[0.06] to-transparent skew-x-12 animate-glass-shine z-0 pointer-events-none" />
@@ -56,8 +56,8 @@ export default function RezervasyonPage({ workshopTitle }) {
           <div className="absolute bottom-5 right-5 w-6 h-6 border-b border-r border-[#bb9743]/20 rounded-br-xl z-10" />
 
           {/* Compass Icon - Artist Touch */}
-          <div className="w-14 h-14 rounded-full bg-[#bb9743]/10 border border-[#bb9743]/20 flex items-center justify-center text-[#bb9743] relative z-10">
-            <Compass className="w-7 h-7" />
+          <div className="w-12 h-12 rounded-full bg-[#bb9743]/10 border border-[#bb9743]/20 flex items-center justify-center text-[#bb9743] relative z-10">
+            <Compass className="w-6 h-6" />
           </div>
 
           {/* Short, direct narrative warning */}
@@ -69,7 +69,7 @@ export default function RezervasyonPage({ workshopTitle }) {
 
           {/* Dynamic Experiences Grid - up to 3 balanced cards */}
           <div className="w-full flex flex-col gap-3 relative z-10">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 w-full mt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6 w-full mt-1">
               {experiences.map((exp) => (
                 <a 
                   key={exp._id || exp.id}
@@ -79,7 +79,7 @@ export default function RezervasyonPage({ workshopTitle }) {
                   <span className="absolute top-3 left-3 w-4 h-4 border-t border-l border-[#bb9743]/20 group-hover:border-[#bb9743]/50 rounded-tl-md z-20 transition-colors" />
                   <span className="absolute top-3 right-3 w-4 h-4 border-t border-r border-[#bb9743]/20 group-hover:border-[#bb9743]/50 rounded-tr-md z-20 transition-colors" />
 
-                  <div className="h-44 overflow-hidden bg-stone-900 relative">
+                  <div className="h-36 lg:h-40 overflow-hidden bg-stone-900 relative">
                     <img 
                       src={exp.image} 
                       alt={exp.title} 
@@ -91,7 +91,7 @@ export default function RezervasyonPage({ workshopTitle }) {
                     </span>
                   </div>
 
-                  <div className="p-5 flex flex-col flex-1 gap-4">
+                  <div className="p-4 flex flex-col flex-1 gap-3">
                     <div className="flex flex-col gap-1.5">
                       <span className="text-[10px] tracking-[0.18em] text-[#bb9743] font-sans uppercase font-bold flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
@@ -102,7 +102,7 @@ export default function RezervasyonPage({ workshopTitle }) {
                       </h3>
                     </div>
 
-                    <div className="flex flex-col gap-2.5 text-xs text-stone-400 pt-3 border-t border-stone-800 mt-auto font-normal">
+                    <div className="flex flex-col gap-2 text-xs text-stone-400 pt-2.5 border-t border-stone-800 mt-auto font-normal">
                       <span className="flex items-start gap-2">
                         <Clock className="w-4 h-4 text-[#bb9743] shrink-0 mt-px" />
                         <span><strong className="text-stone-300">Süre:</strong> {exp.duration}</span>
@@ -119,7 +119,7 @@ export default function RezervasyonPage({ workshopTitle }) {
           </div>
 
           {/* Quick Direct Actions - Horizontal on desktop, vertical on mobile */}
-          <div className="flex flex-col sm:flex-row items-center gap-4 w-full justify-center relative z-10 mt-2">
+          <div className="flex flex-col sm:flex-row items-center gap-3 w-full justify-center relative z-10">
             
             {/* Primary WhatsApp Action */}
             <button 
@@ -144,7 +144,7 @@ export default function RezervasyonPage({ workshopTitle }) {
           </div>
 
           {/* Simple informative details and address warning at the bottom */}
-          <div className="flex flex-col gap-4 text-xs text-stone-400 font-light border-t border-stone-800/60 pt-6 w-full items-center relative z-10">
+          <div className="flex flex-col gap-3 text-xs text-stone-400 font-light border-t border-stone-800/60 pt-4 w-full items-center relative z-10">
             <div className="flex flex-col gap-2 items-center">
               <div className="flex items-center gap-2.5">
                 <MapPin className="w-4 h-4 text-[#bb9743]/60 shrink-0" />

@@ -847,7 +847,7 @@ export default function AdminDashboardPage() {
       date: p.date,
       excerpt: p.excerpt,
       image: p.image,
-      url: p.url,
+      url: p.url === "#" ? "" : p.url,
       isPublished: p.isPublished !== false,
       featured: p.featured === true
     });
@@ -1685,6 +1685,7 @@ export default function AdminDashboardPage() {
                   <input 
                     type="text" 
                     required
+                    maxLength={120}
                     value={pressForm.source}
                     onChange={(e) => setPressForm({ ...pressForm, source: e.target.value })}
                     className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
@@ -1697,6 +1698,7 @@ export default function AdminDashboardPage() {
                   <input 
                     type="text" 
                     required
+                    maxLength={80}
                     value={pressForm.date}
                     onChange={(e) => setPressForm({ ...pressForm, date: e.target.value })}
                     className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
@@ -1710,6 +1712,7 @@ export default function AdminDashboardPage() {
                 <input 
                   type="text" 
                   required
+                  maxLength={240}
                   value={pressForm.title}
                   onChange={(e) => setPressForm({ ...pressForm, title: e.target.value })}
                   className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
@@ -1718,7 +1721,7 @@ export default function AdminDashboardPage() {
               </div>
 
               <ImagePicker 
-                label="Haber Görseli"
+                label="Haber Görseli (Optimize Edilerek R2'ye Yüklenir)"
                 value={pressForm.image}
                 onChange={(url) => setPressForm({ ...pressForm, image: url })}
               />
@@ -1726,12 +1729,14 @@ export default function AdminDashboardPage() {
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Haber Linki (URL)</label>
                 <input 
-                  type="text" 
+                  type="url" 
+                  maxLength={2048}
                   value={pressForm.url}
                   onChange={(e) => setPressForm({ ...pressForm, url: e.target.value })}
                   className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
                   placeholder="https://..."
                 />
+                <span className="text-[11px] text-stone-500">Harici haber bağlantısı yoksa boş bırakabilirsiniz.</span>
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -1739,6 +1744,7 @@ export default function AdminDashboardPage() {
                 <textarea 
                   required
                   rows={3}
+                  maxLength={2000}
                   value={pressForm.excerpt}
                   onChange={(e) => setPressForm({ ...pressForm, excerpt: e.target.value })}
                   className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg resize-none font-sans font-medium"

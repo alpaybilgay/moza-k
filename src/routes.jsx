@@ -8,6 +8,7 @@ import Article from "./app/blog/[slug]/page";
 import Experiences from "./app/deneyim/page";
 import Experience from "./app/deneyim/[id]/page";
 import Press from "./app/basinda/page";
+import PressDetail from "./app/basinda/[id]/page";
 import Contact from "./app/iletisim/page";
 import Reviews from "./app/yorumlar/page";
 import Reservation from "./app/rezervasyon/page";
@@ -23,6 +24,7 @@ const pages = [
   { path: "/deneyim", Component: Experiences },
   { path: "/deneyim/:id", Component: Experience, kind: "experiences" },
   { path: "/basinda", Component: Press },
+  { path: "/basinda/:id", Component: PressDetail, kind: "press" },
   { path: "/iletisim", Component: Contact },
   { path: "/rezervasyon", Component: Reservation },
   { path: "/yorumlar", Component: Reviews },
