@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "vite",
+    "dev:shared": "vite --mode shared",
     "build": "vite build",
     "start": "npm run preview",
     "lint": "eslint",

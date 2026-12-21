@@ -131,7 +131,7 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
           {itemReplies.map((reply) => {
             const isArtist = reply.author.includes("Sanatçı") || reply.author.includes("Emine Özkaya");
             return (
-              <div key={reply.id || reply._id} className="text-left bg-[#121011]/45 p-4 rounded-xl border border-stone-850/40 relative">
+              <div key={reply.id || reply._id} className={`text-left p-4 rounded-xl border border-stone-850/40 relative ${isArtist ? "bg-[#2b2627]" : "bg-[#121011]/45"}`}>
                 <div className="flex items-center justify-between mb-2">
                   <span className={`font-serif text-xs font-bold uppercase tracking-wide flex items-center gap-1.5 ${isArtist ? "text-[#dcb35c]" : "text-stone-300"}`}>
                     <CornerDownRight className="w-3 h-3 text-[#bb9743]/70 shrink-0" />
