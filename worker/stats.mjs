@@ -99,7 +99,7 @@ export async function summary(db) {
 }
 export async function google(env) {
   if (!env.GOOGLE_PLACES_API_KEY || !env.GOOGLE_PLACE_ID)
-    return json({ reviews: [] });
+    return json({ reviews: [], configured: false });
   const url = new URL(
     "https://maps.googleapis.com/maps/api/place/details/json",
   );
@@ -116,6 +116,7 @@ export async function google(env) {
   const reviews = (data.result.reviews || []).map((r) => ({
     id: "google-" + r.time + "-0",
     author: r.author_name,
+    authorUrl: r.author_url || "",
     role: "Google Yorumcusu",
     comment: r.text,
     rating: r.rating,

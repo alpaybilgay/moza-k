@@ -2,6 +2,7 @@ import { auth, session, check } from "./security.mjs";
 import { crud } from "./content.mjs";
 import { media, bounded } from "./media.mjs";
 import { visit, summary, google } from "./stats.mjs";
+import { tripadvisor } from "./tripadvisor.mjs";
 export async function api(req, env, ctx) {
   try {
     const url = new URL(req.url);
@@ -44,7 +45,11 @@ export async function api(req, env, ctx) {
     if (admin && kind === "visits" && id === "summary" && req.method === "GET")
       return await summary(env.DB);
     if (kind === "seed" || kind === "import-old-site") check(false, 404);
-    if (!admin && kind === "google-reviews")
+    const reviewFeed = !admin && (
+      kind === "google-reviews" ? google :
+      kind === "tripadvisor-reviews" ? tripadvisor : null
+    );
+    if (reviewFeed)
       check(req.method === "GET" && !id && !url.search, 404);
     const cached =
       !admin && req.method === "GET" && env.LOCAL !== "1" && !url.search;
@@ -53,13 +58,13 @@ export async function api(req, env, ctx) {
       if (hit) return hit;
     }
     const result =
-      kind === "google-reviews" && req.method === "GET"
-        ? await google(env)
+      reviewFeed
+        ? await reviewFeed(env)
         : await crud(env, req, admin, kind, id);
     if (cached) {
       result.headers.set(
         "Cache-Control",
-        "public,max-age=0,s-maxage=" + (kind === "google-reviews" ? 300 : 20),
+        "public,max-age=0,s-maxage=" + (reviewFeed ? 300 : 20),
       );
       ctx.waitUntil(caches.default.put(req, result.clone()));
     }

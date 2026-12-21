@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { 
   Star, 
   MessageSquare, 
@@ -43,12 +43,20 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
         </div>
       )}
       <div className="flex items-center justify-between border-b border-[#121011]/60 pb-2.5 mb-3 relative z-10">
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {item.location === "Tripadvisor" && item.rating ? (
+            <span className="flex gap-1 text-emerald-300" aria-label={`${item.rating} / 5 puan`}>
+              {Array.from({ length: 5 }, (_, index) => (
+                <span key={index} aria-hidden="true" className={`size-3 rounded-full border border-current ${index < item.rating ? "bg-current" : ""}`} />
+              ))}
+            </span>
+          ) : item.rating ? (
           <div className="bg-[#bb9743]/8 border border-[#bb9743]/20 px-3 py-1 rounded-full flex items-center gap-1">
             {[...Array(Math.max(0, Math.min(5, Math.round(item.rating || 5))))].map((_, i) => (
               <Star key={i} className="w-3.5 h-3.5 fill-[#bb9743] text-[#bb9743]" />
             ))}
           </div>
+          ) : null}
           {item.location === "Google" && (
             <span className="text-[#bb9743] bg-[#bb9743]/10 border border-[#bb9743]/20 px-2.5 py-1 rounded-full text-[9px] uppercase font-sans tracking-wider font-extrabold flex items-center gap-1.5 shadow-[0_2px_8px_rgba(187,151,67,0.05)] select-none">
               <svg className="w-2.5 h-2.5 fill-[#bb9743]" viewBox="0 0 24 24">
@@ -58,12 +66,13 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
             </span>
           )}
         </div>
-        <span className="text-[11px] text-[#b5ac98] font-sans tracking-widest uppercase font-bold mr-20">
+        <span className="text-[11px] text-[#b5ac98] font-sans tracking-widest uppercase font-bold text-right">
           {item.date}
         </span>
       </div>
 
-      <p className="font-sans text-stone-100 text-[15px] sm:text-base leading-relaxed mb-3.5 font-normal pl-2 relative z-10">
+      {item.title && <h4 className="font-serif text-lg font-bold mb-2">{item.title}</h4>}
+      <p className="font-sans text-stone-100 text-[15px] sm:text-base leading-relaxed mb-3.5 font-normal pl-2 relative z-10 whitespace-pre-line">
         &quot;{shouldTruncate && !isExpanded ? `${commentText.substring(0, 220)}...` : commentText}&quot;
         {shouldTruncate && (
           <button 
@@ -91,22 +100,29 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
           )}
           <div className="flex flex-col">
             <span className="font-serif text-sm text-[#bb9743] font-bold uppercase tracking-wider">
-              {item.author}
+              {/^https:\/\//i.test(item.authorUrl || "") ? (
+                <a href={item.authorUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">{item.author}</a>
+              ) : item.author}
             </span>
             <span className="text-xs text-stone-400 font-normal font-sans mt-0.5">
-              {item.role} {item.location ? `— ${item.location}` : ""}
+              {[item.role, item.location].filter(Boolean).join(" — ")}
             </span>
           </div>
         </div>
 
         {/* Reply Button */}
-        <button 
+        {onAddReply && <button
           onClick={() => setIsReplying(!isReplying)}
           className="text-xs font-sans font-bold tracking-wider text-[#bb9743]/85 hover:text-[#dcb35c] uppercase flex items-center gap-1.5 self-start sm:self-auto cursor-pointer transition-colors"
         >
           <MessageSquare className="w-3.5 h-3.5" />
           Yanıtla ({itemReplies.length})
-        </button>
+        </button>}
+        {item.sourceUrl && (
+          <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-[#dcb35c] underline underline-offset-4">
+            Tripadvisor’da oku
+          </a>
+        )}
       </div>
 
       {/* Threaded replies list */}
@@ -177,11 +193,89 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
 });
 ReviewCard.displayName = "ReviewCard";
 
+function ReviewCarousel({ name, endpoint, sourceUrl, replies = {}, onAddReply }) {
+  const [feed, setFeed] = useState(null);
+  const [active, setActive] = useState(0);
+  const track = useRef(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(endpoint, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Yorumlar yüklenemedi");
+        const data = await response.json();
+        if (!data.success || !Array.isArray(data.reviews)) throw new Error("Geçersiz yorum yanıtı");
+        setFeed(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFeed({ reviews: [], failed: true });
+      });
+    return () => controller.abort();
+  }, [endpoint]);
+
+  const reviews = feed?.reviews || [];
+  const goTo = (index) => {
+    track.current?.scrollTo({ left: track.current.clientWidth * index });
+  };
+
+  return (
+    <section className="max-w-4xl mx-auto mb-16">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#bb9743]/20 pb-3 mb-5">
+        <h3 className="font-serif text-xl sm:text-2xl text-[#bb9743] font-bold">
+          {name} Yorumları{feed?.rating ? ` (${feed.rating}★)` : ""}
+        </h3>
+        <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-[#dcb35c] underline underline-offset-4">
+          {name}’da tüm yorumları gör
+        </a>
+      </div>
+      {reviews.length ? (
+        <>
+          <div
+            ref={track}
+            role="region"
+            aria-label={`${name} yorum galerisi`}
+            tabIndex={0}
+            onScroll={(event) => {
+              const { scrollLeft, clientWidth } = event.currentTarget;
+              if (clientWidth) setActive(Math.round(scrollLeft / clientWidth));
+            }}
+            className="flex items-start overflow-x-auto snap-x snap-mandatory motion-safe:scroll-smooth [scrollbar-width:none]"
+          >
+            {reviews.map((item) => (
+              <div key={item.id} className="min-w-0 w-full shrink-0 snap-start">
+                <ReviewCard item={item} replies={replies} onAddReply={onAddReply} />
+              </div>
+            ))}
+          </div>
+          {reviews.length > 1 && (
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[#dcb35c]">
+              <button type="button" aria-label="Önceki yorum" onClick={() => goTo(active - 1)} disabled={active === 0} className="p-2 disabled:opacity-35">
+                <ChevronLeft className="size-5" />
+              </button>
+              {reviews.map((item, index) => (
+                <button key={item.id} type="button" aria-label={`${index + 1}. yorum`} aria-current={index === active ? "true" : undefined} onClick={() => goTo(index)} className="grid size-6 place-items-center">
+                  <span className={`h-2 rounded-full ${index === active ? "w-5 bg-[#bb9743]" : "w-2 bg-stone-500"}`} />
+                </button>
+              ))}
+              <button type="button" aria-label="Sonraki yorum" onClick={() => goTo(active + 1)} disabled={active === reviews.length - 1} className="p-2 disabled:opacity-35">
+                <ChevronRight className="size-5" />
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="text-sm text-stone-400" role="status">
+          {!feed ? "Yorumlar yükleniyor…" : feed.failed || feed.configured === false ? "Yorumlara kaynak üzerinden ulaşabilirsiniz." : "Gösterilecek yorum bulunamadı."}
+        </p>
+      )}
+    </section>
+  );
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function YorumlarPage() {
   const [visibleCounts, setVisibleCounts] = useState({
-    defter: 3,
-    google: 3
+    defter: 3
   });
 
   const [formData, setFormData] = useState({
@@ -195,9 +289,6 @@ export default function YorumlarPage() {
   const [dbTestimonials, setDbTestimonials] = useState([]);
   const [dbLoading, setDbLoading] = useState(true);
   const [dbError, setDbError] = useState(false);
-  const [rating, setRating] = useState(null);
-  const [googleReviews, setGoogleReviews] = useState([]);
-  const [googleLoading, setGoogleLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [localPendingReviews, setLocalPendingReviews] = useState([]);
 
@@ -242,27 +333,10 @@ export default function YorumlarPage() {
     }
   };
 
-  const fetchGoogleReviews = async () => {
-    setGoogleLoading(true);
-    try {
-      const res = await fetch("/api/google-reviews");
-      const data = await res.json();
-      if (data.success) {
-        setGoogleReviews(data.reviews || []);
-        setRating(data.rating);
-      }
-    } catch (err) {
-      console.error("Google reviews fetch error:", err);
-    } finally {
-      setGoogleLoading(false);
-    }
-  };
-
   useEffect(() => {
     queueMicrotask(() => {
       setMounted(true);
       fetchDbTestimonials();
-      fetchGoogleReviews();
       try {
         const pending = JSON.parse(localStorage.getItem("my_pending_reviews") || "[]");
         setLocalPendingReviews(pending);
@@ -402,7 +476,7 @@ export default function YorumlarPage() {
         {/* ── 1. VISITOR BOOK CAROUSEL ── */}
         <div className="max-w-5xl mx-auto mt-12 mb-16 relative group">
           <span className="text-[10px] tracking-[0.35em] uppercase text-[#bb9743] font-sans font-bold block text-center mb-5 flex items-center justify-center gap-1.5">
-            <BookOpen className="w-4 h-4" /> ZİYARETÇİ DEFTERİNDEN SAYFALAR
+            <BookOpen className="w-4 h-4" /> FOTOĞRAFLI YORUMLAR
           </span>
 
           {!hasGuestBookPages ? (
@@ -473,47 +547,18 @@ export default function YorumlarPage() {
           )}
         </div>
 
-        {/* ── 2. GOOGLE REVIEWS SECTION ── */}
-        <div className="max-w-4xl mx-auto mb-16 flex flex-col gap-6">
-          <h3 className="font-serif text-xl sm:text-2xl text-[#bb9743] tracking-wider mb-2 flex items-center gap-2.5 font-bold border-b border-[#bb9743]/20 pb-3">
-            <svg className="w-5.5 h-5.5 fill-[#bb9743]" viewBox="0 0 24 24">
-              <path d="M12.24 10.285V13.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.866-3.577-7.866-8s3.536-8 7.866-8c2.46 0 4.105 1.025 5.047 1.926l2.427-2.334C17.955 2.192 15.34 1 12.24 1 6.033 1 1 6.033 1 12.24s5.033 11.24 11.24 11.24c6.478 0 10.793-4.537 10.793-10.986 0-.746-.08-1.32-.176-1.886H12.24z"/>
-            </svg>
-            Doğrulanmış Google Yorumları{rating ? " (" + rating + "★)" : ""}
-          </h3>
-
-          <div className="grid grid-cols-1 gap-6">
-            {googleLoading ? (
-              <div className="flex flex-col items-center justify-center py-10 gap-2">
-                <Loader2 className="w-6 h-6 animate-spin text-[#bb9743]" />
-                <span className="text-xs text-stone-500">Google yorumları yükleniyor...</span>
-              </div>
-            ) : googleReviews.length === 0 ? (
-              <p className="text-stone-500 text-xs text-center font-sans">Google yorumu bulunmamaktadır.</p>
-            ) : (
-              googleReviews.slice(0, visibleCounts.google).map((item) => (
-                <ReviewCard
-                  key={item.id}
-                  item={item}
-                  replies={replies}
-                  onAddReply={handleAddReply}
-                />
-              ))
-            )}
-          </div>
-
-          {!googleLoading && googleReviews.length > visibleCounts.google && (
-            <div className="flex justify-center mt-4">
-              <Button 
-                onClick={() => setVisibleCounts(prev => ({ ...prev, google: prev.google + 3 }))}
-                variant="outline"
-                className="px-8 py-3 text-[11px] font-bold tracking-[0.15em] border border-[#bb9743]/40 text-[#bb9743] hover:text-[#dcb35c] hover:border-[#bb9743] rounded-full transition-all duration-300 cursor-pointer"
-              >
-                Daha Fazla Google Yorumu Göster
-              </Button>
-            </div>
-          )}
-        </div>
+        <ReviewCarousel
+          name="Google"
+          endpoint="/api/google-reviews"
+          sourceUrl="https://maps.google.com/?cid=17850634785672620838"
+          replies={replies}
+          onAddReply={handleAddReply}
+        />
+        <ReviewCarousel
+          name="Tripadvisor"
+          endpoint="/api/tripadvisor-reviews"
+          sourceUrl="https://www.tripadvisor.com.tr/Attraction_Review-g297979-d13792703-Reviews-Rhapsodos_Mozaik-Canakkale_Canakkale_Province_Turkish_Aegean_Coast.html"
+        />
 
         {/* ── 3. VISITOR BOOK SECTION ── */}
         <div className="max-w-4xl mx-auto flex flex-col gap-6">
