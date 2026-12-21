@@ -793,11 +793,9 @@ export default function AdminDashboardPage() {
   const [editingPressId, setEditingPressId] = useState(null);
   const [pressForm, setPressForm] = useState({
     title: "",
-    source: "",
-    date: "",
-    excerpt: "",
     image: "",
     url: "",
+    linkLabel: "",
     isPublished: true,
     featured: false
   });
@@ -822,17 +820,11 @@ export default function AdminDashboardPage() {
   };
 
   const handleOpenPressAdd = () => {
-    const months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
-    const now = new Date();
-    const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
-
     setPressForm({
       title: "",
-      source: "",
-      date: dateStr,
-      excerpt: "",
       image: "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&q=80&w=800",
       url: "",
+      linkLabel: "",
       isPublished: true,
       featured: false
     });
@@ -843,11 +835,9 @@ export default function AdminDashboardPage() {
   const handleOpenPressEdit = (p) => {
     setPressForm({
       title: p.title,
-      source: p.source,
-      date: p.date,
-      excerpt: p.excerpt,
       image: p.image,
-      url: p.url === "#" ? "" : p.url,
+      url: p.url === "#" ? "" : (p.url || ""),
+      linkLabel: p.linkLabel || "",
       isPublished: p.isPublished !== false,
       featured: p.featured === true
     });
@@ -1411,8 +1401,7 @@ export default function AdminDashboardPage() {
                   <tr className="border-b border-stone-800 font-sans text-xs sm:text-sm tracking-wider uppercase text-stone-400 font-extrabold">
                     <th className="py-3">Görsel</th>
                     <th className="py-3">Başlık</th>
-                    <th className="py-3">Basın Organı</th>
-                    <th className="py-3">Tarih</th>
+                    <th className="py-3">Bağlantı Metni</th>
                     <th className="py-3">Durum</th>
                     <th className="py-3 text-center">İşlemler</th>
                   </tr>
@@ -1424,8 +1413,9 @@ export default function AdminDashboardPage() {
                         <img src={p.image} alt={p.title} className="w-12 h-8 object-cover border border-stone-800 rounded" />
                       </td>
                       <td className="py-3 font-semibold text-stone-200 max-w-xs truncate">{p.title}</td>
-                      <td className="py-3 text-stone-400 font-sans">{p.source}</td>
-                      <td className="py-3 text-stone-450 font-mono text-[11px]">{p.date}</td>
+                      <td className="py-3 text-stone-400 font-sans">
+                        {p.url && p.url !== "#" ? (p.linkLabel?.trim() || "Haberi Oku") : "—"}
+                      </td>
                       <td className="py-3">
                         <span className={`px-2 py-0.5 rounded-none text-xs uppercase tracking-wide font-bold border ${
                           p.isPublished !== false 
@@ -1679,34 +1669,6 @@ export default function AdminDashboardPage() {
             </h3>
 
             <form onSubmit={handlePressSubmit} className="flex flex-col gap-4 text-left">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Basın Organı</label>
-                  <input 
-                    type="text" 
-                    required
-                    maxLength={120}
-                    value={pressForm.source}
-                    onChange={(e) => setPressForm({ ...pressForm, source: e.target.value })}
-                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
-                    placeholder="örn. Hürriyet, Milliyet"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Haber Tarihi</label>
-                  <input 
-                    type="text" 
-                    required
-                    maxLength={80}
-                    value={pressForm.date}
-                    onChange={(e) => setPressForm({ ...pressForm, date: e.target.value })}
-                    className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg font-sans font-medium"
-                    placeholder="Tarih"
-                  />
-                </div>
-              </div>
-
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Haber Başlığı</label>
                 <input 
@@ -1727,9 +1689,11 @@ export default function AdminDashboardPage() {
               />
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Haber Linki (URL)</label>
+                <label htmlFor="pressUrl" className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Haber Adresi (URL)</label>
                 <input 
-                  type="url" 
+                  id="pressUrl"
+                  type="url"
+                  pattern="https?://.+"
                   maxLength={2048}
                   value={pressForm.url}
                   onChange={(e) => setPressForm({ ...pressForm, url: e.target.value })}
@@ -1740,15 +1704,15 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Açıklama / Alıntı / Özet</label>
-                <textarea 
-                  required
-                  rows={3}
-                  maxLength={2000}
-                  value={pressForm.excerpt}
-                  onChange={(e) => setPressForm({ ...pressForm, excerpt: e.target.value })}
+                <label htmlFor="pressLinkLabel" className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Kartta Görünecek Bağlantı Metni</label>
+                <input
+                  id="pressLinkLabel"
+                  type="text"
+                  maxLength={120}
+                  value={pressForm.linkLabel}
+                  onChange={(e) => setPressForm({ ...pressForm, linkLabel: e.target.value })}
                   className="w-full bg-slate-950 border border-stone-800 text-stone-100 px-4 py-3 text-sm sm:text-base outline-none focus:border-amber-500 rounded-lg resize-none font-sans font-medium"
-                  placeholder="Haber detayı veya özet..."
+                  placeholder="Haberi Oku"
                 />
               </div>
 

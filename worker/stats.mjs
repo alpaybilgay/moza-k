@@ -5,7 +5,7 @@ export async function visit(env, req) {
   const { id, path, referrer } = await req.json();
   check(
     typeof path === "string" &&
-      /^\/(?:hakkinda|deneyim|rezervasyon|yorumlar|basinda|blog|iletisim|(?:blog|deneyim|basinda)\/[\w%-]{1,240})?\/?$/.test(
+      /^\/(?:hakkinda|deneyim|rezervasyon|yorumlar|basinda|blog|iletisim|(?:blog|deneyim)\/[\w%-]{1,240})?\/?$/.test(
         path,
       ) &&
       !path.startsWith("//"),

@@ -14,8 +14,8 @@ const definitions = {
     "pressItem",
     "published=1",
     "featured DESC,created DESC",
-    "title source excerpt image",
-    "isPublished url featured",
+    "title image",
+    "isPublished url linkLabel featured source excerpt",
   ],
   experiences: [
     "experience",
@@ -250,6 +250,7 @@ export async function crud(env, req, admin, kind, id) {
     check(doc.slug);
   }
   if (kind === "press") {
+    doc.linkLabel = doc.linkLabel?.trim().slice(0, 120) || "";
     doc.url ||= "#";
     check(doc.url === "#" || /^https?:\/\//i.test(doc.url));
   }
