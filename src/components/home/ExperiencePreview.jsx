@@ -111,7 +111,7 @@ export default function ExperiencePreview() {
                     <a href={`/deneyim/${expId}`} className="h-48 relative overflow-hidden block">
                       <div className="absolute inset-0 bg-gradient-to-t from-[#1b191a] via-transparent to-transparent z-10 opacity-80" />
                       <img 
-                        src={exp.image} 
+                        src={exp.reservationImage || exp.image}
                         alt={exp.title}
                         className="w-full h-full object-cover transition-transform duration-[1.5s] ease-out group-hover:scale-108"
                       />

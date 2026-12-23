@@ -1,25 +1,120 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef } from "react";
+
+const getNoise = (c, r) => {
+  const x = Math.sin(c * 12.9898 + r * 78.233) * 43758.5453123;
+  return x - Math.floor(x);
+};
+
+const mobileGrid = 6;
+const mobileTiles = Array.from({ length: mobileGrid ** 2 }, (_, index) => {
+  const col = index % mobileGrid;
+  const row = Math.floor(index / mobileGrid);
+  const x = (getNoise(col + 1, row + 2) - .5) * 22;
+  const y = (getNoise(row + 2, col + 4) - .5) * 22;
+  const rotate = (getNoise(col + 5, row + 3) - .5) * 18;
+  return {
+    position: `${100 * col / (mobileGrid - 1)}% ${100 * row / (mobileGrid - 1)}%`,
+    scatter: `translate(${x}px, ${y}px) rotate(${rotate}deg) scale(.91)`,
+    delay: Math.round(Math.hypot(col - 2.5, row - 2.5) * 20 + getNoise(col, row) * 30),
+  };
+});
+
+export function HeroMosaicMobile({ imageUrl }) {
+  const image = useRef(null);
+  const grid = useRef(null);
+  const animations = useRef([]);
+
+  const play = React.useCallback((replay) => {
+    if (!window.matchMedia("(width < 768px) and (prefers-reduced-motion: no-preference)").matches ||
+        !image.current?.naturalWidth || !grid.current || !image.current.animate) return;
+
+    animations.current.forEach((animation) => animation.cancel());
+    const assembled = { transform: "translate(0) rotate(0deg) scale(1)", opacity: 1 };
+    const tileAnimations = Array.from(grid.current.children, (tile, index) => {
+      const { scatter, delay } = mobileTiles[index];
+      const loose = { transform: scatter, opacity: .48 };
+      return tile.animate(replay ? [
+        { ...assembled, opacity: 0 },
+        { ...loose, offset: .31 },
+        { ...assembled, offset: .88 },
+        { ...assembled, opacity: 0 },
+      ] : [
+        { ...loose, opacity: 0 },
+        { ...loose, opacity: .7, offset: .15 },
+        { ...assembled, offset: .86 },
+        { ...assembled, opacity: 0 },
+      ], { duration: replay ? 660 : 570, delay, easing: "ease-in-out" });
+    });
+    animations.current = [
+      image.current.animate(replay
+        ? [{ opacity: 1 }, { opacity: .22, offset: .27 }, { opacity: .3, offset: .7 }, { opacity: 1 }]
+        : [{ opacity: .24 }, { opacity: .38, offset: .67 }, { opacity: 1 }],
+      { duration: replay ? 760 : 670, easing: "ease-in-out" }),
+      ...tileAnimations,
+    ];
+  }, []);
+
+  React.useEffect(() => {
+    const motion = window.matchMedia("(width < 768px) and (prefers-reduced-motion: no-preference)");
+    let mounted = true;
+    if (motion.matches) {
+      image.current?.decode().then(() => {
+        if (mounted) play(false);
+      }).catch(() => {});
+    }
+    const cancelOnPreferenceChange = () => {
+      if (!motion.matches) animations.current.forEach((animation) => animation.cancel());
+    };
+    motion.addEventListener("change", cancelOnPreferenceChange);
+    return () => {
+      mounted = false;
+      motion.removeEventListener("change", cancelOnPreferenceChange);
+      animations.current.forEach((animation) => animation.cancel());
+    };
+  }, [play]);
+
+  return (
+    <button
+      type="button"
+      aria-label="Rhapsodos Mozaik logosu, mozaik animasyonunu oynat"
+      onClick={() => play(true)}
+      className="md:hidden relative mb-[clamp(.75rem,2.5dvh,1.25rem)] aspect-square w-[clamp(10.35rem,55.2vw,15.5rem)] max-w-full shrink-0 touch-manipulation overflow-hidden rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#dcb35c]"
+    >
+      <span className="relative block h-full w-full scale-[1.5]">
+        <img ref={image} src={imageUrl} alt="" draggable="false" className="h-full w-full object-cover" />
+        <span ref={grid} aria-hidden="true" className="pointer-events-none absolute inset-0 grid grid-cols-6 grid-rows-6 motion-reduce:hidden">
+          {mobileTiles.map(({ position }) => (
+            <span key={position} className="opacity-0" style={{
+              backgroundImage: `url('${imageUrl}')`,
+              backgroundSize: `${mobileGrid * 100}% ${mobileGrid * 100}%`,
+              backgroundPosition: position,
+            }} />
+          ))}
+        </span>
+      </span>
+    </button>
+  );
+}
 
 export default function HeroMosaicVisual({ imageUrl }) {
   const [isHovered, setIsHovered] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   React.useEffect(() => {
-    queueMicrotask(() => setMounted(true));
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const sync = () => setMounted(desktop.matches);
+    queueMicrotask(sync);
+    desktop.addEventListener("change", sync);
+    return () => desktop.removeEventListener("change", sync);
   }, []);
 
   // Generate deterministic tile layout parameters for the dense 18x18 mosaic grid (324 tiles)
   const tiles = useMemo(() => {
+    if (!mounted) return [];
     const gridCols = 18;
     const gridRows = 18;
     const tempTiles = [];
     
-    // Simple deterministic pseudo-random noise generator
-    const getNoise = (c, r) => {
-      const x = Math.sin(c * 12.9898 + r * 78.233) * 43758.5453123;
-      return x - Math.floor(x);
-    };
-
     // 1. Calculate base parameters, noise, and distance from center for sorting priority
     const centerCol = 8.5; // (18 - 1) / 2
     const centerRow = 8.5;
@@ -62,7 +157,7 @@ export default function HeroMosaicVisual({ imageUrl }) {
 
     // 4. Return original tempTiles in row-major order so CSS Grid places them correctly!
     return tempTiles;
-  }, []);
+  }, [mounted]);
 
   const handleMouseEnter = () => {
     // Only animate on desktop and if user doesn't prefer reduced motion
