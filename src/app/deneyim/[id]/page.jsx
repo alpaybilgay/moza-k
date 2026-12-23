@@ -71,7 +71,7 @@ export default function ExperienceDetailPage({ item: experience }) {
             {/* Visual Frame */}
             <ExperienceGallery
               title={experience.title}
-              image={experience.image}
+              image={experience.detailImage || experience.image}
               images={experience.images}
             />
 

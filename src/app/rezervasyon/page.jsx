@@ -81,7 +81,7 @@ export default function RezervasyonPage({ workshopTitle }) {
 
                   <div className="h-36 lg:h-40 overflow-hidden bg-stone-900 relative">
                     <img 
-                      src={exp.image} 
+                      src={exp.reservationImage || exp.image}
                       alt={exp.title} 
                       className="w-full h-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-105" 
                     />

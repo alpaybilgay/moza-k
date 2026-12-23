@@ -22,7 +22,7 @@ const definitions = {
     "json_extract(doc,'$.isPublished') IS NOT 0",
     "position,id",
     "title subtitle description duration capacity image",
-    "images tags features price order isPublished",
+    "images detailImage reservationImage tags features price order isPublished",
   ],
   testimonials: [
     "testimonial",
@@ -255,6 +255,10 @@ export async function crud(env, req, admin, kind, id) {
     check(doc.url === "#" || /^https?:\/\//i.test(doc.url));
   }
   if (doc.image) check(validImage(doc.image));
+  if (kind === "experiences") {
+    for (const image of [doc.detailImage, doc.reservationImage])
+      if (image) check(validImage(image));
+  }
   if (kind === "testimonials") {
     check(
       ["approved", "rejected", "pending"].includes(doc.status) &&

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import AdminLayout from "../../components/admin/AdminLayout";
 import BlogContentEditor from "../../components/admin/BlogContentEditor";
+import HomeGalleryEditor from "../../components/admin/HomeGalleryEditor";
 import { 
   Users, 
   Calendar, 
@@ -900,6 +901,8 @@ export default function AdminDashboardPage() {
     duration: "",
     capacity: "",
     image: "",
+    detailImage: "",
+    reservationImage: "",
     images: [],
     tags: "",
     features: "",
@@ -934,6 +937,8 @@ export default function AdminDashboardPage() {
       duration: "",
       capacity: "",
       image: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&q=80&w=800",
+      detailImage: "",
+      reservationImage: "",
       images: [],
       tags: "",
       features: "",
@@ -952,6 +957,8 @@ export default function AdminDashboardPage() {
       duration: e.duration,
       capacity: e.capacity,
       image: e.image,
+      detailImage: e.detailImage || "",
+      reservationImage: e.reservationImage || "",
       images: e.images || [],
       tags: (e.tags || []).join(", "),
       features: (e.features || []).join("\n"),
@@ -1051,6 +1058,8 @@ export default function AdminDashboardPage() {
           </button>
         </div>
       )}
+
+      {activeTab === "home-gallery" && <HomeGalleryEditor ImagePicker={ImagePicker} />}
 
       {/* 1. DASHBOARD VIEW */}
       {activeTab === "dashboard" && (
@@ -1797,8 +1806,36 @@ export default function AdminDashboardPage() {
               <ImagePicker 
                 label="Ana Görsel (Optimize Edilerek R2'ye Yüklenir)"
                 value={experienceForm.image}
-                onChange={(url) => setExperienceForm({ ...experienceForm, image: url })}
+                onChange={(url) => setExperienceForm((form) => ({ ...form, image: url }))}
               />
+              <ImagePicker
+                label="Etkinlik Detayı Kapak Görseli (İsteğe Bağlı)"
+                value={experienceForm.detailImage}
+                onChange={(url) => setExperienceForm((form) => ({ ...form, detailImage: url }))}
+              />
+              {experienceForm.detailImage && (
+                <button
+                  type="button"
+                  className="self-start text-xs font-bold text-amber-400 hover:underline"
+                  onClick={() => setExperienceForm((form) => ({ ...form, detailImage: "" }))}
+                >
+                  Detayda ana görseli kullan
+                </button>
+              )}
+              <ImagePicker
+                label="Rezervasyon Kartı Görseli (İsteğe Bağlı)"
+                value={experienceForm.reservationImage}
+                onChange={(url) => setExperienceForm((form) => ({ ...form, reservationImage: url }))}
+              />
+              {experienceForm.reservationImage && (
+                <button
+                  type="button"
+                  className="self-start text-xs font-bold text-amber-400 hover:underline"
+                  onClick={() => setExperienceForm((form) => ({ ...form, reservationImage: "" }))}
+                >
+                  Rezervasyonda ana görseli kullan
+                </button>
+              )}
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Açıklama</label>

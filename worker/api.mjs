@@ -3,6 +3,7 @@ import { crud } from "./content.mjs";
 import { media, bounded } from "./media.mjs";
 import { visit, summary, google } from "./stats.mjs";
 import { tripadvisor } from "./tripadvisor.mjs";
+import { homeGallery } from "./home-gallery.mjs";
 export async function api(req, env, ctx) {
   try {
     const url = new URL(req.url);
@@ -40,6 +41,10 @@ export async function api(req, env, ctx) {
     if (!admin && ["upload", "review-image", "media"].includes(kind))
       return await media(env, req, kind, parts.slice(1).join("/"));
     check(parts.length <= 2, 404);
+    if (kind === "home-gallery") {
+      check(!id, 404);
+      return await homeGallery(env, req, admin);
+    }
     if (!admin && kind === "auth") return await auth(env, req);
     if (!admin && kind === "visits") return await visit(env, req);
     if (admin && kind === "visits" && id === "summary" && req.method === "GET")

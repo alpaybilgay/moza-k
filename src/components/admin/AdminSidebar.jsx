@@ -4,7 +4,8 @@ import {
   MessageSquare, 
   LogOut,
   Newspaper,
-  Calendar
+  Calendar,
+  Images
 } from "lucide-react";
 import { useNavigate } from "react-router";
 
@@ -14,6 +15,7 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "yorumlar", label: "Yorumlar", icon: MessageSquare },
     { id: "experiences", label: "Etkinlikler", icon: Calendar },
+    { id: "home-gallery", label: "Ana Sayfa Galerisi", icon: Images },
     { id: "bloglar", label: "Blog Yazıları", icon: BookOpenText },
     { id: "basinda", label: "Basında", icon: Newspaper },
   ];
