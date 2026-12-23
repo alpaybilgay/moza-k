@@ -8,6 +8,16 @@ import sitemap from "./sitemap.mjs";
 
 const app = new Hono();
 app.use("*", async (c, next) => {
+  if (c.env.DEMO_MODE !== "1") return next();
+  c.header("X-Robots-Tag", "noindex, nofollow");
+  c.header("Cache-Control", "private, no-store");
+  // Crawlers must be able to read the noindex header on public demo pages.
+  if (c.req.path === "/robots.txt") return c.text("User-agent: *\nAllow: /\n");
+  await next();
+  c.header("X-Robots-Tag", "noindex, nofollow");
+  c.header("Cache-Control", "private, no-store");
+});
+app.use("*", async (c, next) => {
   const env = c.env;
   const url = new URL(c.req.url);
   if (env.LOCAL === "1" && !["127.0.0.1", "localhost"].includes(url.hostname))
@@ -33,6 +43,7 @@ app.get("/robots.txt", (c) =>
   ),
 );
 app.get("/sitemap.xml", async (c) => {
+  if (c.env.DEMO_MODE === "1") return c.body(null, 404);
   const entries = await sitemap(c.get("bindings"));
   return c.body(
     '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
@@ -71,6 +82,10 @@ app.get("*", async (c) => {
     path = c.req.path,
     search = new URL(c.req.url).search;
   const { route, params } = resolvePage(path);
+  if (env.DEMO_MODE === "1" && route.path === "*") {
+    const asset = await env.ASSETS.fetch(c.req.raw);
+    if (asset.status !== 404) return asset;
+  }
   const workshopId =
     route.path === "/rezervasyon"
       ? new URLSearchParams(search).get("atolye")
@@ -78,6 +93,7 @@ app.get("*", async (c) => {
   // Cache only public page shells. Private sessions and D1 details never enter this cache.
   const cacheable =
     env.LOCAL !== "1" &&
+    env.DEMO_MODE !== "1" &&
     c.req.method === "GET" &&
     !route.kind &&
     !workshopId &&
@@ -104,8 +120,9 @@ app.get("*", async (c) => {
           .first()
       : null,
   ]);
-  const state = { item, workshop, site: env.SITE_URL };
+  const state = { item, workshop, site: env.SITE_URL, demo: env.DEMO_MODE === "1" };
   const meta = pageMeta(path, item, state.site);
+  if (state.demo) meta.hidden = true;
   const head =
     renderToStaticMarkup(<Head meta={meta} />) +
     '<script type="application/json" id="page-data">' +

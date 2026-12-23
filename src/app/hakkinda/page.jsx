@@ -27,16 +27,29 @@ export default function HakkindaPage() {
         <div className="flex flex-col gap-6 font-sans font-normal text-[#c5bcad] leading-relaxed text-base md:text-[17px] mt-6 max-w-6xl mx-auto">
           
           {/* Section 1: Rhapsodos Mozaik Sergi Evi ve Atölyesi */}
-          <div className="flex flex-col gap-4 text-left items-start">
-            <h2 className="font-serif text-2xl md:text-3xl text-[#bb9743] leading-tight">
-              Rhapsodos Mozaik Sergi Evi ve Atölyesi
-            </h2>
-            <p className="gold-drop-cap text-left">
-              2018 yılında Çanakkale&apos;de, Aynalı Çarşı yakınındaki tarihî Yeni Havra Sokak&apos;ta açılan Rhapsodos Mozaik Evi ve Atölyesi, araştırma, sanatsal üretim ve anlatıcılığı bir araya getiren butik bir sanat alanıdır.
-            </p>
-            <p className="text-left">
-              Mekânın merkezinde, 43 mozaik portreden oluşan “Mozaik Portrelerde Bir Troya Masalı” sürekli sergisi yer almaktadır.
-            </p>
+          <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-8 lg:gap-10">
+            <div className="flex flex-col gap-4 text-left items-start">
+              <h2 className="font-serif text-2xl md:text-3xl text-[#bb9743] leading-tight">
+                Rhapsodos Mozaik Sergi Evi ve Atölyesi
+              </h2>
+              <p className="gold-drop-cap text-left">
+                2018 yılında Çanakkale&apos;de, Aynalı Çarşı yakınındaki tarihî Yeni Havra Sokak&apos;ta açılan Rhapsodos Mozaik Evi ve Atölyesi, araştırma, sanatsal üretim ve anlatıcılığı bir araya getiren butik bir sanat alanıdır.
+              </p>
+              <p className="text-left">
+                Mekânın merkezinde, 43 mozaik portreden oluşan “Mozaik Portrelerde Bir Troya Masalı” sürekli sergisi yer almaktadır.
+              </p>
+            </div>
+            <figure className="overflow-hidden rounded-2xl border border-[#bb9743]/35 bg-[#1b191a] shadow-lg transition-colors duration-300 hover:border-[#dcb35c]/70 motion-safe:transition-[transform,border-color] motion-safe:hover:scale-[1.015] motion-reduce:transition-none">
+              <img
+                src="/api/media/uploads/1798023851983-4a2dced5-cff3-4345-a59f-0253a8a88b4f.webp"
+                alt="Rhapsodos Mozaik Sergi Evi ve Atölyesi"
+                width={2200}
+                height={1467}
+                loading="lazy"
+                decoding="async"
+                className="block h-auto w-full"
+              />
+            </figure>
           </div>
 
           {/* Section 2: Söz, Yazılı Söz ve İmge */}

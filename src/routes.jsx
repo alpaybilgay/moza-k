@@ -67,7 +67,7 @@ export function pageMeta(path, item, site) {
     hidden: !!meta.robots || missing,
   };
 }
-export function App({ item, site, workshop }) {
+export function App({ item, site, workshop, demo = false }) {
   const { pathname, search } = useLocation();
   const { route, params } = resolvePage(pathname);
   const workshopTitle =
@@ -78,6 +78,7 @@ export function App({ item, site, workshop }) {
         ? workshop?.title
         : undefined;
   const meta = pageMeta(pathname, item, site);
+  if (demo) meta.hidden = true;
   const page = useRoutes(
     pages.map(({ path, Component, kind }) => ({
       path,

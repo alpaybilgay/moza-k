@@ -74,7 +74,7 @@ export async function media(env, req, route, key) {
         .bind("/api/media/" + key)
         .first();
       check(approved || (await session(env, req)), 404);
-    } else check(env.LOCAL === "1", 404);
+    } else check(env.LOCAL === "1" || env.MEDIA_URL === "/api/media", 404);
     const entry = key.startsWith("reviews/")
       ? (
           await env.DB.prepare("SELECT key, storage FROM media WHERE url=?")

@@ -1,4 +1,4 @@
-import { auth, session, check } from "./security.mjs";
+import { auth, session, check, json } from "./security.mjs";
 import { crud } from "./content.mjs";
 import { media, bounded } from "./media.mjs";
 import { visit, summary, google } from "./stats.mjs";
@@ -46,7 +46,10 @@ export async function api(req, env, ctx) {
       return await homeGallery(env, req, admin);
     }
     if (!admin && kind === "auth") return await auth(env, req);
-    if (!admin && kind === "visits") return await visit(env, req);
+    if (!admin && kind === "visits") {
+      if (env.DEMO_MODE === "1" && req.method === "POST") return json();
+      return await visit(env, req);
+    }
     if (admin && kind === "visits" && id === "summary" && req.method === "GET")
       return await summary(env.DB);
     if (kind === "seed" || kind === "import-old-site") check(false, 404);
@@ -57,7 +60,7 @@ export async function api(req, env, ctx) {
     if (reviewFeed)
       check(req.method === "GET" && !id && !url.search, 404);
     const cached =
-      !admin && req.method === "GET" && env.LOCAL !== "1" && !url.search;
+      !admin && req.method === "GET" && env.LOCAL !== "1" && env.DEMO_MODE !== "1" && !url.search;
     if (cached) {
       const hit = await caches.default.match(req);
       if (hit) return hit;
