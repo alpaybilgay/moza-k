@@ -337,13 +337,13 @@ export default function YorumlarPage() {
   // ── Loading skeleton (pre-hydration) ──────────────────────────────────────
   if (!mounted) {
     return (
-      <div className="bg-[#231f21] text-[#F2EFE9] pt-10 pb-16 md:py-20 relative overflow-hidden min-h-screen">
+      <div className="bg-[#231f21] text-[#F2EFE9] pt-10 pb-16 md:pt-12 md:pb-20 relative overflow-hidden min-h-screen">
         <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
         <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.06)_0%,transparent_70%)]" />
         <Container className="relative z-10 max-w-5xl">
           <SectionTitle 
             title="Ziyaretçi Defteri & Yorumlar"
-            className="max-md:mb-6"
+            className="max-md:mb-6 md:mb-7! md:[&>h2]:text-[2rem] lg:[&>h2]:text-4xl md:[&>span]:text-xs md:[&>div]:mt-2"
             subtitle="Sanat Mabedimizde İz Bırakan Misafirlerimizin Kaleminden"
             align="center"
           />
@@ -450,7 +450,7 @@ export default function YorumlarPage() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div className="bg-[#231f21] text-[#F2EFE9] pt-10 pb-16 md:py-20 relative overflow-hidden min-h-screen">
+    <div className="bg-[#231f21] text-[#F2EFE9] pt-10 pb-16 md:pt-12 md:pb-20 relative overflow-hidden min-h-screen">
       
       {/* Sticky floating write comment button */}
       <button 
@@ -468,13 +468,13 @@ export default function YorumlarPage() {
       <Container className="relative z-10 max-w-6xl">
         <SectionTitle 
           title="Ziyaretçi Defteri & Yorumlar"
-          className="max-md:mb-6"
+          className="max-md:mb-6 md:mb-7! md:[&>h2]:text-[2rem] lg:[&>h2]:text-4xl md:[&>span]:text-xs md:[&>div]:mt-2"
           subtitle="Sanat Mabedimizde İz Bırakan Misafirlerimizin Kaleminden"
           align="center"
         />
 
         {/* ── 1. VISITOR BOOK CAROUSEL ── */}
-        <div className="max-w-5xl mx-auto mt-12 mb-16 relative group max-md:mt-6 max-md:mb-20">
+        <div className="max-w-5xl mx-auto mt-7 mb-16 relative group max-md:mt-6 max-md:mb-20">
           <span className="text-[10px] tracking-[0.35em] uppercase text-[#bb9743] font-sans font-bold block text-center mb-5 flex items-center justify-center gap-1.5">
             <BookOpen className="w-4 h-4" /> FOTOĞRAFLI YORUMLAR
           </span>
@@ -490,7 +490,7 @@ export default function YorumlarPage() {
           ) : (
             <>
               <div className="md:contents max-w-md mx-auto rounded-2xl overflow-hidden border border-[#bb9743]/25 bg-[#1b191a] shadow-xl">
-                <div className="max-w-xl mx-auto relative border-2 border-[#bb9743]/30 rounded-2xl overflow-hidden shadow-2xl bg-stone-900 flex items-center justify-center group-hover:border-[#bb9743]/50 transition-all duration-350 max-md:w-full max-md:h-[clamp(14rem,100svh-29rem,30rem)] max-md:rounded-none max-md:border-0 max-md:shadow-none md:min-h-[300px] md:aspect-video" {...swipe}>
+                <div className="max-w-xl md:max-w-[min(86%,54rem)] mx-auto relative border-2 border-[#bb9743]/30 rounded-2xl overflow-hidden shadow-2xl bg-stone-900 flex items-center justify-center group-hover:border-[#bb9743]/50 transition-all duration-350 max-md:w-full max-md:h-[clamp(14rem,100svh-29rem,30rem)] max-md:rounded-none max-md:border-0 max-md:shadow-none md:h-[clamp(22rem,100svh-20rem,35rem)]" {...swipe}>
                   {!imageError && (
                     <img aria-hidden="true" alt="" src={currentPageData.image}
                       className="md:hidden absolute inset-0 h-full w-full object-cover scale-110 blur-xl opacity-25 pointer-events-none" />
@@ -510,7 +510,7 @@ export default function YorumlarPage() {
                   )}
                   {!imageError && (
                     <button type="button" aria-label="Fotoğrafı büyüt" onClick={() => viewer.current.showModal()}
-                      className="md:hidden absolute inset-0 flex justify-end items-start p-3">
+                      className="absolute inset-0 flex justify-end items-start p-3 cursor-zoom-in">
                       <span className="grid size-11 place-items-center rounded-full bg-[#1b191a]/80 border border-[#bb9743]/40 text-[#F2EFE9]">
                         <Maximize2 className="size-4" />
                       </span>
@@ -540,14 +540,14 @@ export default function YorumlarPage() {
                     <>
                       <button
                         onClick={handlePrevPage}
-                        className="col-start-1 row-start-1 max-md:size-11 max-md:grid max-md:place-items-center md:absolute md:left-[-35px] md:top-[60%] md:-translate-y-1/2 bg-[#1b191a] hover:bg-[#bb9743] border border-[#bb9743]/30 hover:border-transparent text-[#bb9743] hover:text-stone-950 p-2.5 rounded-full shadow-lg transition-all duration-300 z-10 cursor-pointer"
+                        className="col-start-1 row-start-1 max-md:size-11 max-md:grid max-md:place-items-center md:absolute md:left-0 md:top-[51%] md:-translate-y-1/2 bg-[#1b191a] hover:bg-[#bb9743] border border-[#bb9743]/30 hover:border-transparent text-[#bb9743] hover:text-stone-950 p-2.5 rounded-full shadow-lg transition-all duration-300 z-10 cursor-pointer"
                         aria-label="Önceki Sayfa"
                       >
                         <ChevronLeft className="w-5 h-5" />
                       </button>
                       <button
                         onClick={handleNextPage}
-                        className="col-start-3 row-start-1 max-md:size-11 max-md:grid max-md:place-items-center md:absolute md:right-[-35px] md:top-[60%] md:-translate-y-1/2 bg-[#1b191a] hover:bg-[#bb9743] border border-[#bb9743]/30 hover:border-transparent text-[#bb9743] hover:text-stone-950 p-2.5 rounded-full shadow-lg transition-all duration-300 z-10 cursor-pointer"
+                        className="col-start-3 row-start-1 max-md:size-11 max-md:grid max-md:place-items-center md:absolute md:right-0 md:top-[51%] md:-translate-y-1/2 bg-[#1b191a] hover:bg-[#bb9743] border border-[#bb9743]/30 hover:border-transparent text-[#bb9743] hover:text-stone-950 p-2.5 rounded-full shadow-lg transition-all duration-300 z-10 cursor-pointer"
                         aria-label="Sonraki Sayfa"
                       >
                         <ChevronRight className="w-5 h-5" />
