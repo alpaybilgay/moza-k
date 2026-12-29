@@ -3,9 +3,9 @@ import {
   Compass, 
   Phone, 
   MapPin, 
-  Clock,
-  Users
+  Clock
 } from "lucide-react";
+import ExperienceCard from "../../components/experience/ExperienceCard";
 import Container from "../../components/common/Container";
 import { reservationWhatsApp } from "../../lib/reservation";
 
@@ -18,7 +18,7 @@ export default function RezervasyonPage({ workshopTitle }) {
         const res = await fetch("/api/experiences");
         const data = await res.json();
         if (data.success && data.experiences && data.experiences.length > 0) {
-          setExperiences(data.experiences.slice(0, 3));
+          setExperiences(data.experiences);
         } else {
           setExperiences([]);
         }
@@ -67,55 +67,9 @@ export default function RezervasyonPage({ workshopTitle }) {
             </h3>
           </div>
 
-          {/* Dynamic Experiences Grid - up to 3 balanced cards */}
-          <div className="w-full flex flex-col gap-3 relative z-10">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6 w-full mt-1">
-              {experiences.map((exp) => (
-                <a 
-                  key={exp._id || exp.id}
-                  href={`/deneyim/${exp._id || exp.id}`}
-                  className="group bg-[#1b191a] border border-[#bb9743]/12 hover:border-[#bb9743]/35 transition-all duration-500 flex flex-col h-full relative overflow-hidden shadow-2xl rounded-2xl gold-card-hover text-left cursor-pointer"
-                >
-                  <span className="absolute top-3 left-3 w-4 h-4 border-t border-l border-[#bb9743]/20 group-hover:border-[#bb9743]/50 rounded-tl-md z-20 transition-colors" />
-                  <span className="absolute top-3 right-3 w-4 h-4 border-t border-r border-[#bb9743]/20 group-hover:border-[#bb9743]/50 rounded-tr-md z-20 transition-colors" />
-
-                  <div className="h-36 lg:h-40 overflow-hidden bg-stone-900 relative">
-                    <img 
-                      src={exp.reservationImage || exp.image}
-                      alt={exp.title} 
-                      className="w-full h-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-105" 
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#1b191a] via-transparent to-transparent opacity-80 pointer-events-none" />
-                    <span className="absolute top-4 left-4 z-10 font-sans text-[10px] tracking-[0.15em] uppercase bg-[#594211]/90 text-[#dcb35c] border border-[#bb9743]/30 px-3 py-1.5 font-bold rounded-full backdrop-blur-sm">
-                      {exp.tags?.[0] || "Deneyim"}
-                    </span>
-                  </div>
-
-                  <div className="p-4 flex flex-col flex-1 gap-3">
-                    <div className="flex flex-col gap-1.5">
-                      <span className="text-[10px] tracking-[0.18em] text-[#bb9743] font-sans uppercase font-bold flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
-                        {exp.subtitle}
-                      </span>
-                      <h3 className="font-serif text-lg text-[#F2EFE9] group-hover:text-[#bb9743] transition-colors duration-300 font-bold leading-snug line-clamp-2">
-                        {exp.title}
-                      </h3>
-                    </div>
-
-                    <div className="flex flex-col gap-2 text-xs text-stone-400 pt-2.5 border-t border-stone-800 mt-auto font-normal">
-                      <span className="flex items-start gap-2">
-                        <Clock className="w-4 h-4 text-[#bb9743] shrink-0 mt-px" />
-                        <span><strong className="text-stone-300">Süre:</strong> {exp.duration}</span>
-                      </span>
-                      <span className="flex items-start gap-2">
-                        <Users className="w-4 h-4 text-[#bb9743] shrink-0 mt-px" />
-                        <span><strong className="text-stone-300">Kişi:</strong> {exp.capacity}</span>
-                      </span>
-                    </div>
-                  </div>
-                </a>
-              ))}
-            </div>
+          <div className="relative z-10 flex w-full flex-col gap-6">
+            <h1 className="font-serif text-2xl sm:text-3xl text-[#bb9743] font-bold">Sunduğumuz Etkinlikler</h1>
+            {experiences.map(exp => <ExperienceCard key={exp._id || exp.id} exp={exp} reservation />)}
           </div>
 
           {/* Quick Direct Actions - Horizontal on desktop, vertical on mobile */}

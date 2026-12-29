@@ -1,3 +1,4 @@
+import { isLocalReview } from "../src/lib/localReview.js";
 import { check, json, limit, sign } from "./security.mjs";
 import { slugify } from "../src/lib/slugify.js";
 import { sanitizeBlogContent } from "./blog-content.mjs";
@@ -13,9 +14,9 @@ const definitions = {
   press: [
     "pressItem",
     "published=1",
-    "featured DESC,created DESC",
+    "json_extract(doc,'$.order') ASC NULLS LAST,featured DESC,created DESC,id",
     "title image",
-    "isPublished url linkLabel featured source excerpt",
+    "isPublished url linkLabel featured source excerpt order",
   ],
   experiences: [
     "experience",
@@ -182,6 +183,8 @@ export async function crud(env, req, admin, kind, id) {
     check(admin || item.isPublished !== false, 404);
     return json({ [singular]: item });
   }
+  if (previous && kind === "testimonials")
+    check(isLocalReview(JSON.parse(previous.doc)), 403);
   if (id && method === "DELETE") {
     await db
       .prepare("DELETE FROM " + kind + " WHERE id=?")
@@ -233,7 +236,13 @@ export async function crud(env, req, admin, kind, id) {
         );
       else if (["published", "isPublished", "featured"].includes(k))
         check(typeof v === "boolean");
-      else if (k === "order") check(Number.isSafeInteger(v));
+      else if (k === "order") {
+        if (kind === "press" && v === null) {
+          delete doc.order;
+          continue;
+        }
+        check(Number.isSafeInteger(v) && (kind !== "press" || v > 0));
+      }
       else if (k !== "value" && k !== "rating") check(typeof v === "string");
       doc[k] =
         kind === "blogs" && k === "content" ? sanitizeBlogContent(v) : v;
@@ -260,6 +269,19 @@ export async function crud(env, req, admin, kind, id) {
       if (image) check(validImage(image));
   }
   if (kind === "testimonials") {
+    if (admin && !id && body.reviewId !== undefined) {
+      check(typeof body.reviewId === "string");
+      const parent = await db.prepare(
+        "SELECT doc FROM testimonials WHERE id=? AND parent IS NULL AND google IS NULL AND status='approved'",
+      ).bind(body.reviewId).first();
+      check(parent && isLocalReview(JSON.parse(parent.doc)));
+      doc.parentId = body.reviewId;
+      doc.author = "Rhapsodos Mozaik";
+      doc.role = "Yönetici";
+      doc.status = "approved";
+    }
+    if (Object.hasOwn(body, "comment"))
+      check(typeof doc.comment === "string" && doc.comment.trim() && doc.comment.length <= 5000);
     check(
       ["approved", "rejected", "pending"].includes(doc.status) &&
         (doc.image || doc.comment),

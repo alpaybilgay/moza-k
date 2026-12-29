@@ -5,10 +5,14 @@ import HeroMosaicVisual, { HeroMosaicMobile } from "./HeroMosaicVisual";
 export default function Hero() {
   const imageUrl = "/rhapsodos_original.jpg";
 
+  const notice = (<>
+    Sergi ziyaretleri ve atölye çalışmaları, ziyaretçilerin ayırabilecekleri süre ve tercihleri doğrultusunda planlanmakta, bu nedenle önceden <strong className="font-semibold tracking-[0.06em] text-[#dcb35c]">REZERVASYONLA</strong> gerçekleştirilmektedir. Anlayışınız için teşekkür ederiz.
+  </>);
+
   return (
     <section className="relative min-h-0 md:h-[calc(100dvh-5rem)] flex items-start md:items-center justify-start bg-[#231f21] text-[#F2EFE9] pt-[clamp(.5rem,2.3dvh,1.25rem)] md:pt-0 overflow-hidden">
       
-      <HeroMosaicVisual imageUrl={imageUrl} />
+      <HeroMosaicVisual imageUrl={imageUrl}>{notice}</HeroMosaicVisual>
 
       {/* Dark Vignette and Gradient Overlays for smooth edge fading */}
       <div className="absolute inset-0 z-0 bg-gradient-to-b from-[#231f21]/20 via-[#231f21]/75 to-[#231f21] pointer-events-none" />
@@ -23,26 +27,12 @@ export default function Hero() {
           
           <HeroMosaicMobile imageUrl={imageUrl} />
           
-          {/* Mobile Tagline */}
-          <div className="md:hidden flex flex-col items-center gap-2 mb-2.5">
-            <div className="flex items-center gap-1.5">
-              <span className="h-[1px] w-4 shrink-0 bg-[#bb9743]/50" />
-              <span className="w-1 h-1 rotate-45 bg-[#bb9743]" />
-              <span className="font-sans text-[9px] sm:text-xs tracking-[0.14em] text-[#bb9743] font-bold uppercase text-center px-1">
-                Çanakkale Troya Esintili Mozaik Müzesi
-              </span>
-              <span className="w-1 h-1 rotate-45 bg-[#bb9743]" />
-              <span className="h-[1px] w-4 bg-[#bb9743]/50" />
-            </div>
-          </div>
-
-          {/* Desktop Tagline */}
-          <div className="hidden md:flex flex-col items-center md:items-start gap-2 mb-4 md:mb-[clamp(0.5rem,1.5dvh,1.25rem)]">
+          <div className="flex flex-col items-center md:items-start gap-2 mb-4 md:mb-[clamp(0.5rem,1.5dvh,1.25rem)]">
             <div className="flex items-center gap-3">
               <span className="h-[1px] w-6 sm:w-10 bg-[#bb9743]/50" />
               <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
               <span className="font-sans text-[10px] sm:text-xs md:text-sm tracking-[0.16em] sm:tracking-[0.3em] text-[#bb9743] font-bold uppercase md:whitespace-nowrap text-center px-4 md:px-0">
-                Çanakkale • Troya Esintili Mozaik Müze Evi
+                Çanakkale • Butik Sanat Alanı
               </span>
               <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
               <span className="h-[1px] w-6 sm:w-10 bg-[#bb9743]/50" />
@@ -57,8 +47,8 @@ export default function Hero() {
             RHAPSODOS
           </h1>
 
-          {/* Subtitles: Mozaik Portrelerde 'Bir Troya Masalı' - Hidden on Mobile */}
-          <div className="hidden md:flex flex-col gap-[clamp(0.25rem,0.8dvh,0.5rem)] mb-6 md:mb-[clamp(0.75rem,2dvh,2rem)]">
+          {/* Subtitles: Mozaik Portrelerde 'Bir Troya Masalı' */}
+          <div className="flex flex-col gap-[clamp(0.25rem,0.8dvh,0.5rem)] mb-6 md:mb-[clamp(0.75rem,2dvh,2rem)]">
             <h2 className="font-sans text-stone-200 text-[13px] sm:text-base md:text-xl lg:text-2xl tracking-[0.18em] sm:tracking-[0.28em] uppercase font-light">
               Mozaik Portrelerde
             </h2>
@@ -73,7 +63,7 @@ export default function Hero() {
           </p>
 
           <p className="md:hidden w-full max-w-[28rem] border-t border-[#bb9743]/25 pt-3 mb-5 text-center font-sans text-sm font-normal leading-[1.65] text-[#d6d0c3]">
-            Sergi ziyaretleri ve atölye çalışmaları, ziyaretçilerin ayırabilecekleri süre ve tercihleri doğrultusunda planlanmakta, bu nedenle önceden <strong className="font-semibold tracking-[0.06em] text-[#dcb35c]">REZERVASYONLA</strong> gerçekleştirilmektedir. Anlayışınız için teşekkür ederiz.
+            {notice}
           </p>
 
           {/* Action CTAs - Fully Rounded pill buttons */}

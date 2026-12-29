@@ -102,6 +102,16 @@ for (const [key, name, fields, patch] of [
   for (const prop in patch) assert.deepEqual(updated[prop], patch[prop]);
   if (key !== "settings")
     assert.ok((await call(key))[key].some((r) => r._id === id));
+  if (key === "press") {
+    const other = (await call(path, "POST", { title, image, order: 2 })).pressItem;
+    await call(path + "/" + id, "PATCH", { order: 1 });
+    const ids = (await call("press")).press.map(item => item._id);
+    assert.ok(ids.indexOf(id) < ids.indexOf(other._id));
+    await call(path + "/" + id, "PATCH", { order: 3 });
+    const reordered = (await call("press")).press.map(item => item._id);
+    assert.ok(reordered.indexOf(id) > reordered.indexOf(other._id));
+    await call(path + "/" + other._id, "DELETE");
+  }
   if (["blogs", "experiences"].includes(key)) {
     const url = key === "blogs" ? "/blog/" + doc.slug : "/deneyim/" + id;
     const res = await fetch(base + url),
@@ -195,6 +205,10 @@ const reply = (
 assert.equal((await find()).replies.length, 0);
 await call("admin/testimonials/" + reply._id, "PATCH", { status: "approved" });
 assert.equal((await find()).replies[0].text, "reply");
+await call(path, "PATCH", { comment: "Edited" });
+assert.equal((await find()).comment, "Edited");
+await call("admin/testimonials", "POST", { reviewId: review._id, comment: "Admin reply" });
+assert.equal((await find()).replies.at(-1).text, "Admin reply");
 await call(path, "PATCH", { status: "rejected" });
 assert.ok(!(await find()));
 assert.equal((await fetch(base + photo)).status, 404);

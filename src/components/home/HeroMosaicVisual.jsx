@@ -96,7 +96,7 @@ export function HeroMosaicMobile({ imageUrl }) {
   );
 }
 
-export default function HeroMosaicVisual({ imageUrl }) {
+export default function HeroMosaicVisual({ imageUrl, children }) {
   const [isHovered, setIsHovered] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -249,7 +249,7 @@ export default function HeroMosaicVisual({ imageUrl }) {
         </div>
 
         <p className="mt-[clamp(0.625rem,1.5dvh,1.25rem)] max-w-[34rem] text-center font-sans text-[clamp(0.625rem,1.5dvh,0.875rem)] font-light leading-relaxed text-[#d6d0c3] drop-shadow-[0_2px_5px_rgba(0,0,0,0.75)]">
-          Sergi ziyaretleri ve atölye çalışmaları, ziyaretçilerin ayırabilecekleri süre ve tercihleri doğrultusunda planlanmakta, bu nedenle önceden <strong className="font-semibold tracking-[0.06em] text-[#dcb35c]">REZERVASYONLA</strong> gerçekleştirilmektedir. Anlayışınız için teşekkür ederiz.
+          {children}
         </p>
       </div>
     </>

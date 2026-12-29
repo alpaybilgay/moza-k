@@ -2,13 +2,14 @@ import React, { useState, useEffect } from "react";
 import { Clock, Users, ArrowRight, AlertTriangle } from "lucide-react";
 import Container from "../common/Container";
 import SectionTitle from "../common/SectionTitle";
+import { experienceImages } from "../../lib/experienceImages";
 import Button from "../common/Button";
 
 export default function ExperiencePreview() {
   const [experiences, setExperiences] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
+
 
   const fetchExperiences = async () => {
     setLoading(true);
@@ -34,17 +35,6 @@ export default function ExperiencePreview() {
       fetchExperiences();
     });
   }, []);
-
-  const handleScroll = (e) => {
-    if (window.innerWidth >= 768) return;
-    const container = e.currentTarget;
-    const width = container.offsetWidth;
-    const scrollLeft = container.scrollLeft;
-    const index = Math.round(scrollLeft / width);
-    if (index !== activeIndex) {
-      setActiveIndex(index);
-    }
-  };
 
   return (
     <section className="bg-[#231f21] text-[#F2EFE9] py-32 relative overflow-hidden">
@@ -80,18 +70,14 @@ export default function ExperiencePreview() {
         ) : experiences.length === 0 ? (
           <p className="text-stone-500 text-xs sm:text-sm italic font-sans py-12 text-center">Kayıtlı etkinlik bulunmuyor.</p>
         ) : (
-          <>
-            <div 
-              id="experience-slider"
-              onScroll={handleScroll}
-              className="flex md:grid md:grid-cols-3 gap-6 md:gap-8 lg:gap-10 mb-16 mt-14 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] snap-x snap-mandatory w-full scroll-smooth"
-            >
-              {experiences.slice(0, 3).map((exp) => {
+          <div className="flex flex-col gap-6 md:gap-8 mb-16 mt-14 w-full max-w-5xl mx-auto">
+              {experiences.map((exp) => {
+                const photos = experienceImages(exp);
                 const expId = exp._id || exp.id;
                 return (
                   <div 
                     key={expId}
-                    className="group bg-[#1b191a] border border-[#bb9743]/12 hover:border-[#bb9743]/35 transition-all duration-500 flex flex-col h-full relative overflow-hidden shadow-2xl rounded-2xl gold-card-hover text-left snap-center min-w-full md:min-w-0 shrink-0 md:shrink"
+                    className="group bg-[#1b191a] border border-[#bb9743]/12 hover:border-[#bb9743]/35 transition-all duration-500 flex flex-col md:flex-row relative overflow-hidden shadow-2xl rounded-2xl gold-card-hover text-left min-w-0"
                   >
                     {/* Antique Corner Ornaments */}
                     <div className="absolute top-3 left-3 w-4 h-4 border-t border-l border-[#bb9743]/15 pointer-events-none group-hover:border-[#bb9743]/45 transition-all duration-500 rounded-tl-md" />
@@ -108,12 +94,17 @@ export default function ExperiencePreview() {
                     </div>
 
                     {/* Image Frame with zoom effect */}
-                    <a href={`/deneyim/${expId}`} className="h-48 relative overflow-hidden block">
+                    <a href={`/deneyim/${expId}`} className="h-48 md:h-auto md:w-2/5 md:min-h-60 shrink-0 relative overflow-hidden block">
                       <div className="absolute inset-0 bg-gradient-to-t from-[#1b191a] via-transparent to-transparent z-10 opacity-80" />
                       <img 
-                        src={exp.reservationImage || exp.image}
+                        src={photos[0]}
+                        onError={(event) => {
+                          const img = event.currentTarget;
+                          const next = photos.indexOf(img.getAttribute("src")) + 1;
+                          if (next > 0 && photos[next]) img.src = photos[next];
+                        }}
                         alt={exp.title}
-                        className="w-full h-full object-cover transition-transform duration-[1.5s] ease-out group-hover:scale-108"
+                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-[1.5s] ease-out group-hover:scale-108"
                       />
                       
                       {/* Duration Tag */}
@@ -123,14 +114,14 @@ export default function ExperiencePreview() {
                     </a>
 
                     {/* Card Body */}
-                    <div className="p-6 flex flex-col flex-1 gap-4">
+                    <div className="p-6 min-w-0 flex flex-col flex-1 gap-4">
                       <div className="flex flex-col gap-1 text-left">
                         <span className="text-[10px] tracking-[0.2em] text-[#bb9743] font-sans uppercase font-bold flex items-center gap-1.5">
                           <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
                           {exp.subtitle}
                         </span>
                         <a href={`/deneyim/${expId}`}>
-                          <h3 className="font-serif text-lg md:text-xl text-[#F2EFE9] group-hover:text-[#bb9743] transition-colors duration-300 font-bold leading-snug line-clamp-1">
+                          <h3 className="font-serif text-lg md:text-xl text-[#F2EFE9] group-hover:text-[#bb9743] transition-colors duration-300 font-bold leading-snug">
                             {exp.title}
                           </h3>
                         </a>
@@ -141,7 +132,7 @@ export default function ExperiencePreview() {
                       </p>
 
                       {/* Details list */}
-                      <div className="flex items-center gap-4 text-xs text-stone-400 pt-3 border-t border-stone-850 mt-auto font-normal">
+                      <div className="flex flex-wrap items-center gap-4 text-xs text-stone-400 pt-3 border-t border-stone-850 mt-auto font-normal">
                         <span className="flex items-center gap-1.5">
                           <Clock className="w-4 h-4 text-[#bb9743]" />
                           {exp.duration}
@@ -157,31 +148,6 @@ export default function ExperiencePreview() {
               })}
             </div>
 
-            {/* Mobile Pagination Dots */}
-            <div className="flex md:hidden justify-center items-center gap-2.5 mb-12 -mt-10">
-              {experiences.slice(0, 3).map((_, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => {
-                    const container = document.getElementById("experience-slider");
-                    if (container) {
-                      container.scrollTo({
-                        left: idx * container.offsetWidth,
-                        behavior: "smooth",
-                      });
-                      setActiveIndex(idx);
-                    }
-                  }}
-                  className={`w-2.5 h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
-                    activeIndex === idx 
-                      ? "bg-[#bb9743] w-6 shadow-[0_0_8px_#bb9743]" 
-                      : "bg-stone-600 hover:bg-stone-500"
-                  }`}
-                  aria-label={`Slide ${idx + 1}`}
-                />
-              ))}
-            </div>
-          </>
         )}
 
         {/* View All Button */}

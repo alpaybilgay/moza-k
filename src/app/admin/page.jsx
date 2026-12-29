@@ -1,3 +1,4 @@
+import { isLocalReview } from "../../lib/localReview";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import AdminLayout from "../../components/admin/AdminLayout";
@@ -627,6 +628,31 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const [reviewEditor, setReviewEditor] = useState(null);
+  const [savingReview, setSavingReview] = useState(false);
+  const saveReview = async (event) => {
+    event.preventDefault();
+    const { id, reply, text } = reviewEditor;
+    const comment = text.trim();
+    if (!comment || savingReview) return;
+    setSavingReview(true);
+    try {
+      const response = await fetch("/api/admin/testimonials" + (reply ? "" : "/" + encodeURIComponent(id)), {
+        method: reply ? "POST" : "PATCH",
+        headers: getHeaders(),
+        body: JSON.stringify(reply ? { reviewId: id, comment } : { comment }),
+      });
+      const data = await response.json();
+      if (!data.success) return alert(data.error || "Yorum kaydedilemedi.");
+      setReviewEditor(null);
+      await fetchTestimonials();
+    } catch {
+      alert("Yorum kaydedilemedi.");
+    } finally {
+      setSavingReview(false);
+    }
+  };
+
   const handleTestimonialStatus = async (id, status) => {
     try {
       const res = await fetch(`/api/admin/testimonials/${id}`, {
@@ -664,6 +690,7 @@ export default function AdminDashboardPage() {
   };
 
   const filteredTestimonials = testimonials;
+  const reviewAuthors = new Map(testimonials.map(t => [t._id, t.author]));
 
   // ==========================================
   // 3. BLOGS CRUD STATE
@@ -741,12 +768,16 @@ export default function AdminDashboardPage() {
     e.preventDefault();
     const url = editingBlogId ? `/api/admin/blogs/${editingBlogId}` : "/api/admin/blogs";
     const method = editingBlogId ? "PATCH" : "POST";
+    const original = blogs.find(blog => blog._id === editingBlogId);
 
     try {
       const res = await fetch(url, {
         method,
         headers: getHeaders(),
-        body: JSON.stringify(blogForm)
+        body: JSON.stringify(editingBlogId
+          ? Object.fromEntries(Object.entries(blogForm).filter(([field, value]) =>
+              value !== original?.[field]))
+          : blogForm)
       });
       const data = await res.json();
       if (data.success) {
@@ -793,7 +824,7 @@ export default function AdminDashboardPage() {
   const [isPressModalOpen, setIsPressModalOpen] = useState(false);
   const [editingPressId, setEditingPressId] = useState(null);
   const [pressForm, setPressForm] = useState({
-    title: "",
+    title: "", order: "",
     image: "",
     url: "",
     linkLabel: "",
@@ -822,7 +853,7 @@ export default function AdminDashboardPage() {
 
   const handleOpenPressAdd = () => {
     setPressForm({
-      title: "",
+      title: "", order: "",
       image: "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&q=80&w=800",
       url: "",
       linkLabel: "",
@@ -836,6 +867,7 @@ export default function AdminDashboardPage() {
   const handleOpenPressEdit = (p) => {
     setPressForm({
       title: p.title,
+      order: p.order ?? "",
       image: p.image,
       url: p.url === "#" ? "" : (p.url || ""),
       linkLabel: p.linkLabel || "",
@@ -855,7 +887,7 @@ export default function AdminDashboardPage() {
       const res = await fetch(url, {
         method,
         headers: getHeaders(),
-        body: JSON.stringify(pressForm)
+        body: JSON.stringify({ ...pressForm, order: pressForm.order === "" ? null : Number(pressForm.order) })
       });
       const data = await res.json();
       if (data.success) {
@@ -1236,6 +1268,7 @@ export default function AdminDashboardPage() {
                       <span className="text-xs bg-slate-950 border border-stone-800 px-2.5 py-1 text-stone-300 font-semibold rounded-md">{t.role} {t.location ? `— ${t.location}` : ""}</span>
                       <span className="text-xs text-stone-400 ml-auto font-mono">{t.date}</span>
                     </div>
+                    {t.parentId && <span className="text-xs text-amber-400">Yanıt · {reviewAuthors.get(t.parentId)}</span>}
                     {/* Image thumbnail if present */}
                     {t.image && (
                       <div className="relative w-28 h-20 rounded-lg overflow-hidden border border-amber-500/20 bg-slate-950 shrink-0 mt-1">
@@ -1249,9 +1282,27 @@ export default function AdminDashboardPage() {
                         <Star key={i} className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
                       ))}
                     </div>
+                    {reviewEditor?.id === t._id && isLocalReview(t) && (
+                      <form onSubmit={saveReview} className="flex flex-col gap-2">
+                        <label className="text-xs text-amber-400">
+                          {reviewEditor.reply ? "Rhapsodos Mozaik adına yanıt" : "Yorum metni"}
+                          <textarea required maxLength={5000} rows={4} value={reviewEditor.text}
+                            onChange={e => setReviewEditor({ ...reviewEditor, text: e.target.value })}
+                            className="mt-2 block w-full rounded-lg border border-stone-700 bg-slate-950 p-3 text-sm text-stone-200" />
+                        </label>
+                        <div className="flex gap-4 text-xs">
+                          <button disabled={savingReview || !reviewEditor.text.trim()} className="text-amber-400 disabled:opacity-50">
+                            {reviewEditor.reply ? "Yanıtı Yayınla" : "Kaydet"}
+                          </button>
+                          <button type="button" disabled={savingReview} onClick={() => setReviewEditor(null)}>Vazgeç</button>
+                        </div>
+                      </form>
+                    )}
                   </div>
-
-                  <div className="flex sm:flex-col items-end gap-2 shrink-0 justify-center">
+                  {isLocalReview(t) && (
+                  <div className="flex flex-wrap sm:flex-col items-end gap-3 sm:shrink-0 justify-center">
+                    {t.comment && <button disabled={savingReview} className="text-xs text-amber-400" onClick={() => setReviewEditor({ id: t._id, text: t.comment, reply: false })}>Düzenle</button>}
+                    {t.status === "approved" && !t.parentId && !t.googleId && t.comment && <button disabled={savingReview} className="text-xs text-amber-400" onClick={() => setReviewEditor({ id: t._id, text: "", reply: true })}>Yanıtla</button>}
                     {t.status !== "approved" && <button className="text-xs text-amber-500" onClick={() => handleTestimonialStatus(t._id,"approved")}>Onayla</button>}
                     {t.status !== "rejected" && <button className="text-xs text-stone-400" onClick={() => handleTestimonialStatus(t._id,"rejected")}>Reddet</button>}
                     <button 
@@ -1261,6 +1312,7 @@ export default function AdminDashboardPage() {
                       <Trash2 className="w-3.5 h-3.5" /> Yorumu Sil
                     </button>
                   </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -1410,6 +1462,7 @@ export default function AdminDashboardPage() {
                   <tr className="border-b border-stone-800 font-sans text-xs sm:text-sm tracking-wider uppercase text-stone-400 font-extrabold">
                     <th className="py-3">Görsel</th>
                     <th className="py-3">Başlık</th>
+                    <th className="py-3">Sıra</th>
                     <th className="py-3">Bağlantı Metni</th>
                     <th className="py-3">Durum</th>
                     <th className="py-3 text-center">İşlemler</th>
@@ -1422,6 +1475,7 @@ export default function AdminDashboardPage() {
                         <img src={p.image} alt={p.title} className="w-12 h-8 object-cover border border-stone-800 rounded" />
                       </td>
                       <td className="py-3 font-semibold text-stone-200 max-w-xs truncate">{p.title}</td>
+                      <td className="py-3">{p.order ?? "—"}</td>
                       <td className="py-3 text-stone-400 font-sans">
                         {p.url && p.url !== "#" ? (p.linkLabel?.trim() || "Haberi Oku") : "—"}
                       </td>
@@ -1696,6 +1750,13 @@ export default function AdminDashboardPage() {
                 value={pressForm.image}
                 onChange={(url) => setPressForm({ ...pressForm, image: url })}
               />
+
+              <label className="flex flex-col gap-2 text-sm text-stone-300">
+                Sıra (1 ilk sırada, boş bırakılırsa otomatik)
+                <input type="number" min="1" step="1" value={pressForm.order}
+                  onChange={e => setPressForm({ ...pressForm, order: e.target.value })}
+                  className="bg-slate-950 border border-stone-700 rounded-lg p-3 text-stone-200" />
+              </label>
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="pressUrl" className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Haber Adresi (URL)</label>

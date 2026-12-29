@@ -5,6 +5,11 @@ const highlightPattern =
   /<aside\b(?=[^>]*\bdata-highlight-block(?:\s*=\s*(?:"true"|'true'|true))?)[^>]*>([\s\S]*?)<\/aside>/gi;
 
 const contentBlocks = (content) => {
+  // The editor saves footnotes as a heading followed by a list.
+  content = content.replace(
+    /(<h[2-4]\b[^>]*>\s*(?:<(?:strong|b)>)?(?:Kaynakça|Dipnotlar?)\s*:?\s*(?:<\/(?:strong|b)>)?<\/h[2-4]>\s*)<(ol|ul)\b/giu,
+    '$1<$2 class="blog-notes"',
+  );
   const blocks = [];
   let cursor = 0;
   let match;

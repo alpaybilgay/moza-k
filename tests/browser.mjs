@@ -49,9 +49,11 @@ try {
     }
     await page.getByPlaceholder(placeholder, { exact: true }).fill(title);
     if (kind === "blogs") {
+      await page.getByLabel("Makale içeriği").fill("Test");
       await click("Galeriden Seç");
       await page.locator("form button img").first().click();
     }
+    if (kind === "press") await page.getByLabel("Sıra (1").fill("2");
     const save = async (method) => {
       const result = page.waitForResponse(
         (r) =>
@@ -64,6 +66,7 @@ try {
       return response.json();
     };
     const data = await save("POST");
+    if (kind === "press") assert.equal(data.pressItem.order, 2);
     const row = page.locator("tr").filter({ hasText: title });
     if (kind === "blogs") {
       const search = page.getByPlaceholder(
@@ -177,10 +180,20 @@ try {
     .last();
   await card.getByText("Onayla").click();
   await card.getByText("Onayla").waitFor({ state: "detached" });
-  await card.getByText("Reddet").click();
-  await card.getByText("Onayla").waitFor();
-  await card.getByText("Yorumu Sil").click();
-  await card.waitFor({ state: "detached" });
+  await card.getByText("Yanıtla", { exact: true }).click();
+  await page.getByLabel("Rhapsodos Mozaik adına yanıt").fill(review + " reply");
+  await click("Yanıtı Yayınla");
+  await page.getByText(JSON.stringify(review + " reply"), { exact: true }).waitFor();
+  await card.getByText("Düzenle", { exact: true }).click();
+  await card.locator("textarea").fill(review + " edited");
+  await click("Kaydet");
+  const edited = page.locator("div")
+    .filter({ has: page.getByText(JSON.stringify(review + " edited"), { exact: true }) })
+    .filter({ has: button("Yorumu Sil") }).last();
+  await edited.getByText("Reddet").click();
+  await edited.getByText("Onayla").waitFor();
+  await edited.getByText("Yorumu Sil").click();
+  await edited.waitFor({ state: "detached" });
   const uploaded = page.waitForResponse(
     (r) =>
       r.url().endsWith("/api/admin/testimonials") &&

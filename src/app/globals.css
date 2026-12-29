@@ -277,6 +277,11 @@ html {
   text-underline-offset: 0.2em;
 }
 
+.blog-content .blog-rich-text .blog-notes {
+  font-size: 0.84em;
+  line-height: 1.6;
+}
+
 .blog-editor sup,
 .blog-rich-text sup {
   color: #dcb35c;
