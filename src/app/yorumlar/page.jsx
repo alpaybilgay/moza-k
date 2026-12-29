@@ -8,6 +8,8 @@ import {
   ChevronRight, 
   PenTool,
   BookOpen,
+  Maximize2,
+  X,
   CornerDownRight,
   Loader2,
   AlertTriangle
@@ -37,11 +39,6 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
 
   return (
     <div className="bg-[#1b191a]/80 border border-[#bb9743]/10 hover:border-[#bb9743]/25 p-5 md:p-7 shadow-xl rounded-2xl transition-colors duration-300 hover:bg-[#1b191a]/95 relative overflow-hidden text-left font-sans">
-      {item.status === "pending" && (
-        <div className="absolute top-0 right-0 bg-[#bb9743]/10 border-b border-l border-[#bb9743]/20 px-3 py-1.5 text-[#bb9743] text-[9px] uppercase font-sans tracking-widest font-extrabold rounded-bl-xl z-20">
-          Onay Bekliyor
-        </div>
-      )}
       <div className="flex items-center justify-between border-b border-[#121011]/60 pb-2.5 mb-3 relative z-10">
         <div className="flex flex-wrap items-center gap-2.5">
           {item.location === "Tripadvisor" && item.rating ? (
@@ -290,46 +287,32 @@ export default function YorumlarPage() {
   const [dbLoading, setDbLoading] = useState(true);
   const [dbError, setDbError] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [localPendingReviews, setLocalPendingReviews] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
 
   const [replies, setReplies] = useState({});
 
   // Guest book carousel — now powered by DB testimonials that have images
   const [currentBookPage, setCurrentBookPage] = useState(0);
   const [imageError, setImageError] = useState(false);
+  const viewer = useRef(null);
+  const touchStart = useRef(null);
 
   // ── Fetch ──────────────────────────────────────────────────────────────────
-  const fetchDbTestimonials = async () => {
-    setDbLoading(true);
-    setDbError(false);
+  const requestVersion = useRef(0);
+  const fetchDbTestimonials = async (background = false) => {
+    const version = ++requestVersion.current;
+    if (!background) setDbLoading(true);
     try {
       const res = await fetch("/api/testimonials");
       const data = await res.json();
-      if (res.ok && data.success) {
-        const remoteTestimonials = data.testimonials || [];
-        setDbTestimonials(remoteTestimonials);
-
-        // Sync and clean up localStorage pending reviews if they are now approved and present in dbTestimonials
-        try {
-          const pending = JSON.parse(localStorage.getItem("my_pending_reviews") || "[]");
-          const cleaned = pending.filter(p => 
-            !remoteTestimonials.some(r => r._id === p._id || (r.author === p.author && r.comment === p.comment))
-          );
-          if (cleaned.length !== pending.length) {
-            localStorage.setItem("my_pending_reviews", JSON.stringify(cleaned));
-            setLocalPendingReviews(cleaned);
-          }
-        } catch (e) {
-          console.error("Local storage sync error:", e);
-        }
-      } else {
-        setDbError(true);
-      }
-    } catch (err) {
-      console.error("Testimonials fetch error:", err);
-      setDbError(true);
+      if (!res.ok || !data.success) throw new Error("Yorumlar yüklenemedi.");
+      if (version !== requestVersion.current) return;
+      setDbTestimonials(data.testimonials || []);
+      setDbError(false);
+    } catch {
+      if (!background && version === requestVersion.current) setDbError(true);
     } finally {
-      setDbLoading(false);
+      if (version === requestVersion.current) setDbLoading(false);
     }
   };
 
@@ -337,13 +320,12 @@ export default function YorumlarPage() {
     queueMicrotask(() => {
       setMounted(true);
       fetchDbTestimonials();
-      try {
-        const pending = JSON.parse(localStorage.getItem("my_pending_reviews") || "[]");
-        setLocalPendingReviews(pending);
-      } catch (e) {
-        console.error("Local storage load error:", e);
-      }
     });
+    const refresh = () => {
+      if (!document.hidden) fetchDbTestimonials(true);
+    };
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
   }, []);
 
   useEffect(() => {
@@ -355,12 +337,13 @@ export default function YorumlarPage() {
   // ── Loading skeleton (pre-hydration) ──────────────────────────────────────
   if (!mounted) {
     return (
-      <div className="bg-[#231f21] text-[#F2EFE9] py-16 md:py-20 relative overflow-hidden min-h-screen">
+      <div className="bg-[#231f21] text-[#F2EFE9] pt-10 pb-16 md:py-20 relative overflow-hidden min-h-screen">
         <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
         <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.06)_0%,transparent_70%)]" />
         <Container className="relative z-10 max-w-5xl">
           <SectionTitle 
-            title="Ziyaretçi Defteri & Yorumlar" 
+            title="Ziyaretçi Defteri & Yorumlar"
+            className="max-md:mb-6"
             subtitle="Sanat Mabedimizde İz Bırakan Misafirlerimizin Kaleminden"
             align="center"
           />
@@ -376,10 +359,12 @@ export default function YorumlarPage() {
   // ── Form submit ────────────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.author || !formData.comment) {
+    if (submitting) return;
+    if (!formData.author.trim() || !formData.comment.trim()) {
       alert("Lütfen İsim ve Yorum alanlarını doldurunuz.");
       return;
     }
+    setSubmitting(true);
     try {
       const res = await fetch("/api/testimonials", {
         method: "POST",
@@ -390,13 +375,20 @@ export default function YorumlarPage() {
       if (data.success) {
         setSuccess(true);
         setFormData({ author: "", role: "", comment: "", rating: 5, location: "" });
-        fetchDbTestimonials();
+        requestVersion.current++;
+        setDbLoading(false);
+        setDbError(false);
+        setDbTestimonials(items => [data.testimonial, ...items.filter(t => t._id !== data.testimonial._id)]);
+        requestAnimationFrame(() => document.getElementById("defter-yorumlari")?.scrollIntoView({ behavior: "smooth" }));
+        fetchDbTestimonials(true);
         setTimeout(() => setSuccess(false), 5000);
       } else {
         alert(data.error || "Yorum kaydedilemedi.");
       }
     } catch {
       alert("Bağlantı hatası oluştu.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -407,8 +399,15 @@ export default function YorumlarPage() {
   const handleAddReply = async (reviewId, author, text) => {
     const result = await fetch("/api/testimonials", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reviewId,author,comment:text})});
     if (!result.ok) return alert("Yanıt kaydedilemedi.");
+    const { testimonial } = await result.json();
+    if (!testimonial.googleId) {
+      setDbTestimonials(items => items.map(item => item._id === reviewId
+        ? { ...item, replies: [...(item.replies || []), { ...testimonial, text: testimonial.comment }] }
+        : item));
+      return;
+    }
     const newReply = {
-      id: `reply-${Date.now()}`,
+      id: testimonial._id,
       author,
       date: new Date().toLocaleDateString("tr-TR"),
       text
@@ -419,16 +418,8 @@ export default function YorumlarPage() {
     }));
   };
 
-  // ── Guest book carousel: approved & pending testimonials WITH an image ──────
-  const pendingImageReviews = localPendingReviews.filter(
-    (t) => t.image && t.image.trim() !== ""
-  );
-  const guestBookPages = [
-    ...pendingImageReviews,
-    ...dbTestimonials.filter(
-      (t) => t.image && t.image.trim() !== "" && (t.status === "approved" || t.approved)
-    )
-  ];
+  const guestBookPages = dbTestimonials.filter(t => t.image?.trim());
+  const defterReviews = dbTestimonials.filter(t => !t.image?.trim());
   const hasGuestBookPages = guestBookPages.length > 0;
   const currentPageData = hasGuestBookPages ? guestBookPages[currentBookPage % guestBookPages.length] : null;
 
@@ -439,19 +430,27 @@ export default function YorumlarPage() {
     setCurrentBookPage((prev) => (prev - 1 + guestBookPages.length) % guestBookPages.length);
   };
 
-  const getDefterReviews = () => {
-    const dbTextTestimonials = dbTestimonials.filter(
-      (t) => (!t.image || t.image.trim() === "") && (t.status === "approved" || t.approved)
-    );
-    const pendingTextReviews = localPendingReviews.filter(
-      (t) => !t.image || t.image.trim() === ""
-    );
-    return [...pendingTextReviews, ...dbTextTestimonials];
+  const swipe = {
+    onTouchStart(event) {
+      touchStart.current = event.touches.length === 1 ? event.touches[0] : null;
+    },
+    onTouchEnd(event) {
+      const start = touchStart.current;
+      touchStart.current = null;
+      if (!start || guestBookPages.length < 2 || window.innerWidth >= 768) return;
+      const dx = event.changedTouches[0].clientX - start.clientX;
+      const dy = event.changedTouches[0].clientY - start.clientY;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        if (dx < 0) handleNextPage();
+        else handlePrevPage();
+      }
+    },
+    onTouchCancel() { touchStart.current = null; },
   };
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div className="bg-[#231f21] text-[#F2EFE9] py-16 md:py-20 relative overflow-hidden min-h-screen">
+    <div className="bg-[#231f21] text-[#F2EFE9] pt-10 pb-16 md:py-20 relative overflow-hidden min-h-screen">
       
       {/* Sticky floating write comment button */}
       <button 
@@ -468,13 +467,14 @@ export default function YorumlarPage() {
 
       <Container className="relative z-10 max-w-6xl">
         <SectionTitle 
-          title="Ziyaretçi Defteri & Yorumlar" 
+          title="Ziyaretçi Defteri & Yorumlar"
+          className="max-md:mb-6"
           subtitle="Sanat Mabedimizde İz Bırakan Misafirlerimizin Kaleminden"
           align="center"
         />
 
         {/* ── 1. VISITOR BOOK CAROUSEL ── */}
-        <div className="max-w-5xl mx-auto mt-12 mb-16 relative group">
+        <div className="max-w-5xl mx-auto mt-12 mb-16 relative group max-md:mt-6 max-md:mb-20">
           <span className="text-[10px] tracking-[0.35em] uppercase text-[#bb9743] font-sans font-bold block text-center mb-5 flex items-center justify-center gap-1.5">
             <BookOpen className="w-4 h-4" /> FOTOĞRAFLI YORUMLAR
           </span>
@@ -489,60 +489,97 @@ export default function YorumlarPage() {
             </div>
           ) : (
             <>
-              {/* Render visual only - no text comment next to it */}
-              <div className="max-w-xl mx-auto relative border-2 border-[#bb9743]/30 rounded-2xl overflow-hidden shadow-2xl bg-stone-900 flex items-center justify-center group-hover:border-[#bb9743]/50 transition-all duration-350 min-h-[300px] aspect-[4/3] sm:aspect-video">
-                {!imageError ? (
-                  <img 
-                    src={currentPageData.image} 
-                    alt="Ziyaretçi Defteri Görseli"
-                    onError={() => setImageError(true)}
-                    className="w-full h-full object-cover transition-transform duration-[1.5s] group-hover:scale-102"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center justify-center p-8 text-center text-stone-600 gap-2">
-                    <BookOpen className="w-8 h-8 opacity-45" />
-                    <span className="text-xs font-sans">Görsel yüklenemedi</span>
+              <div className="md:contents max-w-md mx-auto rounded-2xl overflow-hidden border border-[#bb9743]/25 bg-[#1b191a] shadow-xl">
+                <div className="max-w-xl mx-auto relative border-2 border-[#bb9743]/30 rounded-2xl overflow-hidden shadow-2xl bg-stone-900 flex items-center justify-center group-hover:border-[#bb9743]/50 transition-all duration-350 max-md:w-full max-md:h-[clamp(14rem,100svh-29rem,30rem)] max-md:rounded-none max-md:border-0 max-md:shadow-none md:min-h-[300px] md:aspect-video" {...swipe}>
+                  {!imageError && (
+                    <img aria-hidden="true" alt="" src={currentPageData.image}
+                      className="md:hidden absolute inset-0 h-full w-full object-cover scale-110 blur-xl opacity-25 pointer-events-none" />
+                  )}
+                  {!imageError ? (
+                    <img
+                      src={currentPageData.image}
+                      alt="Ziyaretçi Defteri Görseli"
+                      onError={() => setImageError(true)}
+                      className="relative w-full h-full object-contain md:object-cover transition-transform duration-[1.5s] md:group-hover:scale-102"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center p-8 text-center text-stone-600 gap-2">
+                      <BookOpen className="w-8 h-8 opacity-45" />
+                      <span className="text-xs font-sans">Görsel yüklenemedi</span>
+                    </div>
+                  )}
+                  {!imageError && (
+                    <button type="button" aria-label="Fotoğrafı büyüt" onClick={() => viewer.current.showModal()}
+                      className="md:hidden absolute inset-0 flex justify-end items-start p-3">
+                      <span className="grid size-11 place-items-center rounded-full bg-[#1b191a]/80 border border-[#bb9743]/40 text-[#F2EFE9]">
+                        <Maximize2 className="size-4" />
+                      </span>
+                    </button>
+                  )}
+                  <div className="hidden md:block absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
+                  <div className="absolute bottom-4 left-4 right-4 hidden md:flex justify-between items-center bg-[#231f21]/90 border border-[#bb9743]/30 px-4 py-2 rounded-xl shadow-lg select-none">
+                    <span className="font-sans text-xs text-[#bb9743] font-bold uppercase tracking-wider">{currentPageData.author}</span>
+                    <span className="text-[10px] text-stone-400 uppercase tracking-widest font-sans font-medium">{currentPageData.date}</span>
                   </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-                <div className="absolute bottom-4 left-4 right-4 flex justify-between items-center bg-[#231f21]/90 border border-[#bb9743]/30 px-4 py-2 rounded-xl shadow-lg select-none">
-                  <span className="font-sans text-xs text-[#bb9743] font-bold uppercase tracking-wider">{currentPageData.author}</span>
-                  <span className="text-[10px] text-stone-400 uppercase tracking-widest font-sans font-medium">{currentPageData.date}</span>
+                </div>
+
+                <div className="md:contents grid grid-cols-[auto_1fr_auto] items-center gap-2 border-t border-[#bb9743]/20 px-3 py-3">
+                  <div className="md:hidden col-start-2 row-start-1 text-center min-w-0 wrap-anywhere" aria-live="polite">
+                    <div className="text-sm font-serif font-bold text-[#dcb35c]">
+                      {currentPageData.author === "Ziyaretçi Görseli" ? null : currentPageData.author}
+                      {guestBookPages.length > 1 && (
+                        <span className="block font-sans text-xs tracking-[.16em] tabular-nums">
+                          {currentBookPage + 1} / {guestBookPages.length}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-stone-300">{currentPageData.date}</span>
+                  </div>
+                  {/* Navigation arrows */}
+                  {guestBookPages.length > 1 && (
+                    <>
+                      <button
+                        onClick={handlePrevPage}
+                        className="col-start-1 row-start-1 max-md:size-11 max-md:grid max-md:place-items-center md:absolute md:left-[-35px] md:top-[60%] md:-translate-y-1/2 bg-[#1b191a] hover:bg-[#bb9743] border border-[#bb9743]/30 hover:border-transparent text-[#bb9743] hover:text-stone-950 p-2.5 rounded-full shadow-lg transition-all duration-300 z-10 cursor-pointer"
+                        aria-label="Önceki Sayfa"
+                      >
+                        <ChevronLeft className="w-5 h-5" />
+                      </button>
+                      <button
+                        onClick={handleNextPage}
+                        className="col-start-3 row-start-1 max-md:size-11 max-md:grid max-md:place-items-center md:absolute md:right-[-35px] md:top-[60%] md:-translate-y-1/2 bg-[#1b191a] hover:bg-[#bb9743] border border-[#bb9743]/30 hover:border-transparent text-[#bb9743] hover:text-stone-950 p-2.5 rounded-full shadow-lg transition-all duration-300 z-10 cursor-pointer"
+                        aria-label="Sonraki Sayfa"
+                      >
+                        <ChevronRight className="w-5 h-5" />
+                      </button>
+
+                      {/* Dots */}
+                      <div className="hidden md:flex justify-center gap-2 mt-4">
+                        {guestBookPages.map((_, idx) => (
+                          <button
+                            key={idx}
+                            onClick={() => setCurrentBookPage(idx)}
+                            className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                              currentBookPage === idx ? "bg-[#bb9743] w-5" : "bg-stone-700 hover:bg-stone-500"
+                            } cursor-pointer`}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
-
-              {/* Navigation arrows */}
-              {guestBookPages.length > 1 && (
-                <>
-                  <button 
-                    onClick={handlePrevPage}
-                    className="absolute left-[-20px] md:left-[-35px] top-[60%] -translate-y-1/2 bg-[#1b191a] hover:bg-[#bb9743] border border-[#bb9743]/30 hover:border-transparent text-[#bb9743] hover:text-stone-950 p-2.5 rounded-full shadow-lg transition-all duration-300 z-10 cursor-pointer"
-                    aria-label="Önceki Sayfa"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-                  <button 
-                    onClick={handleNextPage}
-                    className="absolute right-[-20px] md:right-[-35px] top-[60%] -translate-y-1/2 bg-[#1b191a] hover:bg-[#bb9743] border border-[#bb9743]/30 hover:border-transparent text-[#bb9743] hover:text-stone-950 p-2.5 rounded-full shadow-lg transition-all duration-300 z-10 cursor-pointer"
-                    aria-label="Sonraki Sayfa"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
-
-                  {/* Dots */}
-                  <div className="flex justify-center gap-2 mt-4">
-                    {guestBookPages.map((_, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => setCurrentBookPage(idx)}
-                        className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                          currentBookPage === idx ? "bg-[#bb9743] w-5" : "bg-stone-700 hover:bg-stone-500"
-                        } cursor-pointer`}
-                      />
-                    ))}
-                  </div>
-                </>
-              )}
+              <dialog ref={viewer} aria-label="Fotoğraflı yorum" {...swipe}
+                className="m-auto bg-transparent text-[#F2EFE9] max-w-none max-h-none backdrop:bg-black/95"
+                onClick={event => { if (event.target === viewer.current) viewer.current.close(); }}>
+                <button type="button" aria-label="Fotoğrafı kapat" onClick={() => viewer.current.close()}
+                  className="fixed right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 grid size-11 place-items-center rounded-full bg-[#231f21]/90 border border-[#bb9743]/40">
+                  <X className="size-5" />
+                </button>
+                {imageError ? <p>Görsel yüklenemedi</p> : (
+                  <img src={currentPageData.image} alt="Büyütülmüş ziyaretçi defteri sayfası" className="w-screen h-dvh object-contain" />
+                )}
+              </dialog>
             </>
           )}
         </div>
@@ -567,7 +604,7 @@ export default function YorumlarPage() {
             Ziyaretçi Defterinden Süzülen Satırlar
           </h3>
 
-          <div className="grid grid-cols-1 gap-6">
+          <div id="defter-yorumlari" className="grid grid-cols-1 gap-6 scroll-mt-28">
             {dbLoading ? (
               <div className="flex flex-col items-center justify-center py-10 gap-2">
                 <Loader2 className="w-6 h-6 animate-spin text-[#bb9743]" />
@@ -579,19 +616,19 @@ export default function YorumlarPage() {
                 <h3 className="font-serif text-[#F2EFE9] text-base font-bold">Yorumlar Yüklenemedi</h3>
                 <p className="text-stone-400 text-xs font-light leading-relaxed">Bağlantı sorunu nedeniyle ziyaretçi defteri yüklenemedi. Lütfen tekrar deneyin.</p>
                 <button 
-                  onClick={fetchDbTestimonials} 
+                  onClick={() => fetchDbTestimonials()}
                   className="px-6 py-2 border border-[#bb9743]/40 text-[#bb9743] hover:bg-[#bb9743]/20 text-xs font-bold tracking-wider rounded-full transition-colors cursor-pointer"
                 >
                   Yeniden Dene
                 </button>
               </div>
-            ) : getDefterReviews().length === 0 ? (
+            ) : defterReviews.length === 0 ? (
               <div className="bg-[#1b191a]/40 border border-[#bb9743]/10 rounded-2xl p-10 text-center flex flex-col items-center gap-3">
                 <MessageSquare className="w-8 h-8 text-[#bb9743]/30" />
                 <p className="text-stone-500 text-sm font-sans font-light">Ziyaretçi defteri henüz boş.</p>
               </div>
             ) : (
-              getDefterReviews().slice(0, visibleCounts.defter).map((item) => (
+              defterReviews.slice(0, visibleCounts.defter).map((item) => (
                 <ReviewCard
                   key={item.id || item._id}
                   item={item}
@@ -602,7 +639,7 @@ export default function YorumlarPage() {
             )}
           </div>
 
-          {!dbLoading && getDefterReviews().length > visibleCounts.defter && (
+          {!dbLoading && defterReviews.length > visibleCounts.defter && (
             <div className="flex justify-center mt-6">
               <Button 
                 onClick={() => setVisibleCounts(prev => ({ ...prev, defter: prev.defter + 3 }))}
@@ -632,7 +669,7 @@ export default function YorumlarPage() {
           </h3>
           
           <p className="text-sm md:text-base text-stone-300 font-sans leading-relaxed font-normal mb-8 relative z-10">
-            Sergi veya atölye deneyiminiz hakkındaki değerli düşüncelerinizi bizimle paylaşın. İsterseniz bir fotoğraf da ekleyebilirsiniz. Gönderilen yorumlar anında defterimizdeki yerini alacaktır.
+            Sergi veya atölye deneyiminiz hakkındaki değerli düşüncelerinizi bizimle paylaşın. Gönderilen yorumlar anında defterimizdeki yerini alacaktır.
           </p>
 
           {success && (
@@ -640,7 +677,7 @@ export default function YorumlarPage() {
               <ShieldCheck className="w-5.5 h-5.5 text-[#bb9743] shrink-0 mt-0.5" />
               <div>
                 <span className="text-[#bb9743] font-serif font-bold text-sm block mb-1">Yorumunuz Eklendi!</span>
-                Değerli yorumunuz başarıyla kaydedildi ve onaya gönderildi.
+                Yorumunuz yayımlandı. Teşekkür ederiz.
               </div>
             </div>
           )}
@@ -715,7 +752,7 @@ export default function YorumlarPage() {
             </div>
 
             <Button 
-              type="submit" 
+              type="submit" disabled={submitting}
               variant="secondary" 
               className="w-full text-xs sm:text-sm font-bold tracking-[0.2em] mt-3 py-5 bg-[#bb9743] hover:bg-[#8c6b24] text-stone-950 rounded-full transition-all duration-300 shadow-[0_6px_20px_rgba(187,151,67,0.25)] btn-gold-glow cursor-pointer font-sans"
             >

@@ -60,7 +60,7 @@ export async function api(req, env, ctx) {
     if (reviewFeed)
       check(req.method === "GET" && !id && !url.search, 404);
     const cached =
-      !admin && req.method === "GET" && env.LOCAL !== "1" && env.DEMO_MODE !== "1" && !url.search;
+      !admin && kind !== "testimonials" && req.method === "GET" && env.LOCAL !== "1" && env.DEMO_MODE !== "1" && !url.search;
     if (cached) {
       const hit = await caches.default.match(req);
       if (hit) return hit;

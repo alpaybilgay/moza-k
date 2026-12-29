@@ -468,17 +468,6 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  // Listen to switchTab events from Topbar notifications
-  useEffect(() => {
-    const handleSwitchTab = (e) => {
-      if (e.detail) {
-        setActiveTab(e.detail);
-      }
-    };
-    window.addEventListener("switchTab", handleSwitchTab);
-    return () => window.removeEventListener("switchTab", handleSwitchTab);
-  }, []);
-
   const getHeaders = () => ({"Content-Type":"application/json"});
 
   // ==========================================
@@ -514,6 +503,11 @@ export default function AdminDashboardPage() {
   // 2. YORUMLAR (TESTIMONIALS) MODERATION STATE
   // ==========================================
   const [testimonials, setTestimonials] = useState([]);
+  const photoTab = activeTab === "gorsel-yorumlar";
+  const reviewTab = photoTab || activeTab === "yorumlar";
+  const [pendingPhotos, setPendingPhotos] = useState(0);
+  const [pendingCount, setPendingCount] = useState(0);
+  const reviewRequest = React.useRef(0);
   const [testimonialUploading, setTestimonialUploading] = useState(false);
   const testimonialImageInputRef = React.useRef(null);
 
@@ -609,14 +603,22 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const fetchTestimonials = async () => {
-    setLoading(true);
-    setErrorMsg("");
+  const fetchTestimonials = async (background = false) => {
+    const request = ++reviewRequest.current;
+    if (!background) {
+      setLoading(true);
+      setErrorMsg("");
+    }
     try {
       const res = await fetch("/api/admin/testimonials", { headers: getHeaders() });
       const data = await res.json();
       if (res.ok && data.success) {
-        setTestimonials(data.testimonials || []);
+        if (request !== reviewRequest.current) return;
+        const records = data.testimonials || [];
+        setTestimonials(records);
+        const pending = records.filter(t => t.status === "pending");
+        setPendingCount(pending.length);
+        setPendingPhotos(pending.filter(t => t.image?.trim()).length);
       } else {
         setErrorMsg(data.error || "Yorumlar yüklenemedi. Veritabanı bağlantısını kontrol edin.");
       }
@@ -624,9 +626,41 @@ export default function AdminDashboardPage() {
       console.error("Fetch testimonials error:", err);
       setErrorMsg("Yorumlar yüklenirken bağlantı sorunu oluştu.");
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   };
+
+  const refreshPending = React.useEffectEvent(async () => {
+    if (document.hidden) return;
+    const request = reviewRequest.current;
+    try {
+      const response = await fetch("/api/admin/testimonials/count");
+      if (!response.ok) return;
+      const { count, photos = 0 } = await response.json();
+      if (request !== reviewRequest.current) return;
+      if (reviewTab && (count !== pendingCount || photos !== pendingPhotos)) {
+        await fetchTestimonials(true);
+      } else {
+        setPendingCount(count);
+        setPendingPhotos(photos);
+      }
+    } catch {
+      // Keep the last known count until the next refresh.
+    }
+  });
+
+  useEffect(() => {
+    refreshPending();
+    const refresh = () => refreshPending();
+    const timer = setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
 
   const [reviewEditor, setReviewEditor] = useState(null);
   const [savingReview, setSavingReview] = useState(false);
@@ -654,6 +688,7 @@ export default function AdminDashboardPage() {
   };
 
   const handleTestimonialStatus = async (id, status) => {
+    if (status === "rejected" && !confirm("Bu yorum ve varsa yanıtları kalıcı olarak silinecek. Reddetmek istiyor musunuz?")) return;
     try {
       const res = await fetch(`/api/admin/testimonials/${id}`, {
         method: "PATCH",
@@ -689,7 +724,9 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const filteredTestimonials = testimonials;
+  const filteredTestimonials = testimonials.filter(t => Boolean(t.image?.trim()) === photoTab).sort(
+    (a, b) => Number(b.status === "pending") - Number(a.status === "pending"),
+  );
   const reviewAuthors = new Map(testimonials.map(t => [t._id, t.author]));
 
   // ==========================================
@@ -1058,7 +1095,7 @@ export default function AdminDashboardPage() {
       if (signal.aborted) return;
       if (!res.ok) return navigate("/admin/login", { replace: true });
       if (activeTab === "dashboard") fetchSummary();
-      if (activeTab === "yorumlar") fetchTestimonials();
+      if (reviewTab) fetchTestimonials();
       if (activeTab === "bloglar") fetchBlogs();
       if (activeTab === "basinda") fetchPress();
       if (activeTab === "experiences") fetchAdminExperiences();
@@ -1073,7 +1110,7 @@ export default function AdminDashboardPage() {
   }, [activeTab]);
 
   return (
-    <AdminLayout activeTab={activeTab} setActiveTab={setActiveTab}>
+    <AdminLayout pendingPhotos={pendingPhotos} pendingCount={pendingCount} activeTab={activeTab} setActiveTab={setActiveTab}>
       
       {errorMsg && (
         <div className="bg-red-950/80 border border-red-500/30 text-red-200 text-xs py-3.5 px-4 rounded-xl flex items-center justify-between mb-6 text-left shadow-lg">
@@ -1212,12 +1249,12 @@ export default function AdminDashboardPage() {
       )}
 
       {/* 2. YORUMLAR VIEW */}
-      {activeTab === "yorumlar" && (
+      {reviewTab && (
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3 border-b border-stone-800 pb-4">
             <div className="flex justify-between items-center w-full">
-              <h2 className="font-sans text-xl text-stone-150 tracking-wide">Ziyaretçi Defteri Moderasyonu</h2>
-              <div>
+              <h2 className="font-sans text-xl text-stone-150 tracking-wide">{photoTab ? "Görsel Yorumlar" : "Ziyaretçi Defteri Moderasyonu"}</h2>
+              {photoTab && <div>
                 <input
                   type="file"
                   ref={testimonialImageInputRef}
@@ -1242,10 +1279,9 @@ export default function AdminDashboardPage() {
                     </>
                   )}
                 </button>
-              </div>
+              </div>}
             </div>
           </div>
-
 
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
@@ -1255,33 +1291,45 @@ export default function AdminDashboardPage() {
           ) : filteredTestimonials.length === 0 ? (
             <div className="bg-slate-900 border border-stone-800 p-12 text-center flex flex-col items-center gap-3 rounded-xl">
               <MessageSquare className="w-8 h-8 text-stone-600" />
-              <h3 className="font-sans text-stone-300 text-sm font-semibold">Gösterilecek Yorum Bulunmuyor</h3>
-              <p className="text-stone-500 text-xs font-light max-w-sm">Sistemde kayıtlı herhangi bir ziyaretçi yorumu bulunmamaktadır.</p>
+              <h3 className="font-sans text-stone-300 text-sm font-semibold">{photoTab ? "Henüz görsel yorum yok" : "Gösterilecek Yorum Bulunmuyor"}</h3>
+              <p className="text-stone-500 text-xs font-light max-w-sm">{photoTab ? "Görsel Yorum Ekle düğmesiyle fotoğraf yükleyebilirsiniz." : "Henüz yazılı yorum yok."}</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4">
+            <div className={photoTab ? "grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-5" : "grid grid-cols-1 gap-4"}>
               {filteredTestimonials.map((t) => (
-                <div key={t._id} className="bg-slate-900 border border-stone-800 p-5 rounded-xl flex flex-col sm:flex-row justify-between gap-4 text-left shadow-md">
-                  <div className="flex flex-col gap-2 flex-1">
+                <div key={t._id} className={`border p-5 rounded-xl flex flex-col ${photoTab ? "" : "sm:flex-row"} justify-between gap-4 text-left ${t.status === "pending"
+                  ? "border-amber-400/80 bg-gradient-to-r from-amber-500/10 to-slate-900 shadow-[0_0_20px_#f59e0b24]"
+                  : "bg-slate-900 border-stone-800 shadow-md"}`}>
+                  <div className="flex flex-col gap-2 flex-1 min-w-0 wrap-anywhere">
+                    {t.status === "pending" && (
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-amber-300">
+                        <span className="inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-3 py-1.5">
+                          <span className="size-2 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24] motion-safe:animate-pulse" />
+                          Onay bekliyor
+                        </span>
+                        {t.visibleWhilePending && !t.parentId && <span className="text-emerald-400">Yayında</span>}
+                      </div>
+                    )}
                     <div className="flex items-center gap-3 flex-wrap">
                       <span className="font-sans text-sm font-bold text-[#bb9743]">{t.author}</span>
                       <span className="text-xs bg-slate-950 border border-stone-800 px-2.5 py-1 text-stone-300 font-semibold rounded-md">{t.role} {t.location ? `— ${t.location}` : ""}</span>
                       <span className="text-xs text-stone-400 ml-auto font-mono">{t.date}</span>
                     </div>
                     {t.parentId && <span className="text-xs text-amber-400">Yanıt · {reviewAuthors.get(t.parentId)}</span>}
-                    {/* Image thumbnail if present */}
-                    {t.image && (
-                      <div className="relative w-28 h-20 rounded-lg overflow-hidden border border-amber-500/20 bg-slate-950 shrink-0 mt-1">
-                        <img src={t.image} alt="Yorum görseli" className="w-full h-full object-cover" />
-                        <span className="absolute bottom-0 left-0 right-0 text-center text-[8px] text-amber-400/80 bg-black/50 py-0.5 font-bold uppercase tracking-widest">Görsel</span>
+                    {photoTab && (
+                      <a href={t.image} target="_blank" rel="noopener noreferrer" aria-label="Görseli yeni sekmede aç"
+                        className="block rounded-lg overflow-hidden border border-amber-500/20 bg-slate-950 hover:border-amber-400">
+                        <img src={t.image} loading="lazy" alt="Yorum görseli" className="w-full h-64 object-contain" />
+                      </a>
+                    )}
+                    {t.comment && <p className="text-sm sm:text-base text-stone-250 font-normal leading-relaxed">&quot;{t.comment}&quot;</p>}
+                    {t.rating > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        {Array.from({ length: Math.min(5, Math.round(t.rating)) }, (_, i) => (
+                          <Star key={i} className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                        ))}
                       </div>
                     )}
-                    <p className="text-sm sm:text-base text-stone-250 font-normal leading-relaxed">&quot;{t.comment}&quot;</p>
-                    <div className="flex items-center gap-1.5">
-                      {[...Array(Math.max(0, Math.min(5, Math.round(t.rating || 5))))].map((_, i) => (
-                        <Star key={i} className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                      ))}
-                    </div>
                     {reviewEditor?.id === t._id && isLocalReview(t) && (
                       <form onSubmit={saveReview} className="flex flex-col gap-2">
                         <label className="text-xs text-amber-400">
@@ -1300,17 +1348,20 @@ export default function AdminDashboardPage() {
                     )}
                   </div>
                   {isLocalReview(t) && (
-                  <div className="flex flex-wrap sm:flex-col items-end gap-3 sm:shrink-0 justify-center">
+                  <div className={photoTab ? "flex flex-wrap items-center justify-end gap-3" : "flex flex-wrap sm:flex-col items-end gap-3 sm:shrink-0 justify-center"}>
                     {t.comment && <button disabled={savingReview} className="text-xs text-amber-400" onClick={() => setReviewEditor({ id: t._id, text: t.comment, reply: false })}>Düzenle</button>}
                     {t.status === "approved" && !t.parentId && !t.googleId && t.comment && <button disabled={savingReview} className="text-xs text-amber-400" onClick={() => setReviewEditor({ id: t._id, text: "", reply: true })}>Yanıtla</button>}
-                    {t.status !== "approved" && <button className="text-xs text-amber-500" onClick={() => handleTestimonialStatus(t._id,"approved")}>Onayla</button>}
-                    {t.status !== "rejected" && <button className="text-xs text-stone-400" onClick={() => handleTestimonialStatus(t._id,"rejected")}>Reddet</button>}
-                    <button 
-                      onClick={() => handleDeleteTestimonial(t._id)}
-                      className="text-stone-400 hover:text-red-400 text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer font-sans font-bold p-1"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" /> Yorumu Sil
-                    </button>
+                    {t.status === "pending" ? (
+                      <>
+                        <button className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-sm font-bold text-white cursor-pointer" onClick={() => handleTestimonialStatus(t._id, "approved")}>Onayla</button>
+                        <button className="rounded-lg border border-red-400/50 bg-red-500/10 hover:bg-red-500/20 px-4 py-2 text-sm font-bold text-red-300 cursor-pointer" onClick={() => handleTestimonialStatus(t._id, "rejected")}>Reddet</button>
+                      </>
+                    ) : (
+                      <button onClick={() => handleDeleteTestimonial(t._id)}
+                        className="text-stone-400 hover:text-red-400 text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer font-sans font-bold p-1">
+                        <Trash2 className="w-3.5 h-3.5" /> Yorumu Sil
+                      </button>
+                    )}
                   </div>
                   )}
                 </div>

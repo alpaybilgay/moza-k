@@ -1,34 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { User, Bell, ShieldCheck } from "lucide-react";
 
-export default function AdminTopbar() {
-  const [pendingCount, setPendingCount] = useState(0);
-
-  useEffect(() => {
-    const fetchPendingCount = async () => {
-      if (document.hidden) return;
-      try {
-        const res = await fetch("/api/admin/testimonials/count");
-        const data = await res.json();
-        if (data.success) {
-          setPendingCount(data.count || 0);
-        }
-      } catch (err) {
-        console.error("Error fetching pending testimonials count:", err);
-      }
-    };
-
-    fetchPendingCount();
-    // Poll every 60 seconds
-    const interval = setInterval(fetchPendingCount, 60000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const handleNotificationClick = () => {
-    // Switch to Yorumlar tab in page.jsx via a custom window event
-    window.dispatchEvent(new CustomEvent("switchTab", { detail: "yorumlar" }));
-  };
-
+export default function AdminTopbar({ pendingCount, pendingPhotos, setActiveTab }) {
   return (
     <header className="h-16 border-b border-stone-850 bg-slate-900 px-6 flex items-center justify-between sticky top-0 z-30 shadow-md">
       
@@ -42,13 +15,13 @@ export default function AdminTopbar() {
       <div className="flex items-center gap-6">
         {/* Notification bell linked to pending reviews count */}
         <button 
-          onClick={handleNotificationClick}
+          onClick={() => setActiveTab(pendingPhotos > 0 && pendingPhotos === pendingCount ? "gorsel-yorumlar" : "yorumlar")}
           className="text-stone-400 hover:text-amber-500 transition-colors cursor-pointer relative p-2 rounded-full hover:bg-slate-800"
           title={`${pendingCount} yorum onay bekliyor`}
         >
           <Bell className="w-5 h-5" />
           {pendingCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] bg-red-650 text-white text-[10px] font-black rounded-full flex items-center justify-center px-1 animate-pulse border border-slate-900">
+            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] bg-red-600 text-white text-[10px] font-black rounded-full flex items-center justify-center px-1 border border-slate-900">
               {pendingCount}
             </span>
           )}

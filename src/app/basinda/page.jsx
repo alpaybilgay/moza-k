@@ -112,7 +112,7 @@ export default function BasindaPage() {
                     />
                   </div>
 
-                  <div className="min-w-0 flex flex-col items-start justify-center gap-3 py-1">
+                  <div className="min-w-0 flex flex-col items-start text-left justify-center gap-4 py-1 sm:pl-4 lg:pl-10">
                     <h3 className="font-serif text-lg md:text-2xl text-[#F2EFE9] font-bold leading-snug wrap-anywhere">
                       {item.title}
                     </h3>
@@ -121,7 +121,7 @@ export default function BasindaPage() {
                         href={url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex max-w-full items-center gap-2 text-sm font-semibold text-[#dcb35c] underline underline-offset-4 hover:text-[#F2EFE9] transition-colors"
+                        className="inline-flex max-w-full items-center gap-2 rounded-3xl border border-[#a28446] px-[18px] py-2 text-base font-semibold text-[#dcb35c] no-underline hover:text-[#F2EFE9] transition-colors"
                       >
                         <span className="min-w-0 wrap-anywhere">{item.linkLabel?.trim() || "Haberi Oku"}</span>
                         <ExternalLink className="size-4 shrink-0" aria-hidden="true" />

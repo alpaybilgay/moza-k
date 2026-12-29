@@ -5,15 +5,17 @@ import {
   LogOut,
   Newspaper,
   Calendar,
-  Images
+  Images,
+  ImageIcon
 } from "lucide-react";
 import { useNavigate } from "react-router";
 
-export default function AdminSidebar({ activeTab, setActiveTab }) {
+export default function AdminSidebar({ activeTab, setActiveTab, pendingCount, pendingPhotos }) {
   const navigate = useNavigate();
   const menuItems = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { id: "yorumlar", label: "Yorumlar", icon: MessageSquare },
+    { id: "yorumlar", label: "Yorumlar", icon: MessageSquare, count: pendingCount - pendingPhotos },
+    { id: "gorsel-yorumlar", label: "Görsel Yorumlar", icon: ImageIcon, count: pendingPhotos },
     { id: "experiences", label: "Etkinlikler", icon: Calendar },
     { id: "home-gallery", label: "Ana Sayfa Galerisi", icon: Images },
     { id: "bloglar", label: "Blog Yazıları", icon: BookOpenText },
@@ -60,6 +62,11 @@ export default function AdminSidebar({ activeTab, setActiveTab }) {
               >
                 <Icon className="w-5 h-5 shrink-0" />
                 {item.label}
+                {item.count > 0 && (
+                  <span aria-hidden="true" className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-red-600 px-1.5 text-xs font-bold tabular-nums text-white shadow-[0_0_12px_#dc26264d]">
+                    {item.count}
+                  </span>
+                )}
               </button>
             );
           })}

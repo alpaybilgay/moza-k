@@ -170,16 +170,26 @@ try {
   );
   await guest.locator('form button[type="submit"]').click();
   assert.equal((await (await created).json()).testimonial.status, "pending");
+  await guest.locator("#defter-yorumlari").getByText(review, { exact: false }).waitFor();
+  await guest.reload();
+  await guest.locator("#defter-yorumlari").getByText(review, { exact: false }).waitFor();
   await guest.close();
-  console.log("PASS mobile review submission");
+  console.log("PASS mobile review submission and visibility after reload");
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  const badge = button("Yorumlar").locator("span");
+  await badge.waitFor();
+  const count = Number(await badge.innerText());
   await click("Yorumlar");
   const card = page
     .locator("div")
     .filter({ has: page.getByText(JSON.stringify(review), { exact: true }) })
-    .filter({ has: button("Yorumu Sil") })
+    .filter({ has: button("Düzenle") })
     .last();
+  await card.getByText("Onay bekliyor", { exact: true }).waitFor();
   await card.getByText("Onayla").click();
   await card.getByText("Onayla").waitFor({ state: "detached" });
+  await card.getByText("Yanıtla", { exact: true }).waitFor();
+  assert.equal(Number(await badge.count() ? await badge.innerText() : 0), count - 1);
   await card.getByText("Yanıtla", { exact: true }).click();
   await page.getByLabel("Rhapsodos Mozaik adına yanıt").fill(review + " reply");
   await click("Yanıtı Yayınla");
@@ -190,10 +200,24 @@ try {
   const edited = page.locator("div")
     .filter({ has: page.getByText(JSON.stringify(review + " edited"), { exact: true }) })
     .filter({ has: button("Yorumu Sil") }).last();
-  await edited.getByText("Reddet").click();
-  await edited.getByText("Onayla").waitFor();
   await edited.getByText("Yorumu Sil").click();
   await edited.waitFor({ state: "detached" });
+  const rejected = review + " rejected";
+  const posted = await page.request.post(base + "/api/testimonials", {
+    headers: { Origin: base }, data: { author: "Test", comment: rejected },
+  });
+  assert.equal(posted.status(), 200);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  const fresh = page.locator("div").filter({ has: page.getByText(JSON.stringify(rejected), { exact: true }) })
+    .filter({ has: button("Reddet") }).last();
+  await fresh.getByText("Reddet").click();
+  await page.getByText(JSON.stringify(rejected), { exact: true }).waitFor({ state: "detached" });
+  const visible = await (await page.request.get(base + "/api/testimonials")).json();
+  assert.ok(!visible.testimonials.some(item => item.comment === rejected));
+  console.log("PASS sidebar badge and reject from open moderation list");
+  assert.equal(await button("Görsel Yorum Ekle").count(), 0);
+  await click("Görsel Yorumlar");
+  await button("Görsel Yorum Ekle").waitFor();
   const uploaded = page.waitForResponse(
     (r) =>
       r.url().endsWith("/api/admin/testimonials") &&
@@ -208,6 +232,10 @@ try {
     .filter({ has: page.locator('img[src="' + testimonial.image + '"]') })
     .filter({ has: button("Yorumu Sil") })
     .last();
+  await photo.waitFor();
+  await click("Yorumlar");
+  await photo.waitFor({ state: "detached" });
+  await click("Görsel Yorumlar");
   await photo.getByText("Yorumu Sil").click();
   await photo.waitFor({ state: "detached" });
   await click("Siteden Çıkış");

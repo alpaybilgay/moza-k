@@ -157,6 +157,30 @@ assert.deepEqual(
 const guest = (await call("admin/testimonials", "POST", { image: url }))
   .testimonial;
 await call("admin/testimonials/" + guest._id, "DELETE");
+const pending = async () => (await call("admin/testimonials/count")).count;
+const initialCount = await pending();
+const submitText = async (reviewId) => (await call("testimonials", "POST", {
+  author: "Test", comment: "Visible immediately", reviewId,
+}, 200, false)).testimonial;
+const textReview = await submitText();
+const textPath = "admin/testimonials/" + textReview._id;
+const publicText = async () => (await call("testimonials", "GET", undefined, 200, false))
+  .testimonials.find(item => item._id === textReview._id);
+assert.equal(textReview.status, "pending");
+assert.equal((await publicText()).comment, textReview.comment);
+assert.equal(await pending(), initialCount + 1);
+const pendingReply = await submitText(textReview._id);
+assert.equal((await publicText()).replies[0]._id, pendingReply._id);
+await call(textPath, "PATCH", { status: "approved" });
+assert.equal(await pending(), initialCount + 1);
+assert.equal((await publicText()).status, "approved");
+const replyPath = "admin/testimonials/" + pendingReply._id;
+await call(replyPath, "PATCH", { status: "rejected" });
+await call(replyPath, "GET", undefined, 404);
+assert.equal((await publicText()).replies.length, 0);
+assert.equal(await pending(), initialCount);
+await call(textPath, "DELETE");
+console.log("PASS immediate publication, pending count, approval and permanent rejection");
 const photo = await upload("review-image");
 assert.equal((await fetch(base + photo)).status, 404);
 assert.equal((await fetch(base + photo, { headers: { cookie } })).status, 200);
@@ -202,7 +226,7 @@ const reply = (
     false,
   )
 ).testimonial;
-assert.equal((await find()).replies.length, 0);
+assert.equal((await find()).replies[0].text, "reply");
 await call("admin/testimonials/" + reply._id, "PATCH", { status: "approved" });
 assert.equal((await find()).replies[0].text, "reply");
 await call(path, "PATCH", { comment: "Edited" });
@@ -212,7 +236,7 @@ assert.equal((await find()).replies.at(-1).text, "Admin reply");
 await call(path, "PATCH", { status: "rejected" });
 assert.ok(!(await find()));
 assert.equal((await fetch(base + photo)).status, 404);
-await call(path, "DELETE");
+await call(path, "GET", undefined, 404);
 await call("admin/testimonials/" + reply._id, "GET", undefined, 404);
 console.log("PASS moderation, reply approval, cascade");
 const total = async () =>

@@ -3,6 +3,8 @@ import { check, json, limit, sign } from "./security.mjs";
 import { slugify } from "../src/lib/slugify.js";
 import { sanitizeBlogContent } from "./blog-content.mjs";
 
+// Only new text submissions opt in. Older pending records and private images stay hidden.
+const visibleReview = "(status='approved' OR (status='pending' AND json_extract(doc,'$.visibleWhilePending')=1 AND json_extract(doc,'$.image') IS NULL))";
 const definitions = {
   blogs: [
     "blog",
@@ -27,7 +29,7 @@ const definitions = {
   ],
   testimonials: [
     "testimonial",
-    "status='approved' AND google IS NULL",
+    visibleReview + " AND google IS NULL",
     "created DESC",
     "author",
     "role comment image location rating status featured",
@@ -94,7 +96,7 @@ async function publicReview(env, req, body) {
       check(
         typeof reviewId === "string" &&
           (await env.DB.prepare(
-            "SELECT id FROM testimonials WHERE id=? AND parent IS NULL AND google IS NULL AND status='approved'",
+            "SELECT id FROM testimonials WHERE id=? AND parent IS NULL AND google IS NULL AND " + visibleReview,
           )
             .bind(reviewId)
             .first()),
@@ -114,6 +116,7 @@ async function publicReview(env, req, body) {
     );
     doc.image = image;
   }
+  if (!doc.image && !doc.googleId) doc.visibleWhilePending = true;
   return doc;
 }
 export async function crud(env, req, admin, kind, id) {
@@ -161,7 +164,7 @@ export async function crud(env, req, admin, kind, id) {
     return json(
       await db
         .prepare(
-          "SELECT count(*) count FROM testimonials WHERE status='pending'",
+          "SELECT count(*) count, count(NULLIF(trim(json_extract(doc,'$.image')), '')) photos FROM testimonials WHERE status='pending'",
         )
         .first(),
     );
@@ -290,7 +293,14 @@ export async function crud(env, req, admin, kind, id) {
       doc.rating == null ||
         (Number.isInteger(doc.rating) && doc.rating > 0 && doc.rating <= 5),
     );
+    if (admin && id && doc.status === "rejected" && body.status === "rejected") {
+      const removed = await db.prepare("DELETE FROM testimonials WHERE id=? AND doc=?")
+        .bind(id, previous.doc).run();
+      check(removed.meta.changes, 409);
+      return json({ deleted: true });
+    }
     doc.approved = doc.status === "approved";
+    if (doc.approved) delete doc.visibleWhilePending;
   }
   doc.updatedAt = now;
   const raw = JSON.stringify(doc);

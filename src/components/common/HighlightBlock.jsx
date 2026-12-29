@@ -17,7 +17,7 @@ export default function HighlightBlock({ children, html, className = "" }) {
         </blockquote>
       ) : (
         <blockquote
-          className="font-serif text-xl sm:text-2xl lg:text-[26px] leading-relaxed italic text-[#F2EFE9] relative z-10"
+          className="font-serif text-lg sm:text-xl lg:text-[22px] leading-relaxed italic text-[#F2EFE9] relative z-10"
           dangerouslySetInnerHTML={{ __html: html }}
         />
       )}
