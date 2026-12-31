@@ -15,8 +15,13 @@ export async function api(req, env, ctx) {
     }
     const [kind, id] = parts;
     if (req.method !== "GET") {
+      // Trust the Worker request URL, never a forwarded host. Even trusted
+      // origins must submit to themselves, not to another site alias.
+      const allowed = url.origin === env.SITE_URL ||
+        (url.protocol === "https:" && Array.isArray(env.ADDITIONAL_ORIGINS) &&
+          env.ADDITIONAL_ORIGINS.includes(url.origin));
       check(
-        req.headers.get("origin") === url.origin && url.origin === env.SITE_URL,
+        allowed && req.headers.get("origin") === url.origin,
         403,
       );
       if (

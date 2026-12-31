@@ -1,0 +1,57 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rhapsodos-mozaik",
+  "main": "worker/index.jsx",
+  "compatibility_date": "2026-06-01",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "run_worker_first": [
+      "/",
+      "/index.html"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rhapsodos-mozaik-production",
+      "database_id": "d8e4042e-c40d-4aac-9642-2fe003a70e60",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "rhapsodos-mozaik-media"
+    },
+    {
+      "binding": "REVIEW_MEDIA",
+      "bucket_name": "rhapsodos-mozaik-review-private"
+    }
+  ],
+  "vars": {
+    "SITE_URL": "https://rhapsodos-mozaik.rhapsodosmozaik.workers.dev",
+    "ADDITIONAL_ORIGINS": [
+      "https://rhapsodosmozaik.com",
+      "https://www.rhapsodosmozaik.com"
+    ],
+    "MEDIA_URL": "/api/media",
+    "IMAGE_HOSTS": "images.unsplash.com",
+    "GOOGLE_PLACE_ID": "ChIJTzBgZsWpsRQRJms_x8Ixuvc",
+    "DEMO_MODE": "0"
+  },
+  "workers_dev": true,
+  "preview_urls": false,
+  "account_id": "024e3a348a4a12c0a5c4ccb598fb1d99",
+  "secrets": {
+    "required": [
+      "AUTH_SECRET",
+      "APIFY_API_TOKEN",
+      "APIFY_WEBHOOK_SECRET"
+    ]
+  }
+}
