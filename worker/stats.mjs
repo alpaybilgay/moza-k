@@ -97,7 +97,8 @@ export async function summary(db) {
     },
   });
 }
-export async function google(env) {
+export async function google(env, synced = []) {
+  if (synced.length) return withReplies(env, synced);
   if (!env.GOOGLE_PLACES_API_KEY || !env.GOOGLE_PLACE_ID)
     return json({ reviews: [], configured: false });
   const url = new URL(
@@ -124,14 +125,18 @@ export async function google(env) {
     location: "Google",
     avatar: r.profile_photo_url || "",
   }));
+  return withReplies(env, reviews, data.result.rating);
+}
+async function withReplies(env, reviews, rating) {
   const replies = await rows(
     env.DB.prepare(
       "SELECT doc FROM testimonials WHERE status='approved' AND google IS NOT NULL ORDER BY created",
     ),
   );
   for (const review of reviews)
-    review.replies = replies
-      .filter((r) => r.googleId === review.id)
-      .map((r) => ({ ...r, id: r._id, text: r.comment }));
-  return json({ reviews, rating: data.result.rating });
+    review.replies = (review.replies || []).concat(replies
+      .filter((r) => r.googleId === review.id || (review.publishedAt &&
+        r.googleId === "google-" + Math.floor(Date.parse(review.publishedAt) / 1000) + "-0"))
+      .map((r) => ({ ...r, id: r._id, text: r.comment })));
+  return json({ reviews, rating });
 }

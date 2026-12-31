@@ -91,18 +91,12 @@ async function publicReview(env, req, body) {
     date: date(),
   };
   if (reviewId) {
-    if (/^google-\d+-\d+$/.test(reviewId)) doc.googleId = reviewId;
-    else {
-      check(
-        typeof reviewId === "string" &&
-          (await env.DB.prepare(
-            "SELECT id FROM testimonials WHERE id=? AND parent IS NULL AND google IS NULL AND " + visibleReview,
-          )
-            .bind(reviewId)
-            .first()),
-      );
-      doc.parentId = reviewId;
-    }
+    check(typeof reviewId === "string" && !reviewId.startsWith("google-"), 403);
+    const parent = await env.DB.prepare(
+      "SELECT doc FROM testimonials WHERE id=? AND parent IS NULL AND google IS NULL AND " + visibleReview,
+    ).bind(reviewId).first();
+    check(parent && isLocalReview(JSON.parse(parent.doc)));
+    doc.parentId = reviewId;
   } else if (image) {
     const owner = await sign(
       env.AUTH_SECRET,
@@ -116,7 +110,7 @@ async function publicReview(env, req, body) {
     );
     doc.image = image;
   }
-  if (!doc.image && !doc.googleId) doc.visibleWhilePending = true;
+  if (!doc.image) doc.visibleWhilePending = true;
   return doc;
 }
 export async function crud(env, req, admin, kind, id) {

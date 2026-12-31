@@ -17,9 +17,11 @@ import {
 import Container from "../../components/common/Container";
 import SectionTitle from "../../components/common/SectionTitle";
 import Button from "../../components/common/Button";
+import TripadvisorReviews from "../../components/TripadvisorReviews";
+import { tripadvisorEnabled } from "../../lib/reviewSources.mjs";
 
 // ─── ReviewCard ───────────────────────────────────────────────────────────────
-const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
+const ReviewCard = React.memo(({ item, onAddReply }) => {
   const [isReplying, setIsReplying] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [replyAuthor, setReplyAuthor] = useState("");
@@ -33,7 +35,7 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
     setIsReplying(false);
   };
 
-  const itemReplies = [...(item.replies || []), ...(replies[item._id || item.id] || [])];
+  const itemReplies = item.replies || [];
   const commentText = item.comment || "";
   const shouldTruncate = commentText.length > 220;
 
@@ -69,7 +71,7 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
       </div>
 
       {item.title && <h4 className="font-serif text-lg font-bold mb-2">{item.title}</h4>}
-      <p className="font-sans text-stone-100 text-[15px] sm:text-base leading-relaxed mb-3.5 font-normal pl-2 relative z-10 whitespace-pre-line">
+      <p lang={item.language || undefined} className="font-sans text-stone-100 text-[15px] sm:text-base leading-relaxed mb-3.5 font-normal pl-2 relative z-10 whitespace-pre-line">
         &quot;{shouldTruncate && !isExpanded ? `${commentText.substring(0, 220)}...` : commentText}&quot;
         {shouldTruncate && (
           <button 
@@ -85,7 +87,7 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-t border-[#121011]/40 pt-3 relative z-10">
         <div className="flex items-center gap-3">
           {item.avatar ? (
-            <img src={item.avatar} alt={item.author} className="w-9 h-9 rounded-full border border-[#bb9743]/20 object-cover shrink-0" />
+            <img loading="lazy" src={item.avatar} alt={item.author} className="w-9 h-9 rounded-full border border-[#bb9743]/20 object-cover shrink-0" />
           ) : (
             item.location === "Google" && (
               <div className="w-9 h-9 rounded-full border border-[#bb9743]/20 bg-[#bb9743]/10 flex items-center justify-center shrink-0">
@@ -117,7 +119,7 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
         </button>}
         {item.sourceUrl && (
           <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-[#dcb35c] underline underline-offset-4">
-            Tripadvisor’da oku
+            {item.location === "Google" ? "Google’da oku" : "Tripadvisor’da oku"}
           </a>
         )}
       </div>
@@ -126,7 +128,7 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
       {itemReplies.length > 0 && (
         <div className="flex flex-col gap-4 border-l-2 border-[#bb9743]/20 pl-5 ml-2 mt-4.5">
           {itemReplies.map((reply) => {
-            const isArtist = reply.source === "admin" || reply.author.includes("Sanatçı") || reply.author.includes("Emine Özkaya");
+            const isArtist = reply.source === "owner" || reply.source === "admin" || reply.author.includes("Sanatçı") || reply.author.includes("Emine Özkaya");
             return (
               <div key={reply.id || reply._id} className={`text-left p-4 rounded-xl border border-stone-850/40 relative ${isArtist ? "bg-[#2b2627]" : "bg-[#121011]/45"}`}>
                 <div className="flex items-center justify-between mb-2">
@@ -138,7 +140,7 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
                     {reply.date}
                   </span>
                 </div>
-                <p className="font-sans text-xs sm:text-sm text-[#ded5be] leading-relaxed font-normal">
+                <p lang={reply.language || undefined} className="font-sans text-xs sm:text-sm text-[#ded5be] leading-relaxed font-normal">
                   {reply.text}
                 </p>
               </div>
@@ -190,7 +192,7 @@ const ReviewCard = React.memo(({ item, replies, onAddReply }) => {
 });
 ReviewCard.displayName = "ReviewCard";
 
-function ReviewCarousel({ name, endpoint, sourceUrl, replies = {}, onAddReply }) {
+function ReviewCarousel({ name, endpoint, sourceUrl }) {
   const [feed, setFeed] = useState(null);
   const [active, setActive] = useState(0);
   const gesture = useRef(null);
@@ -230,7 +232,12 @@ function ReviewCarousel({ name, endpoint, sourceUrl, replies = {}, onAddReply })
   return (
     <section className="max-w-4xl mx-auto mb-16">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#bb9743]/20 pb-3 mb-5">
-        <h3 className="font-serif text-xl sm:text-2xl text-[#bb9743] font-bold">
+        <h3 className="flex items-center gap-3 font-serif text-xl sm:text-2xl text-[#bb9743] font-bold">
+          {name === "Google" && (
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-8 rounded-full bg-[#bb9743]/10 p-1.5 fill-current">
+              <path d="M12.24 10.285V13.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.866-3.577-7.866-8s3.536-8 7.866-8c2.46 0 4.105 1.025 5.047 1.926l2.427-2.334C17.955 2.192 15.34 1 12.24 1 6.033 1 1 6.033 1 12.24s5.033 11.24 11.24 11.24c6.478 0 10.793-4.537 10.793-10.986 0-.746-.08-1.32-.176-1.886H12.24z"/>
+            </svg>
+          )}
           {name} Yorumları{feed?.rating ? ` (${feed.rating}★)` : ""}
         </h3>
         <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-[#dcb35c] underline underline-offset-4">
@@ -251,7 +258,7 @@ function ReviewCarousel({ name, endpoint, sourceUrl, replies = {}, onAddReply })
               const dy = e.changedTouches[0].clientY - start.clientY;
               if (Math.abs(dx) > Math.max(45, Math.abs(dy) * 1.5)) move(dx < 0 ? 1 : -1);
             }}>
-            <ReviewCard key={reviews[active].id} item={reviews[active]} replies={replies} onAddReply={onAddReply} />
+            <ReviewCard key={reviews[active].id} item={reviews[active]} />
             <p role="status" className="mt-4 text-center text-xs tabular-nums text-stone-400">
               {active + 1} / {reviews.length}
             </p>
@@ -310,7 +317,6 @@ export default function YorumlarPage() {
   const [mounted, setMounted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const [replies, setReplies] = useState({});
 
   // Guest book carousel — now powered by DB testimonials that have images
   const [currentBookPage, setCurrentBookPage] = useState(0);
@@ -421,22 +427,9 @@ export default function YorumlarPage() {
     const result = await fetch("/api/testimonials", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reviewId,author,comment:text})});
     if (!result.ok) return alert("Yanıt kaydedilemedi.");
     const { testimonial } = await result.json();
-    if (!testimonial.googleId) {
-      setDbTestimonials(items => items.map(item => item._id === reviewId
-        ? { ...item, replies: [...(item.replies || []), { ...testimonial, text: testimonial.comment }] }
-        : item));
-      return;
-    }
-    const newReply = {
-      id: testimonial._id,
-      author,
-      date: new Date().toLocaleDateString("tr-TR"),
-      text
-    };
-    setReplies((prev) => ({
-      ...prev,
-      [reviewId]: [...(prev[reviewId] || []), newReply]
-    }));
+    setDbTestimonials(items => items.map(item => item._id === reviewId
+      ? { ...item, replies: [...(item.replies || []), { ...testimonial, text: testimonial.comment }] }
+      : item));
   };
 
   const guestBookPages = dbTestimonials.filter(t => t.image?.trim());
@@ -609,14 +602,8 @@ export default function YorumlarPage() {
           name="Google"
           endpoint="/api/google-reviews"
           sourceUrl="https://maps.google.com/?cid=17850634785672620838"
-          replies={replies}
-          onAddReply={handleAddReply}
         />
-        <ReviewCarousel
-          name="Tripadvisor"
-          endpoint="/api/tripadvisor-reviews"
-          sourceUrl="https://www.tripadvisor.com.tr/Attraction_Review-g297979-d13792703-Reviews-Rhapsodos_Mozaik-Canakkale_Canakkale_Province_Turkish_Aegean_Coast.html"
-        />
+        {tripadvisorEnabled && <TripadvisorReviews />}
 
         {/* ── 3. VISITOR BOOK SECTION ── */}
         <div className="max-w-4xl mx-auto flex flex-col gap-6">
@@ -653,7 +640,6 @@ export default function YorumlarPage() {
                 <ReviewCard
                   key={item.id || item._id}
                   item={item}
-                  replies={replies}
                   onAddReply={handleAddReply}
                 />
               ))

@@ -24,7 +24,7 @@ try {
     if (["/api/google-reviews", "/api/tripadvisor-reviews"].includes(url.pathname)) {
       const location = url.pathname.includes("google") ? "Google" : "Tripadvisor";
       const reviews = Array.from({ length: 100 }, (_, i) => ({
-        id: location + i, location, rating: 5, language: "it",
+        id: location + i, location, rating: 5, language: "it", date: "16 Temmuz 2025",
         author: "Test " + i, comment: "Originale " + i,
         sourceUrl: "https://example.invalid/" + i,
         replies: [{ id: "owner", source: "owner", author: "Gestore", text: "Grazie" }],
@@ -165,6 +165,39 @@ try {
   await page.waitForURL(base + "/yorumlar");
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
+    const trip = page.getByRole("region", { name: "Tripadvisor yorum galerisi" });
+    await trip.waitFor();
+    const cards = trip.locator("article");
+    await cards.nth(width === 390 ? 0 : 1).waitFor();
+    await trip.press("Home");
+    assert.equal(await cards.count(), width === 390 ? 1 : 2);
+    if (width === 1440) {
+      const [left, right] = await Promise.all([cards.first().boundingBox(), cards.last().boundingBox()]);
+      assert.ok(right.x >= left.x + left.width && Math.abs(left.y-right.y)<1);
+    } else {
+      await trip.locator("article").evaluate(el => {
+        const fire = (type, x) => {
+          const touch = new Touch({identifier: 1, target: el, clientX: x, clientY: 100});
+          el.dispatchEvent(new TouchEvent(type, {bubbles:true, touches:type==="touchstart"?[touch]:[], changedTouches:[touch]}));
+        };
+        fire("touchstart", 290);
+        fire("touchend", 65);
+      });
+      await trip.getByText("Originale 1", {exact:true}).waitFor();
+      await trip.press("ArrowLeft");
+    }
+    await trip.getByLabel("Sonraki Tripadvisor yorumu").click();
+    assert.equal(await cards.first().locator("p").first().innerText(), "Originale 1");
+    await trip.getByLabel("Önceki Tripadvisor yorumu").click();
+    assert.equal(await cards.first().locator("p").first().innerText(), "Originale 0");
+    await trip.press("End");
+    assert.ok(await trip.getByLabel("Sonraki Tripadvisor yorumu").isDisabled());
+    assert.equal(await cards.last().locator("p").first().innerText(), "Originale 9");
+    await trip.press("Home");
+    assert.equal(await cards.first().getByText("Grazie").count(),1);
+    assert.equal(await cards.first().locator("time").innerText(),"16 Temmuz 2025");
+    await trip.evaluate(el=>el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await trip.screenshot({animations:"disabled", path:"visual/interactions/tripadvisor-"+width+".png"});
     const gallery = page.getByRole("region", { name: "Google yorum galerisi" });
     await gallery.waitFor();
     const nav = page.getByRole("navigation", { name: "Google yorum sayfaları" });
@@ -178,7 +211,9 @@ try {
     const prev = nav.getByLabel("Önceki yorum");
     const verify = async index => {
       assert.equal(await nav.locator('[aria-current="page"]').innerText(), String(index + 1));
-      assert.equal(await gallery.getByText("Originale " + index, {exact:false}).first().textContent(), '"Originale ' + index + '"');
+      assert.equal(await gallery.locator('p[lang="it"]').textContent(), '"Originale ' + index + '"');
+      assert.equal(await gallery.getByText("Grazie").count(), 1);
+      assert.equal(await gallery.getByText(/Yanıtla/).count(), 0);
     };
     await gallery.press("Home");
     await verify(0);
@@ -205,7 +240,7 @@ try {
     await page.screenshot({ path: `visual/interactions/google-${width}.png` });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
-  console.log("PASS mobile and desktop Google gallery, 100 reviews");
+  console.log("PASS mobile and desktop Google gallery, 100 reviews, Tripadvisor carousel");
   await page.setViewportSize({ width: 390, height: 844 });
   const img = page.getByAltText("Ziyaretçi Defteri Görseli");
   await img.waitFor();
@@ -230,6 +265,11 @@ try {
   console.log(
     "PASS link hover, mobile drawer, client navigation, guestbook forward/back, hydration",
   );
+  await page.route("**/api/tripadvisor-reviews", route => route.fulfill({json:{success:true,reviews:[]}}));
+  await Promise.all([page.waitForResponse(res=>res.url().endsWith("/api/tripadvisor-reviews")),page.reload()]);
+  await page.getByRole("region", { name: "Google yorum galerisi" }).waitFor();
+  assert.equal(await page.getByRole("region", { name: "Tripadvisor yorum galerisi" }).count(),0);
+  console.log("PASS empty Tripadvisor feed hidden");
   if (process.env.CHECK_EXTERNAL === "1") {
     const remote = await browser.newPage();
     const source = fs.readFileSync("src/app/admin/page.jsx", "utf8");

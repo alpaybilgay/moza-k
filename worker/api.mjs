@@ -3,10 +3,17 @@ import { crud } from "./content.mjs";
 import { media, bounded } from "./media.mjs";
 import { visit, summary, google } from "./stats.mjs";
 import { tripadvisor } from "./tripadvisor.mjs";
+import { tripadvisorEnabled } from "../src/lib/reviewSources.mjs";
+import { webhook, syncedReviews, syncStatus } from "./review-sync.mjs";
 import { homeGallery } from "./home-gallery.mjs";
-export async function api(req, env, ctx) {
+export async function api(req, env) {
   try {
     const url = new URL(req.url);
+    const hook = url.pathname.match(/^\/api\/webhooks\/apify\/(google|tripadvisor)$/);
+    if (hook) {
+      check(hook[1] !== "tripadvisor" || tripadvisorEnabled, 404);
+      return await webhook(env, req, hook[1]);
+    }
     const parts = url.pathname.slice(5).split("/").map(decodeURIComponent);
     const admin = parts[0] === "admin";
     if (admin) {
@@ -46,6 +53,8 @@ export async function api(req, env, ctx) {
     if (!admin && ["upload", "review-image", "media"].includes(kind))
       return await media(env, req, kind, parts.slice(1).join("/"));
     check(parts.length <= 2, 404);
+    if (admin && kind === "review-sync" && !id && req.method === "GET")
+      return await syncStatus(env.DB, tripadvisorEnabled ? undefined : ["google"]);
     if (kind === "home-gallery") {
       check(!id, 404);
       return await homeGallery(env, req, admin);
@@ -60,28 +69,13 @@ export async function api(req, env, ctx) {
     if (kind === "seed" || kind === "import-old-site") check(false, 404);
     const reviewFeed = !admin && (
       kind === "google-reviews" ? google :
-      kind === "tripadvisor-reviews" ? tripadvisor : null
+      tripadvisorEnabled && kind === "tripadvisor-reviews" ? tripadvisor : null
     );
     if (reviewFeed)
       check(req.method === "GET" && !id && !url.search, 404);
-    const cached =
-      !admin && kind !== "testimonials" && req.method === "GET" && env.LOCAL !== "1" && env.DEMO_MODE !== "1" && !url.search;
-    if (cached) {
-      const hit = await caches.default.match(req);
-      if (hit) return hit;
-    }
-    const result =
-      reviewFeed
-        ? await reviewFeed(env)
-        : await crud(env, req, admin, kind, id);
-    if (cached) {
-      result.headers.set(
-        "Cache-Control",
-        "public,max-age=0,s-maxage=" + (reviewFeed ? 300 : 20),
-      );
-      ctx.waitUntil(caches.default.put(req, result.clone()));
-    }
-    return result;
+    return reviewFeed
+      ? await reviewFeed(env, await syncedReviews(env.DB, kind.split("-")[0]))
+      : await crud(env, req, admin, kind, id);
   } catch (e) {
     const status =
       e.status ||

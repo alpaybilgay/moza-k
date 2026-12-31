@@ -43,6 +43,7 @@ for (const endpoint of [
   "admin/experiences",
   "admin/press",
   "admin/testimonials",
+  "admin/review-sync",
   "admin/visits/summary",
   "upload",
   "admin/import-old-site",
@@ -52,6 +53,10 @@ await call("seed", "GET", undefined, 404);
 await call("auth", "POST", { email, proof: "0".repeat(64) }, 401);
 await call("auth", "POST", { email, proof: await derive(email, password) });
 await call("auth");
+assert.deepEqual((await call("admin/review-sync")).feeds.map(f => f.source), ["google", "tripadvisor"]);
+await call("webhooks/apify/google", "GET", undefined, 405, false);
+await call("webhooks/apify/tripadvisor", "GET", undefined, 405, false);
+assert.deepEqual((await call("tripadvisor-reviews")).reviews, []);
 await call("admin/blogs", "POST", {}, 403, true, "https://example.invalid");
 console.log("PASS login, session cookie, unauthorized routes, CSRF");
 const title = "Test " + crypto.randomUUID(),
@@ -169,6 +174,11 @@ const initialCount = await pending();
 const submitText = async (reviewId) => (await call("testimonials", "POST", {
   author: "Test", comment: "Visible immediately", reviewId,
 }, 200, false)).testimonial;
+for (const reviewId of ["google-1735689600-0", "google-apify-id-existing"]) {
+  await call("testimonials", "POST", { reviewId, author: "Test", comment: "Rejected" }, 403, false);
+  await call("admin/testimonials", "POST", { reviewId, comment: "Rejected" }, 400);
+}
+assert.equal(await pending(), initialCount);
 const textReview = await submitText();
 const textPath = "admin/testimonials/" + textReview._id;
 const publicText = async () => (await call("testimonials", "GET", undefined, 200, false))

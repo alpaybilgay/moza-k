@@ -1,6 +1,7 @@
 import { isLocalReview } from "../../lib/localReview";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
+import ReviewSyncStatus from "../../components/admin/ReviewSyncStatus";
 import AdminLayout from "../../components/admin/AdminLayout";
 import BlogContentEditor from "../../components/admin/BlogContentEditor";
 import HomeGalleryEditor from "../../components/admin/HomeGalleryEditor";
@@ -1251,6 +1252,7 @@ export default function AdminDashboardPage() {
       {/* 2. YORUMLAR VIEW */}
       {reviewTab && (
         <div className="flex flex-col gap-6">
+          {!photoTab && <ReviewSyncStatus />}
           <div className="flex flex-col gap-3 border-b border-stone-800 pb-4">
             <div className="flex justify-between items-center w-full">
               <h2 className="font-sans text-xl text-stone-150 tracking-wide">{photoTab ? "Görsel Yorumlar" : "Ziyaretçi Defteri Moderasyonu"}</h2>
