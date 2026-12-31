@@ -193,7 +193,7 @@ ReviewCard.displayName = "ReviewCard";
 function ReviewCarousel({ name, endpoint, sourceUrl, replies = {}, onAddReply }) {
   const [feed, setFeed] = useState(null);
   const [active, setActive] = useState(0);
-  const track = useRef(null);
+  const gesture = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -211,8 +211,20 @@ function ReviewCarousel({ name, endpoint, sourceUrl, replies = {}, onAddReply })
   }, [endpoint]);
 
   const reviews = feed?.reviews || [];
-  const goTo = (index) => {
-    track.current?.scrollTo({ left: track.current.clientWidth * index });
+  const firstPage = Math.max(0, Math.min(active - 2, reviews.length - 5));
+  const move = (delta) => setActive(index =>
+    Math.max(0, Math.min(index + delta, reviews.length - 1))
+  );
+  const pageKeys = (event) => {
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    switch (event.key) {
+      case "ArrowLeft": move(-1); break;
+      case "ArrowRight": move(1); break;
+      case "Home": setActive(0); break;
+      case "End": setActive(reviews.length - 1); break;
+      default: return;
+    }
+    event.preventDefault();
   };
 
   return (
@@ -227,37 +239,46 @@ function ReviewCarousel({ name, endpoint, sourceUrl, replies = {}, onAddReply })
       </div>
       {reviews.length ? (
         <>
-          <div
-            ref={track}
-            role="region"
-            aria-label={`${name} yorum galerisi`}
-            tabIndex={0}
-            onScroll={(event) => {
-              const { scrollLeft, clientWidth } = event.currentTarget;
-              if (clientWidth) setActive(Math.round(scrollLeft / clientWidth));
-            }}
-            className="flex items-start overflow-x-auto snap-x snap-mandatory motion-safe:scroll-smooth [scrollbar-width:none]"
-          >
-            {reviews.map((item) => (
-              <div key={item.id} className="min-w-0 w-full shrink-0 snap-start">
-                <ReviewCard item={item} replies={replies} onAddReply={onAddReply} />
-              </div>
-            ))}
+          <div role="region" aria-label={name + " yorum galerisi"} tabIndex={0}
+            className="touch-pan-y touch-pinch-zoom wrap-anywhere" onKeyDown={pageKeys}
+            onTouchStart={e => { gesture.current = e.touches.length === 1 ? e.touches[0] : null; }}
+            onTouchCancel={() => { gesture.current = null; }}
+            onTouchEnd={e => {
+              const start = gesture.current;
+              gesture.current = null;
+              if (!start) return;
+              const dx = e.changedTouches[0].clientX - start.clientX;
+              const dy = e.changedTouches[0].clientY - start.clientY;
+              if (Math.abs(dx) > Math.max(45, Math.abs(dy) * 1.5)) move(dx < 0 ? 1 : -1);
+            }}>
+            <ReviewCard key={reviews[active].id} item={reviews[active]} replies={replies} onAddReply={onAddReply} />
+            <p role="status" className="mt-4 text-center text-xs tabular-nums text-stone-400">
+              {active + 1} / {reviews.length}
+            </p>
           </div>
           {reviews.length > 1 && (
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[#dcb35c]">
-              <button type="button" aria-label="Önceki yorum" onClick={() => goTo(active - 1)} disabled={active === 0} className="p-2 disabled:opacity-35">
+            <nav aria-label={name + " yorum sayfaları"} onKeyDown={pageKeys}
+              className="mt-2 flex items-center justify-center gap-0.5 sm:gap-2 text-[#dcb35c]">
+              <button type="button" aria-label="Önceki yorum" onClick={() => move(-1)} disabled={active === 0}
+                className="grid h-11 w-9 sm:w-11 place-items-center disabled:opacity-35">
                 <ChevronLeft className="size-5" />
               </button>
-              {reviews.map((item, index) => (
-                <button key={item.id} type="button" aria-label={`${index + 1}. yorum`} aria-current={index === active ? "true" : undefined} onClick={() => goTo(index)} className="grid size-6 place-items-center">
-                  <span className={`h-2 rounded-full ${index === active ? "w-5 bg-[#bb9743]" : "w-2 bg-stone-500"}`} />
-                </button>
-              ))}
-              <button type="button" aria-label="Sonraki yorum" onClick={() => goTo(active + 1)} disabled={active === reviews.length - 1} className="p-2 disabled:opacity-35">
+              {Array.from({ length: Math.min(5, reviews.length) }, (_, offset) => {
+                const index = firstPage + offset;
+                return (
+                  <button key={index} type="button" aria-label={`${index + 1}. yorum`}
+                    aria-current={index === active ? "page" : undefined}
+                    onClick={() => setActive(index)}
+                    className={`h-10 w-9 sm:w-10 rounded-full text-sm tabular-nums ${index === active ? "bg-[#bb9743] text-stone-950 font-bold" : "hover:bg-[#bb9743]/10"}`}>
+                    {index + 1}
+                  </button>
+                );
+              })}
+              <button type="button" aria-label="Sonraki yorum" onClick={() => move(1)} disabled={active === reviews.length - 1}
+                className="grid h-11 w-9 sm:w-11 place-items-center disabled:opacity-35">
                 <ChevronRight className="size-5" />
               </button>
-            </div>
+            </nav>
           )}
         </>
       ) : (

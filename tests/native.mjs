@@ -21,6 +21,16 @@ try {
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== base) return route.abort();
+    if (["/api/google-reviews", "/api/tripadvisor-reviews"].includes(url.pathname)) {
+      const location = url.pathname.includes("google") ? "Google" : "Tripadvisor";
+      const reviews = Array.from({ length: 100 }, (_, i) => ({
+        id: location + i, location, rating: 5, language: "it",
+        author: "Test " + i, comment: "Originale " + i,
+        sourceUrl: "https://example.invalid/" + i,
+        replies: [{ id: "owner", source: "owner", author: "Gestore", text: "Grazie" }],
+      }));
+      return route.fulfill({ json: { success: true, reviews } });
+    }
     if (
       url.pathname === "/api/testimonials" &&
       route.request().method() === "GET"
@@ -153,6 +163,50 @@ try {
   await page.waitForTimeout(500);
   await page.locator('nav a[href="/yorumlar"]').last().click();
   await page.waitForURL(base + "/yorumlar");
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const gallery = page.getByRole("region", { name: "Google yorum galerisi" });
+    await gallery.waitFor();
+    const nav = page.getByRole("navigation", { name: "Google yorum sayfaları" });
+    const card = await gallery.locator(":scope > div").first().boundingBox();
+    const counter = await gallery.getByRole("status").boundingBox();
+    const controls = await nav.boundingBox();
+    assert.ok(counter.y >= card.y + card.height);
+    assert.ok(controls.y >= counter.y + counter.height);
+    assert.ok(Math.abs(controls.x + controls.width / 2 - card.x - card.width / 2) < 1);
+    const next = nav.getByLabel("Sonraki yorum");
+    const prev = nav.getByLabel("Önceki yorum");
+    const verify = async index => {
+      assert.equal(await nav.locator('[aria-current="page"]').innerText(), String(index + 1));
+      assert.equal(await gallery.getByText("Originale " + index, {exact:false}).first().textContent(), '"Originale ' + index + '"');
+    };
+    await gallery.press("Home");
+    await verify(0);
+    assert.ok(await prev.isDisabled());
+    for (let i = 1; i < 100; i++) {
+      await next.evaluate(button => button.click());
+      await verify(i);
+    }
+    assert.ok(await next.isDisabled());
+    for (let i = 98; i >= 0; i--) {
+      await prev.evaluate(button => button.click());
+      await verify(i);
+    }
+    await nav.getByLabel("3. yorum", { exact: true }).click();
+    await verify(2);
+    await next.evaluate(button => { for (let i = 0; i < 10; i++) button.click(); });
+    await verify(12);
+    await gallery.press("End");
+    await verify(99);
+    await nav.getByLabel("97. yorum", { exact: true }).click();
+    await verify(96);
+    await gallery.press("Home");
+    await gallery.evaluate(el => el.parentElement.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.screenshot({ path: `visual/interactions/google-${width}.png` });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  console.log("PASS mobile and desktop Google gallery, 100 reviews");
+  await page.setViewportSize({ width: 390, height: 844 });
   const img = page.getByAltText("Ziyaretçi Defteri Görseli");
   await img.waitFor();
   assert.equal(await img.getAttribute("src"), "/rhapsodos_original.jpg");

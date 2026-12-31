@@ -1921,7 +1921,7 @@ export default function AdminDashboardPage() {
                 onChange={(url) => setExperienceForm((form) => ({ ...form, image: url }))}
               />
               <ImagePicker
-                label="Etkinlik Detayı Kapak Görseli (İsteğe Bağlı)"
+                label="Etkinlik Galerisi Ek Görseli (İsteğe Bağlı)"
                 value={experienceForm.detailImage}
                 onChange={(url) => setExperienceForm((form) => ({ ...form, detailImage: url }))}
               />
@@ -1931,7 +1931,7 @@ export default function AdminDashboardPage() {
                   className="self-start text-xs font-bold text-amber-400 hover:underline"
                   onClick={() => setExperienceForm((form) => ({ ...form, detailImage: "" }))}
                 >
-                  Detayda ana görseli kullan
+                  Ek görseli kaldır
                 </button>
               )}
               <ImagePicker

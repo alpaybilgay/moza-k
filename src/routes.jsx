@@ -6,7 +6,6 @@ import About, { metadata as about } from "./app/hakkinda/page";
 import Blog from "./app/blog/page";
 import Article from "./app/blog/[slug]/page";
 import Experiences from "./app/deneyim/page";
-import Experience from "./app/deneyim/[id]/page";
 import Press from "./app/basinda/page";
 import Contact from "./app/iletisim/page";
 import Reviews from "./app/yorumlar/page";
@@ -21,7 +20,6 @@ const pages = [
   { path: "/blog", Component: Blog },
   { path: "/blog/:slug", Component: Article, kind: "blogs" },
   { path: "/deneyim", Component: Experiences },
-  { path: "/deneyim/:id", Component: Experience, kind: "experiences" },
   { path: "/basinda", Component: Press },
   { path: "/iletisim", Component: Contact },
   { path: "/rezervasyon", Component: Reservation },
@@ -69,14 +67,11 @@ export function pageMeta(path, item, site) {
 }
 export function App({ item, site, workshop, demo = false }) {
   const { pathname, search } = useLocation();
-  const { route, params } = resolvePage(pathname);
   const workshopTitle =
-    route.kind === "experiences" && item?._id === params.id
-      ? item?.title
-      : pathname === "/rezervasyon" &&
-          workshop?.id === new URLSearchParams(search).get("atolye")
-        ? workshop?.title
-        : undefined;
+    pathname === "/rezervasyon" &&
+    workshop?.id === new URLSearchParams(search).get("atolye")
+      ? workshop?.title
+      : undefined;
   const meta = pageMeta(pathname, item, site);
   if (demo) meta.hidden = true;
   const page = useRoutes(

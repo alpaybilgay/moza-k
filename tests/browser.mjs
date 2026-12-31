@@ -109,9 +109,14 @@ try {
         await detail.setViewportSize({ width, height });
         await detail.goto(base + path);
         await detail
-          .locator("h1")
+          .locator(kind === "blogs" ? "h1" : "article h2")
           .filter({ hasText: title })
           .waitFor({ timeout: 5000 });
+        if (kind === "experiences") {
+          assert.equal(detail.url(), base + "/deneyim");
+          assert.equal(await detail.locator('a[href^="/deneyim/"]').count(), 0);
+          assert.ok(await detail.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        }
         await detail.screenshot({
           path: "visual/details/" + width + "-" + kind + ".png",
           fullPage: true,
@@ -124,10 +129,7 @@ try {
           name: "WhatsApp ile İletişime Geçin",
         });
         const message = (url) => new URL(url).searchParams.get("text");
-        assert.ok(
-          message(await floating.getAttribute("href")).includes(workshop),
-        );
-        await detail.locator('main a[href^="/rezervasyon?atolye="]').click();
+        await detail.locator(`main a[href="/rezervasyon?atolye=${data.experience._id}"]`).click();
         await detail.waitForURL(
           base + "/rezervasyon?atolye=" + data.experience._id,
         );

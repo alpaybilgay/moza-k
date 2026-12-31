@@ -112,18 +112,25 @@ for (const [key, name, fields, patch] of [
     assert.ok(reordered.indexOf(id) > reordered.indexOf(other._id));
     await call(path + "/" + other._id, "DELETE");
   }
-  if (["blogs", "experiences"].includes(key)) {
-    const url = key === "blogs" ? "/blog/" + doc.slug : "/deneyim/" + id;
+  if (key === "experiences") {
+    for (const suffix of [id, id + "/?from=old", "missing"]) {
+      const res = await fetch(base + "/deneyim/" + suffix, { redirect: "manual" });
+      assert.equal(res.status, 301);
+      assert.equal(res.headers.get("location"), "/deneyim");
+    }
+    const sitemap = await (await fetch(base + "/sitemap.xml")).text();
+    assert.ok(sitemap.includes(base + "/deneyim</loc>"));
+    assert.ok(!sitemap.includes("/deneyim/"));
+  }
+  if (key === "blogs") {
+    const url = "/blog/" + doc.slug;
     const res = await fetch(base + url),
       html = await res.text();
     assert.equal(res.status, 200);
     assert.ok(html.includes("<title>" + title));
     assert.ok(html.includes('rel="canonical" href="' + base + url + '"'));
     assert.match(html, /<h1[^>]*>[^<]*Test /);
-    if (key === "blogs")
-      assert.ok(
-        html.includes("application/ld+json") && html.includes("BlogPosting"),
-      );
+    assert.ok(html.includes("application/ld+json") && html.includes("BlogPosting"));
     assert.ok(!html.includes("<script>bad()"));
     assert.ok(
       (await (await fetch(base + "/sitemap.xml")).text()).includes(url),

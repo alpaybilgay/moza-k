@@ -94,7 +94,7 @@ export default function ExperiencePreview() {
                     </div>
 
                     {/* Image Frame with zoom effect */}
-                    <a href={`/deneyim/${expId}`} className="h-48 md:h-auto md:w-2/5 md:min-h-60 shrink-0 relative overflow-hidden block">
+                    <div className="h-48 md:h-auto md:w-2/5 md:min-h-60 shrink-0 relative overflow-hidden block">
                       <div className="absolute inset-0 bg-gradient-to-t from-[#1b191a] via-transparent to-transparent z-10 opacity-80" />
                       <img 
                         src={photos[0]}
@@ -111,7 +111,7 @@ export default function ExperiencePreview() {
                       <span className="absolute top-4 left-4 z-20 font-sans text-[10px] tracking-[0.15em] uppercase bg-[#594211]/90 text-[#bb9743] border border-[#bb9743]/30 px-3.5 py-1.5 font-bold rounded-full backdrop-blur-sm shadow-md">
                         {exp.tags?.[0] || "Deneyim"}
                       </span>
-                    </a>
+                    </div>
 
                     {/* Card Body */}
                     <div className="p-6 min-w-0 flex flex-col flex-1 gap-4">
@@ -120,11 +120,9 @@ export default function ExperiencePreview() {
                           <span className="w-1.5 h-1.5 rotate-45 bg-[#bb9743]" />
                           {exp.subtitle}
                         </span>
-                        <a href={`/deneyim/${expId}`}>
-                          <h3 className="font-serif text-lg md:text-xl text-[#F2EFE9] group-hover:text-[#bb9743] transition-colors duration-300 font-bold leading-snug">
-                            {exp.title}
-                          </h3>
-                        </a>
+                        <h3 className="font-serif text-lg md:text-xl text-[#F2EFE9] font-bold leading-snug">
+                          {exp.title}
+                        </h3>
                       </div>
 
                       <p className="text-stone-300 text-xs sm:text-sm leading-relaxed font-normal line-clamp-3 text-left">

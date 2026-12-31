@@ -81,6 +81,8 @@ app.get("*", async (c) => {
   const env = c.get("bindings"),
     path = c.req.path,
     search = new URL(c.req.url).search;
+  // Old event links must bypass both detail lookups and cached HTML.
+  if (/^\/deneyim\/[^/]+\/?$/i.test(path)) return c.redirect("/deneyim", 301);
   const { route, params } = resolvePage(path);
   if (env.DEMO_MODE === "1" && route.path === "*") {
     const asset = await env.ASSETS.fetch(c.req.raw);

@@ -19,7 +19,7 @@ export default function ExperienceCard({ exp, reservation = false }) {
             {[...new Set([exp.subtitle, ...(exp.tags || [])].filter(Boolean))].join(" · ")}
           </span>
           <h2 className="font-serif text-2xl md:text-3xl text-[#F2EFE9] font-bold leading-snug">
-            <a href={`/deneyim/${id}`} className="hover:text-[#bb9743]">{exp.title}</a>
+            {exp.title}
           </h2>
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-2 py-2.5 border-y border-[#bb9743]/15 text-[11px] text-[#b5ac98]">
