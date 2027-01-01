@@ -368,9 +368,9 @@ export default function YorumlarPage() {
         <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.06)_0%,transparent_70%)]" />
         <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.06)_0%,transparent_70%)]" />
         <Container className="relative z-10 max-w-5xl">
-          <SectionTitle 
+          <SectionTitle as="h1"
             title="Ziyaretçi Defteri & Yorumlar"
-            className="max-md:mb-6 md:mb-7! md:[&>h2]:text-[2rem] lg:[&>h2]:text-4xl md:[&>span]:text-xs md:[&>div]:mt-2"
+            className="max-md:mb-6 md:mb-7! md:[&>h1]:text-[2rem] lg:[&>h1]:text-4xl md:[&>span]:text-xs md:[&>div]:mt-2"
             subtitle="Sanat Mabedimizde İz Bırakan Misafirlerimizin Kaleminden"
             align="center"
           />
@@ -480,9 +480,9 @@ export default function YorumlarPage() {
       <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.06)_0%,transparent_70%)]" />
 
       <Container className="relative z-10 max-w-6xl">
-        <SectionTitle 
+        <SectionTitle as="h1"
           title="Ziyaretçi Defteri & Yorumlar"
-          className="max-md:mb-6 md:mb-7! md:[&>h2]:text-[2rem] lg:[&>h2]:text-4xl md:[&>span]:text-xs md:[&>div]:mt-2"
+          className="max-md:mb-6 md:mb-7! md:[&>h1]:text-[2rem] lg:[&>h1]:text-4xl md:[&>span]:text-xs md:[&>div]:mt-2"
           subtitle="Sanat Mabedimizde İz Bırakan Misafirlerimizin Kaleminden"
           align="center"
         />

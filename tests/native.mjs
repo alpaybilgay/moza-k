@@ -81,25 +81,21 @@ try {
         html.includes("<title>") &&
         html.includes('name="description"'),
     );
-    assert.ok(
-      html.includes('rel="canonical" href="' + base + path + '"'),
-      path,
-    );
-    assert.equal(html.includes("noindex, nofollow"), path.startsWith("/admin"));
+    if (!path.startsWith("/admin")) {
+      assert.ok(html.includes('rel="canonical" href="https://rhapsodosmozaik.com' + path + '"'), path);
+    } else {
+      assert.ok(!html.includes('rel="canonical"'), path);
+    }
+    assert.ok(html.includes("noindex, nofollow"), path);
+    assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow");
     assert.ok(!html.includes("/_next/"));
     if (path === "/") assert.ok(html.includes("og:image"));
   }
   assert.equal((await fetch(base + "/missing")).status, 404);
-  assert.ok(
-    (await (await fetch(base + "/robots.txt")).text()).includes(
-      "Disallow: /admin",
-    ),
-  );
-  const sitemap = await (await fetch(base + "/sitemap.xml")).text();
-  assert.ok(
-    sitemap.includes(base + "/rezervasyon") && !sitemap.includes("/admin"),
-  );
-  console.log("PASS SSR, canonical, noindex, OG, sitemap, robots, 404");
+  const robots = await (await fetch(base + "/robots.txt")).text();
+  assert.ok(!robots.includes("Sitemap:") && !robots.includes("Disallow: /admin"));
+  assert.equal((await fetch(base + "/sitemap.xml")).status, 404);
+  console.log("PASS SSR, canonical, local noindex, OG, robots and 404");
   await page.goto(base + "/");
   const grid = page.locator('[style*="grid-template-columns"]');
   await grid.waitFor();
@@ -288,7 +284,7 @@ try {
   );
   assert.equal(
     await page.locator("link[rel=canonical]").getAttribute("href"),
-    base + "/yorumlar",
+    "https://rhapsodosmozaik.com/yorumlar",
   );
   assert.deepEqual(errors, []);
   console.log(

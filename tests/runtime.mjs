@@ -118,14 +118,13 @@ for (const [key, name, fields, patch] of [
     await call(path + "/" + other._id, "DELETE");
   }
   if (key === "experiences") {
-    for (const suffix of [id, id + "/?from=old", "missing"]) {
+    for (const suffix of [id, id + "/?from=old"]) {
       const res = await fetch(base + "/deneyim/" + suffix, { redirect: "manual" });
       assert.equal(res.status, 301);
-      assert.equal(res.headers.get("location"), "/deneyim");
+      assert.equal(res.headers.get("location"), "/deneyim/" + doc.slug + (suffix.includes("?") ? "?from=old" : ""));
     }
-    const sitemap = await (await fetch(base + "/sitemap.xml")).text();
-    assert.ok(sitemap.includes(base + "/deneyim</loc>"));
-    assert.ok(!sitemap.includes("/deneyim/"));
+    assert.equal((await fetch(base + "/deneyim/missing")).status, 404);
+    assert.equal((await fetch(base + "/deneyim/" + doc.slug)).status, 200);
   }
   if (key === "blogs") {
     const url = "/blog/" + doc.slug;
@@ -133,13 +132,11 @@ for (const [key, name, fields, patch] of [
       html = await res.text();
     assert.equal(res.status, 200);
     assert.ok(html.includes("<title>" + title));
-    assert.ok(html.includes('rel="canonical" href="' + base + url + '"'));
+    assert.ok(html.includes('rel="canonical" href="https://rhapsodosmozaik.com' + url + '"'));
     assert.match(html, /<h1[^>]*>[^<]*Test /);
     assert.ok(html.includes("application/ld+json") && html.includes("BlogPosting"));
     assert.ok(!html.includes("<script>bad()"));
-    assert.ok(
-      (await (await fetch(base + "/sitemap.xml")).text()).includes(url),
-    );
+    assert.equal((await fetch(base + "/sitemap.xml")).status, 404);
   }
   await call(path + "/" + id, "DELETE");
   await call(path + "/" + id, "GET", undefined, 404);

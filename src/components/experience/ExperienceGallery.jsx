@@ -1,7 +1,8 @@
 import React, { useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { optimizedImage } from "../../lib/contentSeo.mjs";
 
-export default function ExperienceGallery({ title, image, images = [] }) {
+export default function ExperienceGallery({ title, image, images = [], priority = false }) {
   const gallery = useMemo(
     () => [...new Set([image, ...images].filter(Boolean))],
     [image, images],
@@ -46,12 +47,12 @@ export default function ExperienceGallery({ title, image, images = [] }) {
         {gallery.map((src, index) => (
           <div key={src} className="h-full w-full shrink-0">
             <img
-              src={src}
+              src={optimizedImage(src, 1000)}
               alt={`${title}${hasMultiple ? ` – Görsel ${index + 1}` : ""}`}
               className="w-full h-full object-cover"
               draggable="false"
-              loading={index === 0 ? "eager" : "lazy"}
-              fetchPriority={index === 0 ? "high" : "auto"}
+              loading={index === 0 && priority ? "eager" : "lazy"}
+              fetchPriority={index === 0 && priority ? "high" : "auto"}
               decoding="async"
             />
           </div>

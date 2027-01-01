@@ -2,6 +2,7 @@ import React from "react";
 
 export default function SectionTitle({
   title,
+  as: Heading = "h2",
   subtitle,
   align = "center", // left, center, right
   className = ""
@@ -20,9 +21,9 @@ export default function SectionTitle({
         </span>
       )}
       
-      <h2 className="font-serif text-3xl md:text-4xl lg:text-5xl text-[#F2EFE9] font-bold tracking-wide leading-tight">
+      <Heading className="font-serif text-3xl md:text-4xl lg:text-5xl text-[#F2EFE9] font-bold tracking-wide leading-tight">
         {title}
-      </h2>
+      </Heading>
       
       {/* Mosaic Decorative Line */}
       <div className="flex items-center gap-1 mt-4">

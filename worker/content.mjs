@@ -1,6 +1,9 @@
 import { isLocalReview } from "../src/lib/localReview.js";
 import { check, json, limit, sign } from "./security.mjs";
-import { slugify } from "../src/lib/slugify.js";
+import {
+  absoluteHttpUrl, calendarDate, cleanText, contentSlug, normalizeSlug, seoFields, siteUrl,
+} from "../src/lib/contentSeo.mjs";
+import { publication, publishedListing } from "./content-detail.mjs";
 import { sanitizeBlogContent } from "./blog-content.mjs";
 
 // Only new text submissions opt in. Older pending records and private images stay hidden.
@@ -8,21 +11,21 @@ const visibleReview = "(status='approved' OR (status='pending' AND json_extract(
 const definitions = {
   blogs: [
     "blog",
-    "published=1",
+    publication.blogs,
     "created DESC",
-    "title excerpt content image",
-    "category readTime published",
+    "title content image",
+    "excerpt category readTime published",
   ],
   press: [
     "pressItem",
-    "published=1",
+    publication.press,
     "json_extract(doc,'$.order') ASC NULLS LAST,featured DESC,created DESC,id",
     "title image",
-    "isPublished url linkLabel featured source excerpt order",
+    "isPublished url linkLabel featured source excerpt originalDescription sourceDate order",
   ],
   experiences: [
     "experience",
-    "json_extract(doc,'$.isPublished') IS NOT 0",
+    publication.experiences,
     "position,id",
     "title subtitle description duration capacity image",
     "images detailImage reservationImage tags features price order isPublished",
@@ -43,6 +46,8 @@ const date = () =>
     dateStyle: "long",
     timeZone: "Europe/Istanbul",
   });
+const dateInTurkey = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
 const validImage = (s) =>
   typeof s === "string" && /^(https?:\/\/|\/(?![/\\]))/i.test(s);
 export function withReplies(list) {
@@ -121,12 +126,12 @@ export async function crud(env, req, admin, kind, id) {
   const [singular, where, sort, required, optional] = definitions[kind];
   const db = env.DB;
   const method = req.method;
+  const supportsSeo = Object.hasOwn(publication, kind);
   if (method === "GET" && !id) {
+    if (!admin && supportsSeo) return json({ [kind]: await publishedListing(env, kind) });
     const list = await rows(
       db.prepare(
-        (!admin && kind === "blogs"
-          ? "SELECT json_remove(doc,'$.content') AS doc FROM "
-          : "SELECT doc FROM ") +
+        "SELECT doc FROM " +
           kind +
           " WHERE " +
           (admin ? "1" : where) +
@@ -250,10 +255,42 @@ export async function crud(env, req, admin, kind, id) {
       .every((k) => typeof doc[k] === "string" && doc[k].trim()),
   );
   if (kind === "settings") check(doc.value !== undefined);
-  if (["blogs", "press", "testimonials"].includes(kind)) doc.date ||= date();
-  if (kind === "blogs") {
-    doc.slug ||= slugify(doc.title);
-    check(doc.slug);
+  if (["press", "testimonials"].includes(kind)) doc.date ||= date();
+  if (supportsSeo) {
+    const before = previous && JSON.parse(previous.doc);
+    const oldSlug = before && contentSlug(kind, before);
+    if (Object.hasOwn(body, "slug")) check(typeof body.slug === "string" && body.slug.length <= 250);
+    const requestedSlug = body.slug?.trim();
+    if (requestedSlug && requestedSlug !== oldSlug) {
+      doc.slug = normalizeSlug(requestedSlug);
+      check(doc.slug, 400, "Geçerli bir URL adı girin.");
+    } else if (!oldSlug) {
+      const base = normalizeSlug(doc.title) || doc._id;
+      const reserved = await db.prepare("SELECT 1 FROM content_slugs WHERE kind=? AND slug=?")
+        .bind(kind, base).first();
+      doc.slug = reserved ? base.slice(0, 90).replace(/-+$/, "") + "-" + doc._id.slice(0, 8) : base;
+    }
+    for (const [field, maxLength] of Object.entries(seoFields)) {
+      if (!Object.hasOwn(body, field)) continue;
+      check(typeof body[field] === "string" && body[field].trim().length <= maxLength);
+      const value = cleanText(body[field]);
+      if (!value) delete doc[field];
+      else doc[field] = value;
+    }
+    if (doc.seoImage)
+      check(validImage(doc.seoImage) && absoluteHttpUrl(doc.seoImage, siteUrl), 400, "Geçerli bir paylaşım görseli adresi girin.");
+    if (kind === "experiences" && doc.isPublished === undefined) doc.isPublished = true;
+    if (kind === "blogs" && doc.published && !before?.published && !doc.publishedAt)
+      doc.publishedAt = now;
+    if (kind === "blogs" && Object.hasOwn(body, "date") && doc.date && doc.date !== before?.date) {
+      const normalized = calendarDate(doc.date);
+      check(normalized && normalized <= dateInTurkey(), 400, "Yayın tarihi için YYYY-AA-GG biçimini kullanın.");
+    }
+    if (kind === "press" && doc.sourceDate && doc.sourceDate !== before?.sourceDate) {
+      const normalized = calendarDate(doc.sourceDate);
+      check(normalized && normalized <= dateInTurkey(), 400, "Geçerli bir haber yayın tarihi girin.");
+      doc.sourceDate = normalized;
+    }
   }
   if (kind === "press") {
     doc.linkLabel = doc.linkLabel?.trim().slice(0, 120) || "";
@@ -295,6 +332,27 @@ export async function crud(env, req, admin, kind, id) {
     }
     doc.approved = doc.status === "approved";
     if (doc.approved) delete doc.visibleWhilePending;
+  }
+  if (supportsSeo) {
+    const before = previous && JSON.parse(previous.doc);
+    const changed = (field) => {
+      const oldValue = before?.[field];
+      const newValue = doc[field];
+      if (field === "isPublished" && kind === "experiences" && before)
+        return (oldValue !== false && oldValue !== 0) !== (newValue !== false && newValue !== 0);
+      return JSON.stringify(oldValue ?? "") !== JSON.stringify(newValue ?? "");
+    };
+    const visibleFields = kind === "blogs" ? ["title", "excerpt", "content", "image", "category", "readTime", "date"]
+      : kind === "press" ? ["title", "image", "source", "sourceDate", "originalDescription", "url", "linkLabel"]
+      : ["title", "subtitle", "description", "duration", "capacity", "image", "images", "detailImage", "tags", "features", "price"];
+    if (kind === "blogs" && before && visibleFields.some(changed)) doc.contentUpdatedAt = now;
+    else if (kind === "blogs" && before && !Object.hasOwn(before, "seoUpdatedAt") && before.updatedAt)
+      doc.contentUpdatedAt = before.updatedAt;
+    if (!before || [...visibleFields, "slug", "published", "isPublished", ...Object.keys(seoFields)].some(changed))
+      doc.seoUpdatedAt = now;
+    else
+      doc.seoUpdatedAt = Object.hasOwn(before, "seoUpdatedAt")
+        ? before.seoUpdatedAt : before.updatedAt || before.createdAt || null;
   }
   doc.updatedAt = now;
   const raw = JSON.stringify(doc);

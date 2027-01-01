@@ -2,15 +2,19 @@ import React from "react";
 import { Link } from "react-router";
 import { ArrowLeft, Clock, Calendar } from "lucide-react";
 import Container from "../../../components/common/Container";
+import { dateLabel, optimizedImage, publicationDate } from "../../../lib/contentSeo.mjs";
+import { blogModified } from "../../../lib/seo.mjs";
 import BlogContent from "../../../components/blog/BlogContent";
 
 export default function BlogPostPage({ item: post }) {
+  const published = publicationDate(post);
+  const updated = blogModified(post);
+  const showUpdated = updated && (!published || dateLabel(updated) !== dateLabel(published));
   return (
     <article className="bg-[#231f21] text-[#F2EFE9] min-h-screen py-8 md:py-14 relative overflow-hidden font-sans">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[760px] h-[520px] pointer-events-none bg-[radial-gradient(circle,rgba(187,151,67,0.12)_0%,transparent_70%)]" />
       <div className="absolute bottom-0 right-0 w-[520px] h-[520px] pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.07)_0%,transparent_70%)]" />
       
-      <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({"@context":"https://schema.org","@type":"BlogPosting",headline:post.title,image:post.image,datePublished:post.createdAt}).replaceAll("<","\\u003c")}} />
       <Container className="max-w-6xl relative z-10">
         {/* Back Link */}
         <Link 
@@ -29,10 +33,16 @@ export default function BlogPostPage({ item: post }) {
             <span className="w-1.5 h-1.5 bg-[#bb9743] rotate-45" />
             <span className="text-[#b5ac98] font-normal flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-[#bb9743]" />
-              {post.date}
+              {published ? <time dateTime={published}>{dateLabel(published)}</time> : post.date}
             </span>
             <span className="h-px w-8 sm:w-14 bg-[#bb9743]/45" />
           </div>
+
+          {showUpdated && (
+            <p className="mb-4 text-xs text-[#b5ac98]">
+              Güncelleme <time dateTime={updated}>{dateLabel(updated)}</time>
+            </p>
+          )}
 
           {/* Big Heading */}
           <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl text-[#bb9743] tracking-[0.04em] font-normal leading-[1.12] mb-6 drop-shadow-[0_5px_14px_rgba(0,0,0,0.45)]">
@@ -54,7 +64,9 @@ export default function BlogPostPage({ item: post }) {
         <div className="w-full max-w-5xl mx-auto aspect-[16/8] sm:aspect-[16/7] bg-[#181516] border border-[#bb9743]/20 rounded-[24px] md:rounded-[32px] shadow-[0_22px_60px_rgba(0,0,0,0.45)] overflow-hidden mb-10 md:mb-14 relative">
           <div className="absolute inset-0 bg-[radial-gradient(circle,rgba(187,151,67,0.08)_0%,transparent_68%)]" />
           <img 
-            src={post.image} 
+            src={optimizedImage(post.image, 1200)}
+            fetchPriority="high"
+            decoding="async"
             alt={post.title}
             className="w-full h-full object-contain p-3 sm:p-6 relative z-10"
           />

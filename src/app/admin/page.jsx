@@ -3,6 +3,8 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import ReviewSyncStatus from "../../components/admin/ReviewSyncStatus";
 import AdminLayout from "../../components/admin/AdminLayout";
+import SeoSettings, { readSeoForm } from "../../components/admin/SeoSettings";
+import { calendarDate, contentSlug, dateLabel, pressDescriptionMin, publicationDate } from "../../lib/contentSeo.mjs";
 import BlogContentEditor from "../../components/admin/BlogContentEditor";
 import HomeGalleryEditor from "../../components/admin/HomeGalleryEditor";
 import { 
@@ -739,6 +741,7 @@ export default function AdminDashboardPage() {
   const [isBlogModalOpen, setIsBlogModalOpen] = useState(false);
   const [editingBlogId, setEditingBlogId] = useState(null);
   const [blogForm, setBlogForm] = useState({
+    ...readSeoForm("blogs"),
     title: "",
     excerpt: "",
     content: "",
@@ -769,18 +772,15 @@ export default function AdminDashboardPage() {
   };
 
   const handleOpenBlogAdd = () => {
-    const months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
-    const now = new Date();
-    const dateStr = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
-
     setBlogForm({
+      ...readSeoForm("blogs"),
       title: "",
       excerpt: "",
       content: "",
       image: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&q=80&w=800",
       category: "Kültür & Sanat",
       readTime: "5 dk okuma",
-      date: dateStr,
+      date: "",
       published: true
     });
     setEditingBlogId(null);
@@ -789,13 +789,14 @@ export default function AdminDashboardPage() {
 
   const handleOpenBlogEdit = (b) => {
     setBlogForm({
+      ...readSeoForm("blogs", b),
       title: b.title,
       excerpt: b.excerpt,
       content: b.content || "",
       image: b.image,
       category: b.category,
       readTime: b.readTime,
-      date: b.date,
+      date: b.date || "",
       published: b.published !== false
     });
     setEditingBlogId(b._id);
@@ -862,6 +863,7 @@ export default function AdminDashboardPage() {
   const [isPressModalOpen, setIsPressModalOpen] = useState(false);
   const [editingPressId, setEditingPressId] = useState(null);
   const [pressForm, setPressForm] = useState({
+    ...readSeoForm("press"),
     title: "", order: "",
     image: "",
     url: "",
@@ -891,10 +893,14 @@ export default function AdminDashboardPage() {
 
   const handleOpenPressAdd = () => {
     setPressForm({
+      ...readSeoForm("press"),
       title: "", order: "",
       image: "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&q=80&w=800",
       url: "",
       linkLabel: "",
+      source: "",
+      sourceDate: "",
+      originalDescription: "",
       isPublished: true,
       featured: false
     });
@@ -904,11 +910,15 @@ export default function AdminDashboardPage() {
 
   const handleOpenPressEdit = (p) => {
     setPressForm({
+      ...readSeoForm("press", p),
       title: p.title,
       order: p.order ?? "",
       image: p.image,
       url: p.url === "#" ? "" : (p.url || ""),
       linkLabel: p.linkLabel || "",
+      source: p.source || "",
+      sourceDate: calendarDate(p.sourceDate) || "",
+      originalDescription: p.originalDescription || "",
       isPublished: p.isPublished !== false,
       featured: p.featured === true
     });
@@ -965,6 +975,7 @@ export default function AdminDashboardPage() {
   const [isExperienceModalOpen, setIsExperienceModalOpen] = useState(false);
   const [editingExperienceId, setEditingExperienceId] = useState(null);
   const [experienceForm, setExperienceForm] = useState({
+    ...readSeoForm("experiences"),
     title: "",
     subtitle: "",
     description: "",
@@ -1001,6 +1012,7 @@ export default function AdminDashboardPage() {
 
   const handleOpenExperienceAdd = () => {
     setExperienceForm({
+      ...readSeoForm("experiences"),
       title: "",
       subtitle: "",
       description: "",
@@ -1013,6 +1025,7 @@ export default function AdminDashboardPage() {
       tags: "",
       features: "",
       price: "Fiyat Sorunuz",
+      isPublished: true,
       order: experiences.length + 1
     });
     setEditingExperienceId(null);
@@ -1021,6 +1034,7 @@ export default function AdminDashboardPage() {
 
   const handleOpenExperienceEdit = (e) => {
     setExperienceForm({
+      ...readSeoForm("experiences", e),
       title: e.title,
       subtitle: e.subtitle,
       description: e.description,
@@ -1033,6 +1047,7 @@ export default function AdminDashboardPage() {
       tags: (e.tags || []).join(", "),
       features: (e.features || []).join("\n"),
       price: e.price || "Fiyat Sorunuz",
+      isPublished: e.isPublished !== false && e.isPublished !== 0,
       order: e.order || 0
     });
     setEditingExperienceId(e._id || e.id);
@@ -1446,7 +1461,7 @@ export default function AdminDashboardPage() {
                       </td>
                       <td className="py-3 font-semibold text-stone-200 max-w-xs truncate">{b.title}</td>
                       <td className="py-3 text-stone-400">{b.category}</td>
-                      <td className="py-3 text-stone-400 font-mono text-[11px]">{b.date}</td>
+                      <td className="py-3 text-stone-400 font-mono text-[11px]">{publicationDate(b) ? dateLabel(publicationDate(b)) : b.date}</td>
                       <td className="py-3">
                         <span className={`px-2 py-0.5 rounded-none text-xs uppercase tracking-wide font-bold border ${
                           b.published 
@@ -1705,11 +1720,10 @@ export default function AdminDashboardPage() {
                 <label className="text-xs sm:text-sm tracking-wider text-stone-300 uppercase font-bold">Yazı Tarihi</label>
                 <input 
                   type="text" 
-                  required
                   value={blogForm.date}
+                  placeholder="Örn. 2026-12-19 (boşsa ilk yayın tarihi)"
                   onChange={(e) => setBlogForm({ ...blogForm, date: e.target.value })}
                   className="w-full bg-slate-950 border border-stone-850 text-stone-200 p-2.5 text-xs outline-none focus:border-amber-500/50 rounded-lg font-sans"
-                  placeholder="Tarih"
                 />
               </div>
 
@@ -1752,6 +1766,10 @@ export default function AdminDashboardPage() {
                 />
                 <label htmlFor="blogPublished" className="text-xs text-stone-300 select-none cursor-pointer">Hemen Yayınla (Yayında Olsun)</label>
               </div>
+
+              <SeoSettings kind="blogs" form={blogForm} setForm={setBlogForm}
+                savedSlug={editingBlogId && contentSlug("blogs", blogs.find((row) => (row._id || row.id) === editingBlogId) || {})}
+                ImagePicker={ImagePicker} />
 
               <div className="flex justify-end gap-3 mt-4 border-t border-stone-850 pt-4">
                 <button 
@@ -1862,6 +1880,32 @@ export default function AdminDashboardPage() {
                   <label htmlFor="pressFeatured" className="text-xs text-stone-300 select-none cursor-pointer">Öne Çıkan Haber</label>
                 </div>
               </div>
+
+              <fieldset className="grid gap-3 rounded-xl border border-stone-800 p-4 text-sm text-stone-300">
+                <legend className="px-1 font-bold text-[#dcb35c]">Basın detay sayfası</legend>
+                <p className="text-xs text-stone-400">
+                  Yayın kuruluşu, haber tarihi, kaynak bağlantısı, görsel ve en az {pressDescriptionMin} karakter özgün açıklama girildiğinde detay sayfası açılır. Haberin metnini kopyalamayın.
+                </p>
+                <label className="grid gap-1">
+                  Yayın kuruluşu
+                  <input className="rounded-lg border border-stone-800 bg-slate-950 px-3 py-2"
+                    value={pressForm.source} onChange={(event) => setPressForm({ ...pressForm, source: event.target.value })} />
+                </label>
+                <label className="grid gap-1">
+                  Haberin yayın tarihi
+                  <input type="date" className="min-w-0 rounded-lg border border-stone-800 bg-slate-950 px-3 py-2"
+                    value={pressForm.sourceDate} onChange={(event) => setPressForm({ ...pressForm, sourceDate: event.target.value })} />
+                </label>
+                <label className="grid gap-1">
+                  Özgün açıklama
+                  <textarea className="rounded-lg border border-stone-800 bg-slate-950 px-3 py-2" rows={4}
+                    value={pressForm.originalDescription} onChange={(event) => setPressForm({ ...pressForm, originalDescription: event.target.value })} />
+                </label>
+              </fieldset>
+
+              <SeoSettings kind="press" form={pressForm} setForm={setPressForm}
+                savedSlug={editingPressId && contentSlug("press", press.find((row) => (row._id || row.id) === editingPressId) || {})}
+                ImagePicker={ImagePicker} />
 
               <div className="flex justify-end gap-3 mt-4 border-t border-stone-850 pt-4">
                 <button 
@@ -2039,6 +2083,16 @@ export default function AdminDashboardPage() {
                 values={experienceForm.images}
                 onChange={(urls) => setExperienceForm({ ...experienceForm, images: urls })}
               />
+
+              <label className="flex items-center gap-2 text-sm text-stone-300">
+                <input type="checkbox" checked={experienceForm.isPublished}
+                  onChange={(event) => setExperienceForm({ ...experienceForm, isPublished: event.target.checked })} />
+                Yayında olsun
+              </label>
+
+              <SeoSettings kind="experiences" form={experienceForm} setForm={setExperienceForm}
+                savedSlug={editingExperienceId && contentSlug("experiences", experiences.find((row) => (row._id || row.id) === editingExperienceId) || {})}
+                ImagePicker={ImagePicker} />
 
               <div className="flex justify-end gap-3 mt-4 border-t border-stone-850 pt-4">
                 <button 

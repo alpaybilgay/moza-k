@@ -51,6 +51,11 @@ execute(
   `INSERT INTO media(key,url,mime,bytes,created,owner,storage)
   VALUES ('reviews/fixture.png','/api/media/reviews/fixture.png','image/png',10,'2026-12-16',NULL,'private')`,
 );
+execute(
+  source,
+  `INSERT INTO blogs(doc) VALUES ('{"_id":"backup-blog","slug":"eski-adres","published":true}');
+   UPDATE blogs SET doc=json_set(doc,'$.slug','yeni-adres') WHERE id='backup-blog'`,
+);
 d1("export", source, "--output", backup);
 const checksum = createHash("sha256")
   .update(readFileSync(backup))
@@ -66,6 +71,10 @@ assert.deepEqual(execute(target, "SELECT storage FROM media"), [
   { storage: "private" },
 ]);
 assert.deepEqual(execute(target, "PRAGMA foreign_key_check"), []);
+assert.deepEqual(execute(target, "SELECT slug FROM content_slugs WHERE content_id='backup-blog' ORDER BY slug"), [
+  { slug: "eski-adres" },
+  { slug: "yeni-adres" },
+]);
 execute(
   target,
   `INSERT INTO visits(doc)

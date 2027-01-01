@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { business } from "../../lib/business.mjs";
 import { MapPin, ExternalLink } from "lucide-react";
 
 const place = "Rhapsodos%20Mozaik%20%C3%87anakkale";
@@ -45,7 +46,7 @@ export default function LocationMap({ className }) {
           <div>
             <p className="font-serif text-2xl font-bold text-[#F2EFE9] sm:text-3xl">Rhapsodos Mozaik</p>
             <p className="mt-2 text-sm leading-relaxed text-stone-200">
-              Kemalpaşa Mah. Yeni Havra Sok. No: 10<br />Merkez/Çanakkale
+              {business.streetAddress}<br />{business.locality}
             </p>
           </div>
           <div role="status" className="flex flex-col justify-center min-h-11 gap-2 text-sm text-[#dcb35c]">
@@ -67,7 +68,7 @@ export default function LocationMap({ className }) {
         />
       )}
       {ready && !active && activate}
-      <a href={`https://maps.google.com/?q=${place}`} target="_blank" rel="noreferrer"
+      <a href={business.maps} target="_blank" rel="noreferrer"
         className="absolute bottom-5 right-1/2 translate-x-1/2 sm:right-5 sm:translate-x-0 inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[#bb9743] bg-[#231f21]/90 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#dcb35c] shadow-md hover:text-[#F2EFE9]">
         Google Haritalarda Aç <ExternalLink className="size-4" aria-hidden="true" />
       </a>

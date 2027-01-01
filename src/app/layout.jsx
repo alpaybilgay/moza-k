@@ -3,12 +3,6 @@ import Footer from "../components/layout/Footer";
 import WhatsAppButton from "../components/common/WhatsAppButton";
 import PageTracker from "../components/common/PageTracker";
 
-export const metadata = {
-  title: "Rhapsodos Mozaik | Çanakkale Antik Troya Mozaik Sanatı",
-  description:
-    "Çanakkale’de bulunan Rhapsodos Mozaik Atölyesi, Troya efsanelerinin destanlar ve tragedyaların izinde mozaik portrelerle anlatıldığı eşsiz bir sanat atölyesidir.",
-};
-
 export default function RootLayout({ children, workshopTitle }) {
   return (
     <>

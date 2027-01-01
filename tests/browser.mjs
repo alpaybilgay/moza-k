@@ -53,7 +53,15 @@ try {
       await click("Galeriden Seç");
       await page.locator("form button img").first().click();
     }
-    if (kind === "press") await page.getByLabel("Sıra (1").fill("2");
+    if (kind === "press") {
+      await page.getByLabel("Sıra (1").fill("2");
+      await page.getByLabel("Haber Adresi (URL)").fill("https://example.com/haber");
+      await page.getByLabel("Yayın kuruluşu").fill("Örnek Yayın");
+      await page.getByLabel("Haberin yayın tarihi").fill("2026-01-02");
+      await page.getByLabel("Özgün açıklama").fill(
+        "Çanakkale’deki sergiye ayrılan bu haber, Rhapsodos Mozaik’in Troya anlatısını ve taşlarla çalışma deneyimini okurlarla buluşturuyor. Haberin bağlantısı basın arşivinde yer alıyor.",
+      );
+    }
     const save = async (method) => {
       const result = page.waitForResponse(
         (r) =>
@@ -87,16 +95,23 @@ try {
     await page
       .getByPlaceholder(placeholder, { exact: true })
       .fill(title + " updated");
+    const manualTitle = "Arama sonucu " + title;
+    const settings = page.locator("form details").filter({ hasText: "SEO ayarları" });
+    await settings.locator("summary").click();
+    await settings.getByLabel("SEO başlığı").fill(manualTitle);
+    await settings.getByText(manualTitle, { exact: true }).waitFor();
+    await settings.getByRole("button", { name: "Otomatik SEO değerlerine dön" }).click();
+    assert.equal(await settings.getByLabel("SEO başlığı").inputValue(), "");
+    await settings.getByLabel("SEO başlığı").fill(manualTitle);
     await save("PATCH");
     await row
       .getByText(title + " updated", { exact: true })
       .first()
       .waitFor();
-    if (kind !== "press") {
-      const path =
-        kind === "blogs"
-          ? "/blog/" + data.blog.slug
-          : "/deneyim/" + data.experience._id;
+    {
+      const path = kind === "blogs" ? "/blog/" + data.blog.slug
+        : kind === "press" ? "/basinda/" + data.pressItem.slug
+        : "/deneyim/" + data.experience.slug;
       const detail = await browser.newPage();
       await detail.route("**/*", (r) =>
         new URL(r.request().url()).origin === base ? r.continue() : r.abort(),
@@ -109,14 +124,12 @@ try {
         await detail.setViewportSize({ width, height });
         await detail.goto(base + path);
         await detail
-          .locator(kind === "blogs" ? "h1" : "article h2")
+          .locator("main h1")
           .filter({ hasText: title })
           .waitFor({ timeout: 5000 });
-        if (kind === "experiences") {
-          assert.equal(detail.url(), base + "/deneyim");
-          assert.equal(await detail.locator('a[href^="/deneyim/"]').count(), 0);
-          assert.ok(await detail.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-        }
+        assert.equal(detail.url(), base + path);
+        assert.equal(await detail.title(), manualTitle);
+        assert.ok(await detail.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await detail.screenshot({
           path: "visual/details/" + width + "-" + kind + ".png",
           fullPage: true,

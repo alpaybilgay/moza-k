@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { business } from "../../lib/business.mjs";
 import { 
   Compass, 
   Phone, 
@@ -62,14 +63,14 @@ export default function RezervasyonPage({ workshopTitle }) {
 
           {/* Short, direct narrative warning */}
           <div className="flex flex-col gap-2 relative z-10">
-            <h3 className="font-serif text-lg sm:text-xl text-[#bb9743] font-bold tracking-wide uppercase">
+            <h1 className="font-serif text-lg sm:text-xl text-[#bb9743] font-bold tracking-wide uppercase">
               Randevulu Ziyaret Zorunludur
-            </h3>
+            </h1>
           </div>
 
           <div className="relative z-10 flex w-full flex-col gap-6">
-            <h1 className="font-serif text-2xl sm:text-3xl text-[#bb9743] font-bold">Sunduğumuz Etkinlikler</h1>
-            {experiences.map(exp => <ExperienceCard key={exp._id || exp.id} exp={exp} reservation />)}
+            <h2 className="font-serif text-2xl sm:text-3xl text-[#bb9743] font-bold">Sunduğumuz Etkinlikler</h2>
+            {experiences.map((exp, index) => <ExperienceCard priority={index === 0} key={exp._id || exp.id} exp={exp} reservation />)}
           </div>
 
           {/* Quick Direct Actions - Horizontal on desktop, vertical on mobile */}
@@ -88,7 +89,7 @@ export default function RezervasyonPage({ workshopTitle }) {
 
             {/* Secondary Call Action */}
             <a 
-              href="tel:+905306010639"
+              href={"tel:" + business.phone}
               className="w-full sm:w-auto px-8 py-3.5 border-2 border-[#bb9743] hover:bg-[#bb9743]/10 text-[#bb9743] hover:text-[#dcb35c] font-sans text-xs font-bold tracking-[0.18em] uppercase flex items-center justify-center gap-2.5 rounded-full transition-all duration-300 shadow-md cursor-pointer"
             >
               <Phone className="w-4 h-4" />
@@ -102,11 +103,11 @@ export default function RezervasyonPage({ workshopTitle }) {
             <div className="flex flex-col gap-2 items-center">
               <div className="flex items-center gap-2.5">
                 <MapPin className="w-4 h-4 text-[#bb9743]/60 shrink-0" />
-                <span>Yeni Havra Sokak No: 10, Merkez/Çanakkale</span>
+                <span>{business.streetAddress}, {business.locality}</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 text-[#bb9743]/60 shrink-0" />
-                <span>Rezervasyon Saatleri: Her gün 10:00 - 20:00 arası</span>
+                <span>Uygun gün ve saati telefon veya WhatsApp üzerinden öğrenebilirsiniz.</span>
               </div>
             </div>
 

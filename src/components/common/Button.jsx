@@ -24,7 +24,7 @@ export default function Button({
 
   if (href) {
     return (
-      <Link to={href} reloadDocument={/^\/(blog|deneyim)\//.test(href)} className={combinedStyles} {...props}>
+      <Link to={href} reloadDocument={/^\/(blog|basinda|deneyim)\//.test(href)} className={combinedStyles} {...props}>
         {children}
       </Link>
     );

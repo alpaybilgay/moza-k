@@ -1,4 +1,5 @@
 import React from "react";
+import { business } from "../../lib/business.mjs";
 import { Link } from "react-router";
 import { useLocation } from "react-router";
 import { Mail, Phone, MapPin } from "lucide-react";
@@ -41,9 +42,9 @@ export default function Footer() {
 
           {/* Quick Links */}
           <div className="flex flex-col gap-4">
-            <h3 className="font-serif text-[#bb9743] uppercase tracking-widest text-sm font-semibold border-b border-[#2c282a] pb-2">
+            <h2 className="font-serif text-[#bb9743] uppercase tracking-widest text-sm font-semibold border-b border-[#2c282a] pb-2">
               Kategoriler
-            </h3>
+            </h2>
             <ul className="flex flex-col gap-2.5 text-sm font-light text-[#b5ac98]">
               <li>
                 <Link to="/hakkinda" className="hover:text-[#bb9743] transition-colors">
@@ -80,20 +81,20 @@ export default function Footer() {
 
           {/* Contact Details */}
           <div className="flex flex-col gap-4">
-            <h3 className="font-serif text-[#bb9743] uppercase tracking-widest text-sm font-semibold border-b border-[#2c282a] pb-2">
+            <h2 className="font-serif text-[#bb9743] uppercase tracking-widest text-sm font-semibold border-b border-[#2c282a] pb-2">
               İletişim
-            </h3>
+            </h2>
             <ul className="flex flex-col gap-3 text-sm font-light text-[#b5ac98]">
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-[#bb9743] shrink-0 mt-0.5" />
                 <span className="leading-snug">
-                  İsmet Paşa Mah. Yeni Havra Sok. No: 10 Merkez/Çanakkale
+                  {business.streetAddress}, {business.locality}
                 </span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-[#bb9743] shrink-0" />
-                <a href="tel:+905306010639" className="hover:text-[#bb9743] transition-colors">
-                  +90 530 601 0639
+                <a href={"tel:" + business.phone} className="hover:text-[#bb9743] transition-colors">
+                  {business.displayPhone}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
@@ -107,9 +108,9 @@ export default function Footer() {
 
           {/* Working Hours & Socials */}
           <div className="flex flex-col gap-4">
-            <h3 className="font-serif text-[#bb9743] uppercase tracking-widest text-sm font-semibold border-b border-[#2c282a] pb-2">
+            <h2 className="font-serif text-[#bb9743] uppercase tracking-widest text-sm font-semibold border-b border-[#2c282a] pb-2">
               Ziyaret Bilgisi
-            </h3>
+            </h2>
             <p className="text-sm font-light text-[#b5ac98] leading-relaxed">
               Atölyemiz Çanakkale tarihi kent merkezindedir. <br />
               <span className="text-xs text-[#bb9743]/80 font-medium">* Sergi ve atölye ziyaretleri rezervasyona tabidir.</span>
@@ -118,7 +119,7 @@ export default function Footer() {
             {/* Social Media Link Icons */}
             <div className="flex items-center gap-4 mt-2">
               <a
-                href="https://www.instagram.com/rhapsodosmozaik/"
+                href={business.instagram}
                 target="_blank"
                 rel="noreferrer"
                 className="w-8 h-8 rounded-full border border-stone-850 hover:border-[#bb9743]/50 flex items-center justify-center text-stone-400 hover:text-[#bb9743] transition-all duration-300 bg-stone-900/40 hover:shadow-[0_0_8px_rgba(187,151,67,0.2)]"
@@ -131,7 +132,7 @@ export default function Footer() {
                 </svg>
               </a>
               <a
-                href="https://www.facebook.com/RhapsodosMozaik/"
+                href={business.facebook}
                 target="_blank"
                 rel="noreferrer"
                 className="w-8 h-8 rounded-full border border-stone-850 hover:border-[#bb9743]/50 flex items-center justify-center text-stone-400 hover:text-[#bb9743] transition-all duration-300 bg-stone-900/40 hover:shadow-[0_0_8px_rgba(187,151,67,0.2)]"
@@ -142,7 +143,7 @@ export default function Footer() {
                 </svg>
               </a>
               <a
-                href="https://twitter.com/rhapsodosmozaik"
+                href={business.twitter}
                 target="_blank"
                 rel="noreferrer"
                 className="w-8 h-8 rounded-full border border-stone-850 hover:border-[#bb9743]/50 flex items-center justify-center text-stone-400 hover:text-[#bb9743] transition-all duration-300 bg-stone-900/40 hover:shadow-[0_0_8px_rgba(187,151,67,0.2)]"

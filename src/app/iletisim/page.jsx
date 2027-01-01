@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { business } from "../../lib/business.mjs";
 import { Mail, Phone, MapPin, Clock, Send, ShieldCheck } from "lucide-react";
 import LocationMap from "../../components/common/LocationMap";
 import Container from "../../components/common/Container";
@@ -42,7 +43,7 @@ export default function IletisimPage() {
       <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.06)_0%,transparent_70%)]" />
 
       <Container className="relative z-10">
-        <SectionTitle 
+        <SectionTitle as="h1"
           title="İletişim & Konum" 
           subtitle="Bizimle İletişime Geçin"
           align="center"
@@ -54,7 +55,7 @@ export default function IletisimPage() {
           {/* Info Details Section (cols-5) */}
           <div className="lg:col-span-5 flex flex-col gap-8 w-full">
             <div className="flex flex-col gap-3 text-left">
-              <h3 className="font-serif text-2xl sm:text-3xl text-[#bb9743] tracking-wider font-bold">Atölye & Sergi Evi</h3>
+              <h2 className="font-serif text-2xl sm:text-3xl text-[#bb9743] tracking-wider font-bold">Atölye & Sergi Evi</h2>
               <p className="text-stone-200 text-base leading-relaxed font-normal">
                 Çanakkale&apos;nin tarihi kent merkezinde yer almaktayız. Sergi gezilerimiz ve atölye çalışmalarımız randevu sistemiyle yapıldığından, gelmeden önce rezervasyon yaptırmanızı rica ederiz.
               </p>
@@ -66,9 +67,9 @@ export default function IletisimPage() {
                   <MapPin className="w-5 h-5 text-[#bb9743]" />
                 </div>
                 <div>
-                  <h4 className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-0.5">Adres</h4>
+                  <p className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-0.5">Adres</p>
                   <span className="text-stone-200 leading-relaxed block">
-                    Kemalpaşa Mah. Yeni Havra Sok. No: 10 Merkez/Çanakkale
+                    {business.streetAddress}, {business.locality}
                   </span>
                 </div>
               </li>
@@ -78,9 +79,9 @@ export default function IletisimPage() {
                   <Phone className="w-5 h-5 text-[#bb9743]" />
                 </div>
                 <div>
-                  <h4 className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-0.5">Telefon</h4>
-                  <a href="tel:+905306010639" className="text-stone-200 hover:text-[#dcb35c] transition-colors leading-relaxed font-bold block">
-                    +90 530 601 0639
+                  <p className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-0.5">Telefon</p>
+                  <a href={"tel:" + business.phone} className="text-stone-200 hover:text-[#dcb35c] transition-colors leading-relaxed font-bold block">
+                    {business.displayPhone}
                   </a>
                 </div>
               </li>
@@ -90,7 +91,7 @@ export default function IletisimPage() {
                   <Mail className="w-5 h-5 text-[#bb9743]" />
                 </div>
                 <div>
-                  <h4 className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-0.5">E-Posta</h4>
+                  <p className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-0.5">E-Posta</p>
                   <a href="mailto:rhapsodosmozaik@gmail.com" className="text-stone-200 hover:text-[#dcb35c] transition-colors leading-relaxed font-medium block">
                     rhapsodosmozaik@gmail.com
                   </a>
@@ -102,12 +103,12 @@ export default function IletisimPage() {
                   <Clock className="w-5 h-5 text-[#bb9743]" />
                 </div>
                 <div>
-                  <h4 className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-0.5">Ziyaret Saatleri</h4>
+                  <p className="font-serif text-[#bb9743] uppercase tracking-widest text-xs sm:text-sm font-bold mb-0.5">Ziyaret Bilgisi</p>
                   <span className="text-stone-200 leading-relaxed block">
-                    Salı - Pazar: 10:00 - 19:00
+                    Sergi ve atölye ziyaretleri randevuyla yapılır.
                   </span>
                   <span className="text-xs text-[#bb9743] font-bold mt-1 block">
-                    * Sergi gezisi ve atölye randevuları rezervasyona tabidir.
+                    <a href="/rezervasyon" className="underline">Sergi ve atölye rezervasyonu</a>
                   </span>
                 </div>
               </li>
@@ -138,9 +139,9 @@ export default function IletisimPage() {
           <div className="absolute top-3 left-3 w-4 h-4 border-t border-l border-[#bb9743]/15 pointer-events-none rounded-tl-md" />
           <div className="absolute top-3 right-3 w-4 h-4 border-t border-r border-[#bb9743]/15 pointer-events-none rounded-tr-md" />
 
-          <h3 className="font-serif text-xl sm:text-2xl text-stone-150 border-b border-stone-850 pb-3 mb-5 font-bold">
+          <h2 className="font-serif text-xl sm:text-2xl text-stone-150 border-b border-stone-850 pb-3 mb-5 font-bold">
             E-Posta Gönderin
-          </h3>
+          </h2>
 
           <p className="text-stone-300 text-sm mb-6 leading-relaxed font-normal">
             Bize doğrudan e-posta göndermek isterseniz aşağıdaki formu doldurabilirsiniz. Formu gönderdiğinizde mail uygulamanız otomatik olarak açılacaktır.

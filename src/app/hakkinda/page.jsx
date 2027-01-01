@@ -4,11 +4,6 @@ import SectionTitle from "../../components/common/SectionTitle";
 import Button from "../../components/common/Button";
 import HighlightBlock from "../../components/common/HighlightBlock";
 
-export const metadata = {
-  title: "Hakkımızda | Rhapsodos Mozaik Çanakkale",
-  description: "Rhapsodos Mozaik Atölyesi ve kurucusu Emine Özkaya Daloğlu'nun hikayesi. Taşlarla anlatılan antik Troya destanının ve Homeros'un izinde sanatsal yolculuk.",
-};
-
 export default function HakkindaPage() {
   return (
     <div className="bg-[#231f21] text-[#F2EFE9] py-8 md:py-12 relative overflow-hidden">
@@ -18,7 +13,7 @@ export default function HakkindaPage() {
       <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(140,107,36,0.06)_0%,transparent_70%)]" />
 
       <Container className="max-w-7xl relative z-10">
-        <SectionTitle 
+        <SectionTitle as="h1"
           title="Rhapsodos Mozaik Hakkında" 
           align="center"
         />

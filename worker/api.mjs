@@ -77,9 +77,10 @@ export async function api(req, env) {
       ? await reviewFeed(env, await syncedReviews(env.DB, kind.split("-")[0]))
       : await crud(env, req, admin, kind, id);
   } catch (e) {
+    const slugConflict = /SEO slug already reserved|UNIQUE constraint failed: blogs\.slug/.test(e.message);
     const status =
       e.status ||
-      (/UNIQUE constraint/.test(e.message)
+      (slugConflict || /UNIQUE constraint/.test(e.message)
         ? 409
         : e instanceof SyntaxError || e instanceof TypeError
           ? 400
@@ -91,7 +92,7 @@ export async function api(req, env) {
         new URL(req.url).pathname.split("/")[2],
       );
     return Response.json(
-      { success: false, error: e.status ? e.message : "İşlem tamamlanamadı." },
+      { success: false, error: slugConflict ? "Bu URL adı başka bir içerik için ayrılmış." : e.status ? e.message : "İşlem tamamlanamadı." },
       { status, headers: { "Cache-Control": "no-store" } },
     );
   }

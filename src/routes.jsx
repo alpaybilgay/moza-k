@@ -1,115 +1,116 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { matchRoutes, useLocation, useRoutes } from "react-router";
-import RootLayout, { metadata as base } from "./app/layout";
-import Home, { metadata as home } from "./app/page";
-import About, { metadata as about } from "./app/hakkinda/page";
+import RootLayout from "./app/layout";
+import Home from "./app/page";
+import About from "./app/hakkinda/page";
 import Blog from "./app/blog/page";
 import Article from "./app/blog/[slug]/page";
 import Experiences from "./app/deneyim/page";
 import Press from "./app/basinda/page";
+import { ExperienceDetail, PressDetail } from "./components/common/ContentDetail";
 import Contact from "./app/iletisim/page";
 import Reviews from "./app/yorumlar/page";
 import Reservation from "./app/rezervasyon/page";
-import AdminLayout, { metadata as admin } from "./app/admin/layout";
+import AdminLayout from "./app/admin/layout";
 import Login from "./app/admin/login/page";
 import Dashboard from "./app/admin/page";
+import { articleText } from "./lib/contentSeo.mjs";
+import { pageMetadata, scriptJson } from "./lib/seo.mjs";
 
 const pages = [
-  { path: "/", Component: Home, metadata: home },
-  { path: "/hakkinda", Component: About, metadata: about },
-  { path: "/blog", Component: Blog },
+  { path: "/", Component: Home },
+  { path: "/hakkinda", Component: About },
+  { path: "/blog", Component: Blog, listing: "blogs" },
   { path: "/blog/:slug", Component: Article, kind: "blogs" },
-  { path: "/deneyim", Component: Experiences },
-  { path: "/basinda", Component: Press },
+  { path: "/deneyim", Component: Experiences, listing: "experiences" },
+  { path: "/deneyim/:slug", Component: ExperienceDetail, kind: "experiences" },
+  { path: "/basinda", Component: Press, listing: "press" },
+  { path: "/basinda/:slug", Component: PressDetail, kind: "press" },
   { path: "/iletisim", Component: Contact },
   { path: "/rezervasyon", Component: Reservation },
   { path: "/yorumlar", Component: Reviews },
-  { path: "/admin/login", Component: Login, metadata: admin },
-  { path: "/admin", Component: Dashboard, metadata: admin },
+  { path: "/admin/login", Component: Login },
+  { path: "/admin", Component: Dashboard },
   { path: "*", Component: Missing },
 ];
 function Missing() {
-  return <h1>404</h1>;
+  return (
+    <section className="mx-auto max-w-4xl px-6 py-24 text-center">
+      <h1 className="font-serif text-4xl text-[#dcb35c]">Sayfa bulunamadı</h1>
+      <a className="mt-6 inline-block underline" href="/">Ana sayfaya dön</a>
+    </section>
+  );
 }
+
 export const resolvePage = (path) => matchRoutes(pages, path).at(-1);
-export function openGraphTags(og) {
-  if (!og) return {};
-  const image = og.images[0];
-  return {
-    title: og.title,
-    description: og.description,
-    locale: og.locale,
-    type: og.type,
-    image: image.url,
-    "image:width": image.width,
-    "image:height": image.height,
-    "image:alt": image.alt,
-  };
-}
-export function pageMeta(path, item, site) {
+
+export function pageMeta(path, item, hidden) {
   const { route } = resolvePage(path);
-  let meta = route.metadata || base;
-  if (route.kind && item)
-    meta = {
-      title:
-        route.kind === "blogs"
-          ? item.title + " | Rhapsodos Mozaik"
-          : item.title,
-      description: item.excerpt || item.subtitle,
-    };
-  const missing = route.path === "*" || (route.kind && !item);
-  return {
-    ...meta,
-    missing,
-    canonical: site + path,
-    hidden: !!meta.robots || missing,
-  };
+  return pageMetadata({
+    path: route.path, kind: route.kind, item, hidden,
+    missing: route.path === "*" || Boolean(route.kind && !item),
+    bodyText: route.kind === "blogs" && item && !item.excerpt ? articleText(item.content) : "",
+  });
 }
-export function App({ item, site, workshop, demo = false }) {
+
+function syncHead(meta) {
+  document.title = meta.title;
+  document.head.querySelectorAll("[data-page-seo]").forEach((node) => node.remove());
+  const fragment = document.createDocumentFragment();
+  for (const [attribute, tags] of [["name", meta.names], ["property", meta.properties]]) {
+    for (const [key, value] of Object.entries(tags)) {
+      const node = document.createElement("meta");
+      node.setAttribute("data-page-seo", "");
+      node.setAttribute(attribute, key);
+      node.content = value;
+      fragment.append(node);
+    }
+  }
+  if (meta.canonical) {
+    const node = document.createElement("link");
+    node.setAttribute("data-page-seo", "");
+    node.rel = "canonical";
+    node.href = meta.canonical;
+    fragment.append(node);
+  }
+  if (meta.structured) {
+    const node = document.createElement("script");
+    node.setAttribute("data-page-seo", "");
+    node.type = "application/ld+json";
+    node.textContent = scriptJson(meta.structured);
+    fragment.append(node);
+  }
+  document.head.append(fragment);
+}
+
+export function App({ dataPath, item, listing, workshop, hidden = false }) {
   const { pathname, search } = useLocation();
+  const initialRoute = pathname === dataPath;
+  const activeItem = initialRoute ? item : null;
   const workshopTitle =
     pathname === "/rezervasyon" &&
     workshop?.id === new URLSearchParams(search).get("atolye")
       ? workshop?.title
       : undefined;
-  const meta = pageMeta(pathname, item, site);
-  if (demo) meta.hidden = true;
+  const meta = useMemo(() => pageMeta(pathname, activeItem, hidden), [pathname, activeItem, hidden]);
   const page = useRoutes(
     pages.map(({ path, Component, kind }) => ({
       path,
       element:
-        kind && !item ? (
+        kind && !activeItem ? (
           <Missing />
         ) : (
-          <Component item={item} workshopTitle={workshopTitle} />
+          <Component key={path} item={activeItem} initialItems={initialRoute ? listing : undefined} workshopTitle={workshopTitle} />
         ),
     })),
   );
   useEffect(() => {
-    document.title = meta.title;
-    document.querySelector("meta[name=description]").content = meta.description;
-    document.querySelector("link[rel=canonical]").href = meta.canonical;
-    document.querySelector("meta[name=robots]").content = meta.hidden
-      ? "noindex, nofollow"
-      : "index, follow";
-    document
-      .querySelectorAll('meta[property^="og:"]')
-      .forEach((node) => node.remove());
-    for (const [key, value] of Object.entries(openGraphTags(meta.openGraph))) {
-      const node = document.createElement("meta");
-      node.setAttribute("property", "og:" + key);
-      node.content = value;
-      document.head.append(node);
-    }
+    // SSR has already populated the initial head, including on back/forward.
+    if (!initialRoute || document.title !== meta.title ||
+      document.head.querySelector("link[rel=canonical]")?.getAttribute("href") !== meta.canonical)
+      syncHead(meta);
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [
-    pathname,
-    meta.title,
-    meta.description,
-    meta.canonical,
-    meta.hidden,
-    meta.openGraph,
-  ]);
+  }, [pathname, meta, initialRoute]);
   return (
     <RootLayout workshopTitle={workshopTitle}>
       {pathname.startsWith("/admin") ? <AdminLayout>{page}</AdminLayout> : page}

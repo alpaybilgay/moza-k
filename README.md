@@ -63,3 +63,5 @@ GitHub Actions push ve pull request'te Node 24 ile kurulum, lint, build, aktarı
 - [Geçiş raporu ve ölçümler](CLOUDFLARE_MIGRATION_PLAN.md)
 - [Hesap, veritabanı, mevcut R2, yayın ve geri dönüş](CLOUDFLARE_DEPLOYMENT.md)
 - [42 ekranın karşılaştırma sonuçları](tests/visual-results.json)
+
+[SEO ve yayın kılavuzu](SEO.md) otomatik içerik alanlarını, D1 migration’ını ve Search Console adımlarını açıklar.
