@@ -1,9 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ArrowUpRight } from "lucide-react";
 import { tripadvisorLimit } from "../lib/reviewSources.mjs";
 
 function Review({ review }) {
   const [expanded, setExpanded] = useState(false);
+  const [showReplies, setShowReplies] = useState(false);
+  const repliesId = useId();
+  const replies = review.replies?.filter((reply) => reply?.text?.trim()) ?? [];
   const long = review.comment.length > 300;
   return (
     <article className="flex min-w-0 flex-col rounded-2xl border border-[#bda5da]/20 bg-gradient-to-br from-[#322838] to-[#211e22] p-5 sm:p-6 wrap-anywhere">
@@ -31,7 +34,7 @@ function Review({ review }) {
       >
         {review.date}
       </time>
-      <div lang={review.language} className="mt-5">
+      <div lang={review.language || ""} className="mt-5">
         {review.title && (
           <h4 className="mb-2 font-serif text-lg font-bold text-[#dfc7f1]">
             {review.title}
@@ -53,20 +56,32 @@ function Review({ review }) {
           {expanded ? "Kısalt" : "Devamını oku"}
         </button>
       )}
-      {review.isMachineTranslated && (
-        <small className="mt-2 text-stone-400">Otomatik çeviri</small>
+      {replies.length > 0 && (
+        <>
+          <button
+            type="button"
+            aria-expanded={showReplies}
+            aria-controls={repliesId}
+            className="mt-2 min-h-11 self-start rounded-lg border border-[#cab0df]/30 px-3 py-2 text-sm text-[#dfc7f1] hover:bg-[#cab0df]/10 focus-visible:outline-[#dcb35c]"
+            onClick={() => setShowReplies((open) => !open)}
+          >
+            {showReplies ? "Yanıtı gizle" : "İşletme yanıtını gör"}
+          </button>
+          <div id={repliesId} hidden={!showReplies}>
+            {replies.map((reply) => (
+              <blockquote
+                key={reply.id}
+                className="mt-4 border-l-2 border-[#bb9743]/50 pl-4 text-sm leading-6 text-stone-300"
+              >
+                <strong className="block text-[#dcb35c]">İşletme yanıtı</strong>
+                <p lang={reply.language || ""} className="whitespace-pre-line">
+                  {reply.text}
+                </p>
+              </blockquote>
+            ))}
+          </div>
+        </>
       )}
-      {review.replies?.map((reply) => (
-        <blockquote
-          key={reply.id}
-          className="mt-4 border-l-2 border-[#bb9743]/50 pl-4 text-sm leading-6 text-stone-300"
-        >
-          <strong className="block text-[#dcb35c]">İşletme yanıtı</strong>
-          <p lang={reply.language} className="whitespace-pre-line">
-            {reply.text}
-          </p>
-        </blockquote>
-      ))}
       {review.sourceUrl && (
         <a
           href={review.sourceUrl}
@@ -101,6 +116,7 @@ export default function TripadvisorReviews() {
               .filter(
                 (item) =>
                   item?.id &&
+                  item.isMachineTranslated !== true &&
                   typeof item.comment === "string" &&
                   item.comment.trim(),
               )

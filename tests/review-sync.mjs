@@ -281,12 +281,12 @@ test("D1 batch rolls back earlier chunks on a later insert error", async () => {
   await env.DB.prepare("DROP TRIGGER fail_sync").run();
 });
 
-test("grouped listing, translation, author fallback and owner response", async () => {
+test("grouped listing, original text, author fallback and owner response", async () => {
   await send("tripadvisor", 1, [
     {
       ...row(1),
       locationId: "19494699",
-      isMachineTranslated: true,
+      isMachineTranslated: false,
       user: { username: "member" },
       ownerResponse: null,
     },
@@ -294,9 +294,94 @@ test("grouped listing, translation, author fallback and owner response", async (
   ]);
   const [newest, other] = await reviews("tripadvisor");
   assert.equal(other.author, "member");
-  assert.equal(other.isMachineTranslated, true);
+  assert.equal(other.isMachineTranslated, false);
   assert.deepEqual(other.replies, []);
   assert.equal(newest.sourceUrl, row(2).url);
   assert.equal(newest.replies[0].text, "Grazie");
   assert.equal(newest.replies[0].publishedAt, "2025-08-08");
+});
+
+test("Tripadvisor keeps original language, independent owner language and unknown language", async () => {
+  const tr = {
+    ...row(1),
+    lang: "tr",
+    originalLanguage: "tr",
+    text: "Çok güzeldi.",
+    title: "Gezi",
+    isMachineTranslated: false,
+  };
+  const translated = {
+    ...tr,
+    lang: "en",
+    text: "Very nice.",
+    title: "Trip",
+    isMachineTranslated: true,
+  };
+  await send("tripadvisor", 1, [
+    translated,
+    tr,
+    {
+      ...row(2),
+      lang: "en",
+      originalLanguage: "en",
+      text: "Great visit",
+      title: "Visit",
+      ownerResponse: { text: "Teşekkürler", lang: "tr" },
+    },
+    { ...row(3), lang: undefined, ownerResponse: { text: "Merci" } },
+    { ...translated, id: "4" },
+    { ...translated, id: "5", isMachineTranslated: undefined },
+  ]);
+  const list = await reviews("tripadvisor");
+  assert.deepEqual(
+    list.map((r) => [r.reviewId, r.language, r.comment]),
+    [
+      ["3", "", "Originale 3"],
+      ["2", "en", "Great visit"],
+      ["1", "tr", "Çok güzeldi."],
+    ],
+  );
+  assert.equal(list[2].title, "Gezi");
+  assert.equal(list[0].replies[0].language, "");
+  assert.equal(list[1].replies[0].language, "tr");
+  assert.equal(list[1].replies[0].text, "Teşekkürler");
+  await send("tripadvisor", 2, [translated]);
+  assert.deepEqual(await reviews("tripadvisor"), list);
+});
+test("hide a stored machine translation without deleting it, then upsert the original by ID", async () => {
+  const id = "tripadvisor-apify-id-1";
+  await env.DB.prepare(
+    "INSERT INTO external_reviews VALUES('tripadvisor',?,1,1,0,?)",
+  )
+    .bind(
+      id,
+      JSON.stringify({
+        id,
+        comment: "Translated",
+        language: "en",
+        isMachineTranslated: true,
+      }),
+    )
+    .run();
+  assert.deepEqual(await reviews("tripadvisor"), []);
+  const count = async () =>
+    (
+      await env.DB.prepare(
+        "SELECT count(*) n FROM external_reviews WHERE source='tripadvisor'",
+      ).first()
+    ).n;
+  assert.equal(await count(), 1);
+  await send("tripadvisor", 1, [
+    {
+      ...row(1),
+      text: "Özgün metin",
+      lang: "tr",
+      originalLanguage: "tr",
+      isMachineTranslated: false,
+    },
+  ]);
+  const list = await reviews("tripadvisor");
+  assert.equal(list[0].id, id);
+  assert.equal(list[0].comment, "Özgün metin");
+  assert.equal(await count(), 1);
 });

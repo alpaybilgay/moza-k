@@ -41,7 +41,17 @@ Haftalık görev için örnek girdi aşağıdadır. Çalışma başına üst sı
 }
 ```
 
-İlk dolum için mevcut başarılı `XjVskK7NzDbleAHZR` çalışmasının Dataset'i erişilebiliyorsa yayın onayından sonra aynı Run ID ile işleyin. İlk doluma tarih filtresi uygulamayın. `lastReviewDate` kayan bir zaman aralığıdır. Kaçırılan haftalarda tarih aralığını son başarılı aktarıma göre kontrol edin. Sınırdaki yorumlar tekrar çekilebilir, eski yanıtlardaki değişiklikler atlanabilir ve Apify ücretleri oluşabilir.
+### Özgün metin kurtarma
+
+Tek seferlik aktarım tamamlandı. `JjOxPAEaq9ik5aC17` çalışmasının `aa67dDy4zosNtn7XS` Dataset’i 10 özgün Türkçe yorum içeriyor. Dört çevirinin yalnızca başlık, metin, dil ve çeviri işareti aynı kimliklerle düzeltildi. Bu çalışmayı tekrar başlatmayın. Aşağıdaki adımlar benzer bir durum için başvuru amaçlıdır.
+
+İlk Run `XjVskK7NzDbleAHZR` zaten işlendi. Dataset `2VHagrY2BbFEDdUyF` dört yorumda yalnızca İngilizce çeviri içeriyor. `originalLanguage` dil kodudur. Aynı Run tekrar gönderilirse işlem duplicate olarak sonuçlanır. Haftalık filtre eski yorumları kapsamaz.
+
+1. Ücretli tek çalışma onayından sonra Task `bJqu8ydoFBHYxBNqc` girdisinin bir kopyasını alın. Yalnızca kopyadan `lastReviewDate` alanını çıkarın. Tek Rhapsodos URL’sini, `disableMachineTranslations: true` ve `maxItemsPerQuery: 10` değerlerini doğrulayın. Kayıtlı Task ve Schedule `hg03gQ7ookBkejVKs` değişmemeli.
+2. Actor genelinde çalışan bir webhook olmadığını tekrar kontrol edin. [Task çalıştırmak](https://docs.apify.com/api/v2/actor-task-runs-post) eksik alanları kayıtlı girdiden devralır ve başarılı olursa canlı Task webhook’unu tetikler. Bunun yerine [doğrudan Actor](https://docs.apify.com/api/v2/actors-runs-post) için `POST /v2/actors/Hvp4YfFGyLM635Q2F/runs?maxTotalChargeUsd=0.10&restartOnError=false` isteğini özel webhook eklemeden yalnızca bir kez gönderin. Belirsiz yanıtta yeniden başlatmayın.
+3. Başarılı Run’ın Actor kimliğini, çalışma girdisini ve kendi `defaultDatasetId` değerini doğrulayın. En fazla 10 benzersiz satırda `placeInfo.id = 13792703` olmalı. `966856706`, `918678006`, `909973653`, `909968153` kimliklerinin her biri bir kez bulunmalı. Dördünde de `lang` ve `originalLanguage` Türkçe, `isMachineTranslated` false, `text` dolu olmalı. Başlıkları ve metinleri Türkçe olduklarını doğrulamak için okuyun. İşletme yanıtlarını kendi dilinde kontrol edin. Eksik veya şüpheli sonuçta durun. Canlı webhook’a göndermeyin.
+4. Gerçek verilerle yerel D1 kopyasında önceki ve sonraki sonuçları karşılaştırın. Dört hedef dışında kayıt değişmeyecekse, testler ve yayın onayı tamamlandığında `cloudflare` dalında yalnızca ilgili değişiklikleri yayınlayın. Müşteri profili `mozaik-client`, Worker `rhapsodos-mozaik`, derleme `node scripts/build-client.mjs`. Önceki Worker sürümünü kaydedin ve D1 yedeğini doğrulayın.
+5. Canlı veri onayından sonra yalnızca dört mevcut `source='tripadvisor'` satırını aynı ID’lerle tek işlemde güncelleyin. Tüm Dataset’i otomatik göndermeyin. Normalizasyonu ve önceki satır sürümlerini kontrol edin. Diğer altı yorum, Google ve manuel kayıtlar korunmalı. Son olarak API’de 10 benzersiz özgün yorum, iki ekran boyutunda yanıt açma ve kapama, Task’ta `1 week` ve zamanlamada pazartesi 06.00 İstanbul saatini doğrulayın.
 
 İşletme `placeInfo.id = 13792703` ile doğrulanır. Aynı işletmenin gruplandırılmış sonuçlarında `locationId` farklı olabilir. Yorumun `id`, `url`, `user.name` veya `user.username`, `publishedDate`, `rating`, `title`, `text`, `lang`, `isMachineTranslated` alanları ve varsa `ownerResponse` nesnesinin `text`, `responder`, `lang`, `publishedDate` alanları kullanılır.
 

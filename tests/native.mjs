@@ -29,6 +29,14 @@ try {
         sourceUrl: "https://example.invalid/" + i,
         replies: [{ id: "owner", source: "owner", author: "Gestore", text: "Grazie" }],
       }));
+      if (location === "Tripadvisor") {
+        Object.assign(reviews[0], {language:"tr", comment:"Özgün yorum. ".repeat(30), replies:[
+          {id:"a", language:"tr", text:"Teşekkürler"},
+          {id:"b", language:"en", text:"Thank you"},
+        ]});
+        Object.assign(reviews[1], {language:"en", comment:"Great visit", replies:[]});
+        reviews.splice(2, 0, {id:"skip", isMachineTranslated:true, comment:"Translated"});
+      }
       return route.fulfill({ json: { success: true, reviews } });
     }
     if (
@@ -183,18 +191,39 @@ try {
         fire("touchstart", 290);
         fire("touchend", 65);
       });
-      await trip.getByText("Originale 1", {exact:true}).waitFor();
+      await trip.getByText("Great visit", {exact:true}).waitFor();
       await trip.press("ArrowLeft");
     }
     await trip.getByLabel("Sonraki Tripadvisor yorumu").click();
-    assert.equal(await cards.first().locator("p").first().innerText(), "Originale 1");
+    assert.equal(await cards.first().locator("p").first().innerText(), "Great visit");
+    assert.equal(await cards.first().locator('[lang="en"]').count(), 1);
+    assert.equal(await cards.first().getByRole("button", {name:"İşletme yanıtını gör"}).count(), 0);
     await trip.getByLabel("Önceki Tripadvisor yorumu").click();
-    assert.equal(await cards.first().locator("p").first().innerText(), "Originale 0");
+    assert.ok((await cards.first().locator("p").first().innerText()).startsWith("Özgün yorum."));
     await trip.press("End");
     assert.ok(await trip.getByLabel("Sonraki Tripadvisor yorumu").isDisabled());
     assert.equal(await cards.last().locator("p").first().innerText(), "Originale 9");
     await trip.press("Home");
-    assert.equal(await cards.first().getByText("Grazie").count(),1);
+    const first = cards.first();
+    assert.equal(await first.locator('div[lang="tr"]').count(), 1);
+    const toggle = first.locator("button[aria-controls]");
+    const replies = first.locator("div[id]");
+    assert.equal(await toggle.innerText(), "İşletme yanıtını gör");
+    assert.equal(await toggle.getAttribute("aria-controls"), await replies.getAttribute("id"));
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+    assert.ok(await replies.isHidden());
+    await first.getByText("Devamını oku").click();
+    await toggle.click();
+    assert.equal(await toggle.innerText(), "Yanıtı gizle");
+    assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+    assert.ok(await replies.isVisible());
+    assert.equal(await replies.locator("blockquote").count(), 2);
+    assert.equal(await replies.locator('p[lang="tr"]').innerText(), "Teşekkürler");
+    assert.equal(await replies.locator('p[lang="en"]').innerText(), "Thank you");
+    await toggle.press("Enter");
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+    assert.ok(await replies.isHidden());
+    await first.getByText("Kısalt").click();
     assert.equal(await cards.first().locator("time").innerText(),"16 Temmuz 2025");
     await trip.evaluate(el=>el.scrollIntoView({ block: "center", behavior: "instant" }));
     await trip.screenshot({animations:"disabled", path:"visual/interactions/tripadvisor-"+width+".png"});

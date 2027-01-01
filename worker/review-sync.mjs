@@ -34,14 +34,21 @@ async function normalize(source, row, position) {
   const place = google ? row.place?.placeId : row.placeInfo?.id;
   // Tripadvisor can group reviews from other listing IDs under this place.
   check(String(place) === places[source], 422);
-  if (!google)
+  let originalLanguage;
+  if (!google) {
+    check(/^\d+$/.test(identifier(row.id)), 422);
+    // This Actor returns a single text/title pair. originalLanguage is a
+    // language code, not another copy of the text. Keep any prior original.
+    if (row.isMachineTranslated === true) return null;
+    const language = string(row.lang).trim();
+    originalLanguage = string(row.originalLanguage).trim() || language;
+    if (language && language.toLowerCase() !== originalLanguage.toLowerCase())
+      return null;
     check(
-      /^\d+$/.test(identifier(row.id)) &&
-        string(row.lang).trim() &&
-        (row.ownerResponse == null || string(row.ownerResponse.text).trim()),
+      row.ownerResponse == null || string(row.ownerResponse.text).trim(),
       422,
     );
-  else
+  } else
     check(
       row.ownerResponse == null || typeof row.ownerResponse === "object",
       422,
@@ -133,7 +140,7 @@ async function normalize(source, row, position) {
       publishedAt,
       editedAt,
       language: string(
-        google ? row.originalLanguage || row.language : row.lang,
+        google ? row.originalLanguage || row.language : originalLanguage,
       ),
       date: dateFormat.format(published),
       location: google ? "Google" : "Tripadvisor",
@@ -272,9 +279,10 @@ export async function webhook(env, req, source, request = fetch) {
     check(Array.isArray(rows) && rows.length <= 100, 502);
     count = rows.length;
     stage = "validation";
-    const items = await Promise.all(
+    const normalized = await Promise.all(
       rows.map((row, i) => normalize(source, row, i)),
     );
+    const items = normalized.filter((item) => item !== null);
     stage = "database";
     await persist(db, source, run, observed, items);
     return json({ fetched: count });
@@ -305,9 +313,14 @@ export async function syncStatus(db, sources = Object.keys(actors)) {
 
 export async function syncedReviews(db, source) {
   try {
+    // Older imports contain translated rows. Hide them without changing D1.
+    const originalOnly =
+      source === "tripadvisor"
+        ? " AND json_extract(doc, '$.isMachineTranslated') IS NOT 1"
+        : "";
     const { results } = await db
       .prepare(
-        `SELECT doc FROM external_reviews WHERE source=? ORDER BY ${order} LIMIT ${limitFor(source)}`,
+        `SELECT doc FROM external_reviews WHERE source=?${originalOnly} ORDER BY ${order} LIMIT ${limitFor(source)}`,
       )
       .bind(source)
       .all();
